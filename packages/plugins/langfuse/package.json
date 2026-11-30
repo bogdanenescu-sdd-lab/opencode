@@ -15,7 +15,8 @@
   },
   "exports": {
     ".": "./index.ts",
-    "./server": "./index.ts"
+    "./server": "./index.ts",
+    "./rpc": "./src/rpc.ts"
   },
   "files": [
     "index.ts",

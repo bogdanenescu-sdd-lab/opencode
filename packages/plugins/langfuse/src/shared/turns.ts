@@ -490,7 +490,12 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     return open.map((turn) => finish(turn, { at, outcome: "interrupted", reason }))
   }
 
-  return { apply, closeAll, active: () => turns.size }
+  return {
+    apply,
+    closeAll,
+    active: () => turns.size,
+    current: (sessionID: string): Turn | undefined => turns.get(sessionID),
+  }
 }
 
 export type Tracker = ReturnType<typeof createTracker>

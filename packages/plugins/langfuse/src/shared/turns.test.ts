@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { createTracker, limits, type Ids, type TraceEvent, type Usage } from "./domain.js"
+import { createTracker, limits, type Ids, type TraceEvent, type Usage } from "./turns.js"
 
 const counter = () => {
   const state = { trace: 0, span: 0 }
@@ -530,5 +530,17 @@ describe("createTracker links, automations and compactions", () => {
     expect(closed[0]?.steps).toHaveLength(1)
     expect(tracker.active()).toBe(0)
     expect(tracker.closeAll(11, "shutdown")).toEqual([])
+  })
+})
+
+describe("createTracker current", () => {
+  test("gives the turn running in a session, and nothing once it ends", () => {
+    const tracker = createTracker(counter())
+    expect(tracker.current("ses_1")).toBeUndefined()
+    feed(tracker, [turnStart(0), stepStart(1, "m1")])
+    expect(tracker.current("ses_1")).toMatchObject({ sessionID: "ses_1", steps: [{ messageID: "m1" }] })
+    expect(tracker.current("other")).toBeUndefined()
+    feed(tracker, [{ type: "turn.ended", sessionID: "ses_1", at: 2, outcome: "succeeded" }])
+    expect(tracker.current("ses_1")).toBeUndefined()
   })
 })

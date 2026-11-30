@@ -7,6 +7,7 @@ const Endpoints = Schema.Struct({
   health: Schema.optionalKey(Schema.String),
   projects: Schema.optionalKey(Schema.String),
   traceUrl: Schema.optionalKey(Schema.String),
+  sessionUrl: Schema.optionalKey(Schema.String),
 })
 
 // Credentials are deliberately not options: config files are often committed.
@@ -27,6 +28,8 @@ export const defaultEndpoints = {
   projects: "/api/public/projects",
   /** A link to open a trace in the Langfuse UI. `{host}`, `{projectId}` and `{traceId}` are filled in. */
   traceUrl: "{host}/project/{projectId}/traces/{traceId}",
+  /** A link to open a session, all the traces of one OpenCode session, in the Langfuse UI. `{sessionId}` is filled in too. */
+  sessionUrl: "{host}/project/{projectId}/sessions/{sessionId}",
 }
 
 export const defaultEnvironment = "opencode"
@@ -81,6 +84,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
     (name) => [name, resolveEndpoint(host, configured[name] ?? defaultEndpoints[name])] as const,
   )
   const traceUrl = configured.traceUrl ?? defaultEndpoints.traceUrl
+  const sessionUrl = configured.sessionUrl ?? defaultEndpoints.sessionUrl
   const endpointErrors = [
     ...resolved.flatMap(([name, url]) =>
       url === undefined
@@ -88,6 +92,9 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
         : [],
     ),
     ...(traceUrl.includes("{traceId}") ? [] : [`endpoints.traceUrl must contain {traceId}, got "${traceUrl}"`]),
+    ...(sessionUrl.includes("{sessionId}")
+      ? []
+      : [`endpoints.sessionUrl must contain {sessionId}, got "${sessionUrl}"`]),
   ]
   const all = [...errors, ...endpointErrors]
   if (all.length > 0) return { ok: false, errors: all }
@@ -97,7 +104,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
     ok: true,
     settings: {
       host,
-      endpoints: { traces: urls.traces, health: urls.health, projects: urls.projects, traceUrl },
+      endpoints: { traces: urls.traces, health: urls.health, projects: urls.projects, traceUrl, sessionUrl },
       environment,
       captureContent: decoded.success.captureContent ?? false,
       contentMaxChars: decoded.success.contentMaxChars ?? defaultContentMaxChars,
@@ -117,6 +124,14 @@ export function traceUrl(settings: Settings, input: { readonly projectId: string
     .replaceAll("{host}", settings.host)
     .replaceAll("{projectId}", encodeURIComponent(input.projectId))
     .replaceAll("{traceId}", encodeURIComponent(input.traceId))
+}
+
+/** The address of all the traces of one OpenCode session in the Langfuse UI. */
+export function sessionUrl(settings: Settings, input: { readonly projectId: string; readonly sessionId: string }) {
+  return settings.endpoints.sessionUrl
+    .replaceAll("{host}", settings.host)
+    .replaceAll("{projectId}", encodeURIComponent(input.projectId))
+    .replaceAll("{sessionId}", encodeURIComponent(input.sessionId))
 }
 
 function parseHost(value: string) {

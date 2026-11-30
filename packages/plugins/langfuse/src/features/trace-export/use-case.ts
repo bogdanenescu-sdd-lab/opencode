@@ -1,6 +1,6 @@
 import { Duration, Effect, Stream } from "effect"
 import type { Exporter } from "./exporter.js"
-import type { Tracker, TraceEvent } from "./domain.js"
+import type { FinishedTurn, Tracker, TraceEvent } from "../../shared/turns.js"
 import { turnSpans, type MappingContext } from "./otlp.js"
 
 /**
@@ -14,6 +14,8 @@ export const exportTraces = Effect.fn("Langfuse.exportTraces")(function* (ports:
   readonly exporter: Pick<Exporter, "enqueue">
   readonly context: MappingContext
   readonly retryDelay: Duration.Input
+  /** Told about every event once the tracker has applied it, and about the turn it finished, if any. */
+  readonly observe: (event: TraceEvent, finished: FinishedTurn | undefined) => void
 }) {
   const tracker = ports.tracker
   // Each attempt subscribes anew, so a retry never replays a stream that already ended.
@@ -21,6 +23,7 @@ export const exportTraces = Effect.fn("Langfuse.exportTraces")(function* (ports:
     ports.subscribe().pipe(
       Stream.runForEach((event) => {
         const finished = tracker.apply(event)
+        ports.observe(event, finished)
         return finished === undefined ? Effect.void : ports.exporter.enqueue(turnSpans(finished, ports.context))
       }),
     ),

@@ -1,7 +1,7 @@
 import type { Plugin } from "@opencode/plugin/effect"
 import { Option, Schema, type Stream } from "effect"
 import { protect } from "./content.js"
-import type { ErrorInfo, TraceEvent, Usage } from "./domain.js"
+import type { ErrorInfo, TraceEvent, Usage } from "../../shared/turns.js"
 
 /** The OpenCode events the trace is built from. All of them are public, so plugins can subscribe to them. */
 export const eventTypes = [

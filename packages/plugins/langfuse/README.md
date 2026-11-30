@@ -11,14 +11,14 @@ It is built one backlog item at a time. What works today:
 | LF-2  | Trace export: turns, model calls, tools                             | Done  |
 | LF-3  | Content capture (opt-in)                                            | Done  |
 | LF-4  | Subagents, compaction, automations                                  | Done  |
-| LF-5  | Live summary over RPC                                               | Next  |
-| LF-6  | Terminal UI view                                                    |       |
+| LF-5  | Live summary over RPC                                               | Done  |
+| LF-6  | Terminal UI view                                                    | Next  |
 | LF-7  | Desktop app panel                                                   |       |
 | LF-8  | History from Langfuse                                               |       |
 | LF-9  | Feedback scores                                                     |       |
 | LF-10 | Hardening and release                                               |       |
 
-Today the plugin checks the connection and exports a trace for every finished turn, with prompts, answers and tool input and output when you turn that on.
+Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), and keeps live figures per session that screens can read over RPC.
 
 ## What is sent
 
@@ -62,6 +62,24 @@ Error messages are added to the status message of failed work, and a compaction'
 **The system prompt is never sent**, and the plugin never reads it. With capture off, the plugin does not subscribe to the events that deliver prompts or carry answers, and tool events are read without their input and output. The one exception is the event that queues a prompt: it is read to find out which automation sent it, and the prompt's text is dropped on arrival, before anything is stored. Tests check this on OpenCode's real event schemas, so content cannot reach Langfuse by accident.
 
 **Secrets are redacted before anything is stored**, then each piece is cut to `contentMaxChars` (default 10,000) with a note of how much was left out. Redaction covers API keys and tokens (OpenAI, Anthropic, Langfuse, GitHub, GitLab, Slack, AWS, Google, npm), JSON web tokens, `Authorization: Bearer` and `Basic` values, passwords in URLs, private key blocks, and values assigned to names such as `password`, `token`, `secret` or `api_key`. It is a safeguard, not a guarantee: a secret in a shape these patterns don't know is not caught, so only turn content capture on for a Langfuse you trust with your code. A turn keeps at most 1,000,000 characters of content; anything beyond is left out and counted in the turn's `dropped` metadata.
+
+## Showing it in OpenCode
+
+The plugin keeps live figures for each session and answers screens over RPC. The contract is exported as `@opencode/plugin-langfuse/rpc` (`src/rpc.ts`), imports nothing but `effect` and OpenCode's portable RPC helper, and is what the terminal view and the desktop panel are built on.
+
+| Name      | Kind   | What it gives                                                                                                                                                                                                                                                                                                                                               |
+| --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `summary` | method | For a session ID: totals (turns, model calls, tool calls, compactions, failed and interrupted turns, errors, cost, tokens, time), average time to first token and per model call, and the latest 50 turns, newest first, each with its outcome, duration, models, steps, tool calls, errors, cost and tokens. `null` for a session the plugin has not seen. |
+| `status`  | method | The connection (`disabled`, `connecting`, `connected`, `unreachable`, `unauthorized`, `unexpected`), the Langfuse version and project, and delivery figures: queued, sent, dropped and refused spans, retries, the last error and the time of the last success.                                                                                             |
+| `changed` | event  | `{ sessionID }`, sent when a session's figures moved. Bursts are coalesced to one event per session every 250 ms, so a screen can read `summary` again each time.                                                                                                                                                                                           |
+
+- Links: once the connection says which project the keys belong to, `summary` carries `url` (all the traces of the session) and a `url` on each turn, built from `endpoints.sessionUrl` and `endpoints.traceUrl`.
+- The plugin answers even when it is off, with state `disabled` and the reason, so a screen can say why instead of showing nothing.
+- Figures are live: a running turn is counted as it stands, with its elapsed time. Tokens and cost of a model call arrive when the call ends, so they stay at zero while the first call is still running.
+- Figures start when the plugin starts and live in memory, so a session that ran before then is only partly counted (`since` says when counting began), and they are lost when OpenCode stops. Reading the history back from Langfuse is LF-8. The plugin remembers the latest 200 sessions and 50 turns per session; totals keep counting past the 50.
+- Subagent turns are listed under the session that ran them and marked `subagent`; a parent's totals do not include its subagents'.
+
+You can call it by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` against a running server (see the end-to-end section below).
 
 ## Delivery
 
@@ -156,8 +174,13 @@ index.ts                            entry point: reads settings, starts the conn
 src/shared/settings.ts              options, environment, endpoint resolution, trace links
 src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
+src/rpc.ts                          the RPC contract screens use (exported as ./rpc)
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
-src/features/trace-export/          domain (turn tracker, subagent links, automation marks), content (redaction, limits),
+src/features/summary/               domain (per-session figures), handlers (the RPC answers), publisher (coalesced
+                                    change events), use case (feeds figures from the event stream)
+src/shared/turns.ts                 the turn model and tracker: events in, finished turns out, subagent links,
+                                    automation marks
+src/features/trace-export/          content (redaction, limits),
                                     otlp (span mapping),
                                     events (OpenCode events to domain events, the content gate), exporter (queue,
                                     batches, retry, flush), adapters (HTTP sink, ids)

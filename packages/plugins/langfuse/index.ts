@@ -1,31 +1,65 @@
 import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
+import { Definition } from "./src/rpc.js"
 import { monitorConnection } from "./src/features/connection/use-case.js"
+import { summaryHandlers } from "./src/features/summary/handlers.js"
+import { createSummaries } from "./src/features/summary/domain.js"
+import { defaultInterval, startPublisher } from "./src/features/summary/publisher.js"
+import { observe } from "./src/features/summary/use-case.js"
 import { httpTraceSink, randomIds } from "./src/features/trace-export/adapters.js"
-import { createTracker } from "./src/features/trace-export/domain.js"
 import { eventTypesFor, toTraceEvents } from "./src/features/trace-export/events.js"
-import { startExporter } from "./src/features/trace-export/exporter.js"
+import { startExporter, type Exporter } from "./src/features/trace-export/exporter.js"
 import { closeOpenTurns, exportTraces } from "./src/features/trace-export/use-case.js"
 import { httpLangfuseApi } from "./src/shared/langfuse-api.js"
-import { readCredentials, readSettings } from "./src/shared/settings.js"
-import { statusStore } from "./src/shared/status.js"
+import { readCredentials, readSettings, sessionUrl, traceUrl } from "./src/shared/settings.js"
+import { statusStore, type ConnectionStatus } from "./src/shared/status.js"
+import { createTracker } from "./src/shared/turns.js"
 
 export default Plugin.define({
   id: "opencode.langfuse",
   effect: Effect.fn("Langfuse.plugin")(function* (ctx) {
     const settings = readSettings(ctx.options, process.env)
-    if (!settings.ok) {
-      yield* Effect.logWarning(`Langfuse plugin is off. ${settings.errors.join("; ")}`)
-      return
-    }
     const credentials = readCredentials(process.env)
-    if (credentials === undefined) {
-      yield* Effect.logInfo(
-        "Langfuse plugin is installed but off: set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY to send traces.",
+    const off = !settings.ok
+      ? `Invalid plugin options. ${settings.errors.join("; ")}`
+      : credentials === undefined
+        ? "Set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY to send traces."
+        : undefined
+    const status = statusStore(
+      off === undefined ? { state: "connecting" } : ({ state: "disabled", reason: off } satisfies ConnectionStatus),
+    )
+    const tracker = createTracker(randomIds)
+    const summaries = createSummaries(Date.now())
+    const delivery: { exporter?: Exporter } = {}
+
+    // The screens can always ask, so they can say why the plugin is off instead of showing nothing.
+    const rpc = yield* ctx.rpc
+      .register(
+        Definition,
+        summaryHandlers({
+          summary: summaries.get,
+          active: tracker.current,
+          connection: status.current,
+          settings: settings.ok ? settings.settings : undefined,
+          delivery: () => delivery.exporter?.stats(),
+          links: () => {
+            const connection = status.current()
+            if (!settings.ok || connection.state !== "connected") return undefined
+            return {
+              trace: (traceId) => traceUrl(settings.settings, { projectId: connection.projectId, traceId }),
+              session: (sessionId) => sessionUrl(settings.settings, { projectId: connection.projectId, sessionId }),
+            }
+          },
+          now: Date.now,
+        }),
       )
+      .pipe(Effect.orDie)
+
+    if (off !== undefined || !settings.ok || credentials === undefined) {
+      yield* Effect.logInfo(`Langfuse plugin is installed but off. ${off ?? ""}`)
       return
     }
-    const status = statusStore({ state: "connecting" })
+
     const api = httpLangfuseApi({ settings: settings.settings, credentials })
     // Startup must not wait for the network, so the check runs in the plugin's scope. Closing the scope stops it.
     yield* monitorConnection({ api, status, interval: "30 seconds" }).pipe(Effect.forkScoped)
@@ -41,7 +75,12 @@ export default Plugin.define({
       shutdownTimeout: "5 seconds",
       now: Date.now,
     })
-    const tracker = createTracker(randomIds)
+    delivery.exporter = exporter
+    const publisher = yield* startPublisher({
+      emit: (sessionID) => rpc.events.emit("changed", { sessionID }).pipe(Effect.ignore),
+      interval: defaultInterval,
+    })
+
     const context = { environment: settings.settings.environment, release: ctx.app.version }
     // Added after the exporter, so on close it runs first: turns still running are queued as interrupted, and the
     // exporter's last flush then sends them.
@@ -62,6 +101,7 @@ export default Plugin.define({
       exporter,
       context,
       retryDelay: "5 seconds",
+      observe: (event, finished) => observe({ summaries, tracker, publisher }, event, finished),
     }).pipe(Effect.forkScoped)
   }),
 })
