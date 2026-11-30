@@ -2,9 +2,10 @@ import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { httpTraceSink, randomIds } from "./src/features/trace-export/adapters.js"
-import { eventTypesFor, toTraceEvent } from "./src/features/trace-export/events.js"
+import { createTracker } from "./src/features/trace-export/domain.js"
+import { eventTypesFor, toTraceEvents } from "./src/features/trace-export/events.js"
 import { startExporter } from "./src/features/trace-export/exporter.js"
-import { exportTraces } from "./src/features/trace-export/use-case.js"
+import { closeOpenTurns, exportTraces } from "./src/features/trace-export/use-case.js"
 import { httpLangfuseApi } from "./src/shared/langfuse-api.js"
 import { readCredentials, readSettings } from "./src/shared/settings.js"
 import { statusStore } from "./src/shared/status.js"
@@ -40,20 +41,26 @@ export default Plugin.define({
       shutdownTimeout: "5 seconds",
       now: Date.now,
     })
+    const tracker = createTracker(randomIds)
+    const context = { environment: settings.settings.environment, release: ctx.app.version }
+    // Added after the exporter, so on close it runs first: turns still running are queued as interrupted, and the
+    // exporter's last flush then sends them.
+    yield* Effect.addFinalizer(() => closeOpenTurns({ tracker, exporter, context, now: Date.now }))
     yield* exportTraces({
       subscribe: () =>
         ctx.event.subscribe({ types: eventTypesFor(settings.settings.captureContent) }).pipe(
-          Stream.map((event) =>
-            toTraceEvent(event, {
-              captureContent: settings.settings.captureContent,
-              maxChars: settings.settings.contentMaxChars,
-            }),
+          Stream.flatMap((event) =>
+            Stream.fromIterable(
+              toTraceEvents(event, {
+                captureContent: settings.settings.captureContent,
+                maxChars: settings.settings.contentMaxChars,
+              }),
+            ),
           ),
-          Stream.filter((event) => event !== undefined),
         ),
+      tracker,
       exporter,
-      context: { environment: settings.settings.environment, release: ctx.app.version },
-      ids: randomIds,
+      context,
       retryDelay: "5 seconds",
     }).pipe(Effect.forkScoped)
   }),

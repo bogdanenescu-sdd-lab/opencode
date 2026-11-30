@@ -33,6 +33,7 @@ const turn = (overrides: Partial<FinishedTurn> = {}): FinishedTurn => ({
   prompts: [],
   pending: [],
   contentChars: 0,
+  compactions: [],
   ...overrides,
 })
 
@@ -282,5 +283,113 @@ describe("turnSpans with content", () => {
     expect(attributes(named(spans, "turn"))["langfuse.observation.status_message"]).toBe(
       "api (HTTP 400): context too long",
     )
+  })
+})
+
+describe("turnSpans for subagents, automations and compactions", () => {
+  test("a subagent's turn joins the parent's trace under the tool call and uses the parent's session", () => {
+    const spans = turnSpans(
+      turn({
+        sessionID: "child_ses",
+        parentSessionID: "parent_ses",
+        link: { traceId: "b".repeat(32), spanId: "parent-tool", sessionID: "parent_ses" },
+      }),
+      context,
+    )
+    expect(new Set(spans.map((span) => span.traceId))).toEqual(new Set(["b".repeat(32)]))
+    const root = named(spans, "subagent (build)")
+    expect(root?.parentSpanId).toBe("parent-tool")
+    const values = attributes(root)
+    // Trace-level fields belong to the trace's own root, not to a nested turn.
+    expect(values["langfuse.trace.name"]).toBeUndefined()
+    expect(values["langfuse.trace.tags"]).toBeUndefined()
+    expect(values).toMatchObject({
+      "langfuse.session.id": "parent_ses",
+      "langfuse.observation.metadata.session_id": "child_ses",
+      "langfuse.observation.metadata.parent_session_id": "parent_ses",
+    })
+    for (const span of spans) expect(attributes(span)["langfuse.session.id"]).toBe("parent_ses")
+  })
+
+  test("a turn that starts its own trace carries the trace name and tags", () => {
+    const values = attributes(named(turnSpans(turn(), context), "turn"))
+    expect(values["langfuse.trace.name"]).toBe("opencode turn")
+    expect(values["langfuse.session.id"]).toBe("ses_1")
+    expect(values["langfuse.observation.metadata.session_id"]).toBe("ses_1")
+  })
+
+  test("an automation run is tagged and described", () => {
+    const values = attributes(
+      named(
+        turnSpans(
+          turn({ parentSessionID: "owner", automation: { id: "auto_1", name: "nightly", run: 3, late: true } }),
+          context,
+        ),
+        "turn",
+      ),
+    )
+    expect(JSON.parse(String(values["langfuse.trace.tags"]))).toEqual(["opencode", "build", "automation"])
+    expect(values).toMatchObject({
+      "langfuse.observation.metadata.automation_id": "auto_1",
+      "langfuse.observation.metadata.automation_name": "nightly",
+      "langfuse.observation.metadata.automation_run": 3,
+      "langfuse.observation.metadata.automation_late": true,
+      "langfuse.observation.metadata.parent_session_id": "owner",
+    })
+  })
+
+  test("a child session that is not a linked subagent is tagged as a child session", () => {
+    const values = attributes(named(turnSpans(turn({ parentSessionID: "owner" }), context), "turn"))
+    expect(JSON.parse(String(values["langfuse.trace.tags"]))).toEqual(["opencode", "build", "child-session"])
+  })
+
+  test("a compaction is a generation under the turn with its model, tokens and cost", () => {
+    const spans = turnSpans(
+      turn({
+        compactions: [
+          {
+            id: "k1",
+            reason: "auto",
+            startedAt: 1_500,
+            endedAt: 1_900,
+            model: { provider: "lmstudio", id: "qwen3-coder" },
+            usage: { input: 9000, output: 400, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
+            cost: 0.02,
+          },
+          { id: "k2", reason: "manual", startedAt: 2_000, error: { type: "api", status: 500 } },
+        ],
+      }),
+      context,
+    )
+    const [first, second] = spans.filter((span) => span.name === "compaction")
+    expect(first?.parentSpanId).toBe("r1")
+    expect(attributes(first)).toMatchObject({
+      "langfuse.observation.type": "generation",
+      "langfuse.observation.model.name": "qwen3-coder",
+      "langfuse.observation.metadata.reason": "auto",
+    })
+    expect(JSON.parse(String(attributes(first)["langfuse.observation.usage_details"])).total).toBe(9400)
+    expect(JSON.parse(String(attributes(first)["langfuse.observation.cost_details"]))).toEqual({ total: 0.02 })
+    expect(attributes(second)).toMatchObject({
+      "langfuse.observation.level": "ERROR",
+      "langfuse.observation.status_message": "api (HTTP 500)",
+    })
+  })
+
+  test("a compaction summary is only present when it was captured", () => {
+    const base = { id: "k1", reason: "auto" as const, startedAt: 1_500, endedAt: 1_900 }
+    const without = attributes(
+      turnSpans(turn({ compactions: [base] }), context).find((span) => span.name === "compaction"),
+    )
+    expect(without["langfuse.observation.output"]).toBeUndefined()
+    const withSummary = attributes(
+      turnSpans(turn({ compactions: [{ ...base, output: "We fixed the test." }] }), context).find(
+        (span) => span.name === "compaction",
+      ),
+    )
+    expect(JSON.parse(String(withSummary["langfuse.observation.output"]))).toEqual({
+      role: "assistant",
+      content: "We fixed the test.",
+    })
   })
 })

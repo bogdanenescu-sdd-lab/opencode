@@ -1,5 +1,5 @@
 import type { Plugin } from "@opencode/plugin/effect"
-import type { Stream } from "effect"
+import { Option, Schema, type Stream } from "effect"
 import { protect } from "./content.js"
 import type { ErrorInfo, TraceEvent, Usage } from "./domain.js"
 
@@ -18,16 +18,17 @@ export const eventTypes = [
   "session.tool.called",
   "session.tool.success",
   "session.tool.failed",
+  "session.created",
+  "session.compaction.started",
+  "session.compaction.ended",
+  "session.compaction.failed",
+  // Read for the automation that sent a prompt. Without content capture the prompt's text is dropped on arrival.
+  "session.inbox.enqueued",
   "session.deleted",
 ] as const
 
 /** Events that carry prompts and answers. The plugin only subscribes to them when content capture is on. */
-export const contentEventTypes = [
-  "session.inbox.enqueued",
-  "session.inbox.delivered",
-  "session.inbox.cancelled",
-  "session.text.ended",
-] as const
+export const contentEventTypes = ["session.inbox.delivered", "session.inbox.cancelled", "session.text.ended"] as const
 
 /** The events to subscribe to. Without content capture, no event that carries a prompt or an answer is requested. */
 export function eventTypesFor(captureContent: boolean) {
@@ -47,8 +48,38 @@ export interface MappingOptions {
   readonly maxChars: number
 }
 
-/** Adapter: turns an OpenCode event into the plain events the trace model understands. */
-export function toTraceEvent(event: RawEvent, options: MappingOptions): TraceEvent | undefined {
+const Automation = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  run: Schema.optionalKey(Schema.Number),
+  late: Schema.optionalKey(Schema.Boolean),
+})
+const AutomationMetadata = Schema.Struct({ automation: Automation })
+const SpawnedSession = Schema.Struct({ sessionID: Schema.String })
+
+/** Adapter: turns an OpenCode event into the plain events the trace model understands. Some events mean nothing to it. */
+export function toTraceEvents(event: RawEvent, options: MappingOptions): TraceEvent[] {
+  if (event.type !== "session.inbox.enqueued") {
+    const mapped = toTraceEvent(event, options)
+    return mapped === undefined ? [] : [mapped]
+  }
+  // The text of a prompt is only passed on with content capture. The automation that sent it is not content.
+  const item = event.data.item
+  if (item.type !== "user" && item.type !== "synthetic") return []
+  const common = { sessionID: event.data.sessionID, at: event.created }
+  const automation = Option.getOrUndefined(Schema.decodeUnknownOption(AutomationMetadata)(item.payload.metadata))
+  const text = options.captureContent ? protect(item.payload.text, options.maxChars) : undefined
+  return [
+    ...(automation === undefined
+      ? []
+      : [{ ...common, type: "automation.run" as const, automation: automation.automation }]),
+    ...(text === undefined
+      ? []
+      : [{ ...common, type: "prompt.enqueued" as const, inboxID: event.data.inboxID, source: item.type, text }]),
+  ]
+}
+
+function toTraceEvent(event: RawEvent, options: MappingOptions): TraceEvent | undefined {
   const content = (text: string) => (options.captureContent ? protect(text, options.maxChars) : undefined)
   const common = {
     sessionID: event.data.sessionID,
@@ -117,12 +148,15 @@ export function toTraceEvent(event: RawEvent, options: MappingOptions): TraceEve
     }
     case "session.tool.success": {
       const output = content(resultText(event.data.content))
+      // A tool that starts a subagent names its session in its result. Only that id is read from the metadata.
+      const spawned = Option.getOrUndefined(Schema.decodeUnknownOption(SpawnedSession)(event.data.metadata))
       return {
         ...common,
         type: "tool.succeeded",
         messageID: event.data.assistantMessageID,
         callID: event.data.id,
         ...(output === undefined ? {} : { output }),
+        ...(spawned === undefined ? {} : { child: spawned.sessionID }),
       }
     }
     case "session.tool.failed": {
@@ -158,6 +192,35 @@ export function toTraceEvent(event: RawEvent, options: MappingOptions): TraceEve
       return options.captureContent ? { ...common, type: "prompt.delivered", inboxID: event.data.inboxID } : undefined
     case "session.inbox.cancelled":
       return options.captureContent ? { ...common, type: "prompt.cancelled", inboxID: event.data.inboxID } : undefined
+    case "session.created":
+      return {
+        ...common,
+        type: "session.created",
+        ...(event.data.parentID === undefined ? {} : { parentID: event.data.parentID }),
+      }
+    case "session.compaction.started":
+      return { ...common, type: "compaction.started", reason: event.data.reason }
+    case "session.compaction.ended": {
+      const output = content(event.data.text)
+      return {
+        ...common,
+        type: "compaction.ended",
+        ...(event.data.model === undefined
+          ? {}
+          : { model: { provider: event.data.model.providerID, id: event.data.model.id } }),
+        ...(event.data.tokens === undefined ? {} : { usage: usage(event.data.tokens) }),
+        ...(event.data.cost === undefined ? {} : { cost: event.data.cost }),
+        ...(output === undefined ? {} : { output }),
+      }
+    }
+    case "session.compaction.failed":
+      return {
+        ...common,
+        type: "compaction.failed",
+        error: errorInfo(event.data.error, content),
+        ...(event.data.tokens === undefined ? {} : { usage: usage(event.data.tokens) }),
+        ...(event.data.cost === undefined ? {} : { cost: event.data.cost }),
+      }
     case "session.deleted":
       return { ...common, type: "session.deleted" }
   }
