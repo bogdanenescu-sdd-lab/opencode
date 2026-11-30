@@ -648,6 +648,21 @@
         "effect": "^4.0.0",
       },
     },
+    "packages/plugins/plan-mode": {
+      "name": "@opencode/plugin-plan-mode",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/protocol": {
       "name": "@opencode/protocol",
       "version": "2.4.3",
@@ -1919,6 +1934,8 @@
     "@opencode/plugin-figma": ["@opencode/plugin-figma@workspace:packages/plugins/figma"],
 
     "@opencode/plugin-monitor": ["@opencode/plugin-monitor@workspace:packages/plugins/monitor"],
+
+    "@opencode/plugin-plan-mode": ["@opencode/plugin-plan-mode@workspace:packages/plugins/plan-mode"],
 
     "@opencode/protocol": ["@opencode/protocol@workspace:packages/protocol"],
 
