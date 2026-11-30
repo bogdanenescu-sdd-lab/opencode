@@ -22,6 +22,12 @@ export interface CommandPorts<SessionID extends string> {
   readonly existing: () => Effect.Effect<ReadonlyArray<string>, unknown>
   /** Sends the skill's instructions as the user's message. */
   readonly prompt: (input: { readonly sessionID: SessionID; readonly text: string }) => Effect.Effect<void, unknown>
+  /** Finishes the skill's text after its arguments are filled in, such as running its shell commands. */
+  readonly prepare: (input: {
+    readonly sessionID: SessionID
+    readonly skill: SkillSpec
+    readonly text: string
+  }) => Effect.Effect<string, unknown>
   readonly warn: (message: string) => Effect.Effect<void>
   readonly projectDirectory: string
 }
@@ -67,21 +73,28 @@ export function createSkillCommands<SessionID extends string>(
     name: skill.id,
     description: commandDescription(skill),
     execute: (input) =>
-      ports.prompt({
-        sessionID: input.sessionID,
-        text: commandPrompt({
-          id: skill.id,
-          name: skill.name,
-          raw: input.prompt.text,
-          directory: skill.directory,
-          body: expandArguments(skill.body, {
+      Effect.gen(function* () {
+        const body = yield* ports.prepare({
+          sessionID: input.sessionID,
+          skill,
+          text: expandArguments(skill.body, {
             raw: input.prompt.text,
             names: skill.arguments,
             skillDirectory: skill.directory,
             projectDirectory: ports.projectDirectory,
             sessionID: input.sessionID,
           }),
-        }),
+        })
+        yield* ports.prompt({
+          sessionID: input.sessionID,
+          text: commandPrompt({
+            id: skill.id,
+            name: skill.name,
+            raw: input.prompt.text,
+            directory: skill.directory,
+            body,
+          }),
+        })
       }),
   })
 

@@ -2,10 +2,13 @@ import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
+import { spawnRunner } from "./src/features/shell/adapters.js"
+import { expandToolContent } from "./src/features/shell/tool-result.js"
+import { appliedFields as shellFields, runSkillCommands } from "./src/features/shell/use-case.js"
 import { readSettings } from "./src/shared/settings.js"
 
 /** Skill fields this plugin applies. Each feature adds the fields it handles. */
-const applied = new Set<string>([...commandFields])
+const applied = new Set<string>([...commandFields, ...shellFields])
 
 export default Plugin.define({
   id: "opencode.skills",
@@ -37,17 +40,52 @@ export default Plugin.define({
       applied,
     )
 
-    // OpenCode's session IDs are branded, so the commands keep the brand they are given.
-    const commands = createSkillCommands<Parameters<typeof ctx.session.prompt>[0]["sessionID"]>({
+    // OpenCode's session IDs are branded, so the features keep the brand they are given.
+    type SessionID = Parameters<typeof ctx.session.prompt>[0]["sessionID"]
+
+    // A skill's shell commands need the same permission as the shell tool's, so the user's rules and prompts apply.
+    const runCommands = runSkillCommands<SessionID>(
+      {
+        allow: (input) =>
+          ctx.permission.assert({
+            sessionID: input.sessionID,
+            action: "shell",
+            resources: [input.command],
+            save: [input.command],
+          }),
+        run: spawnRunner({ cwd: ctx.location.directory, timeoutMs: settings.settings.shellTimeoutMs }),
+      },
+      { enabled: settings.settings.shellCommands, maxOutputChars: settings.settings.shellMaxOutputChars },
+    )
+
+    const commands = createSkillCommands<SessionID>({
       existing: () =>
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
       prompt: (input) => ctx.session.prompt({ sessionID: input.sessionID, text: input.text }),
+      prepare: (input) => runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell }),
       warn: Effect.logWarning,
       projectDirectory: ctx.location.directory,
     })
     yield* ctx.command.transform((editor) => {
       for (const definition of commands.definitions()) editor.add(definition)
     })
+
+    // When the model loads a skill itself, its commands run before the model reads the result.
+    yield* ctx.tool.hook("execute.after", (input) =>
+      Effect.gen(function* () {
+        if (input.tool !== "skill" || input.status !== "completed") return
+        // The tool's input is unknown here; the skill tool takes `{ id }`.
+        const id =
+          typeof input.input === "object" && input.input !== null && "id" in input.input ? input.input.id : undefined
+        const skill = typeof id === "string" ? catalog.get(id) : undefined
+        const content = yield* expandToolContent(
+          input.result.content,
+          (text) => runCommands({ text, sessionID: input.sessionID, shell: skill?.shell }),
+          (error) => `The skill "${String(id)}" was not loaded. ${error.message}`,
+        )
+        input.result = { ...input.result, content }
+      }),
+    )
 
     const refresh = Effect.fn("Skills.refresh")(function* () {
       yield* catalog.refresh()
