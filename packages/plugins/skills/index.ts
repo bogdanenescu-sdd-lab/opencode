@@ -1,10 +1,11 @@
-import { Agent, Model, Plugin, Skill } from "@opencode/plugin/effect"
+import { Agent, Model, Plugin, Skill, Tool } from "@opencode/plugin/effect"
 import { Duration, Effect, Schedule, Schema, Stream } from "effect"
 import os from "node:os"
 import path from "node:path"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { createSkillMemory } from "./src/features/compaction/use-case.js"
 import { createSkillEffort, appliedFields as effortFields } from "./src/features/effort/use-case.js"
+import { createSkillHooks, appliedFields as hookFields } from "./src/features/hooks/use-case.js"
 import { createForkRunner, appliedFields as forkFields } from "./src/features/fork/use-case.js"
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
@@ -35,6 +36,7 @@ const applied = new Set<string>([
   ...forkFields,
   ...folderFields,
   ...effortFields,
+  ...hookFields,
 ])
 
 const toSkillInfo = Schema.decodeUnknownSync(Skill.Info)
@@ -193,17 +195,40 @@ export default Plugin.define({
         ),
       warn: Effect.logWarning,
     })
-    /** Starts a skill's tool limits and effort in a session. */
-    const activateSkill = (sessionID: string, skillID: string) => {
+    // A skill's `hooks` run for the rest of the session once it is loaded. Each command needs the `shell` permission,
+    // checked part by part like the skill's own commands.
+    const hooks = createSkillHooks<SessionID>(
+      {
+        allow: (input) =>
+          ctx.permission.assert({
+            sessionID: input.sessionID,
+            action: "shell",
+            resources: input.parts.length === 0 ? [input.command] : input.parts,
+            save: input.parts.length === 0 ? [input.command] : input.parts,
+          }),
+        run: spawnRunner({ cwd: ctx.location.directory, timeoutMs: 60_000 }),
+        warn: Effect.logWarning,
+      },
+      { cwd: ctx.location.directory, maxStopContinues: 3 },
+    )
+    /** Starts a skill's tool limits, effort and hooks in a session. */
+    const activateSkill = (sessionID: SessionID, skillID: string) => {
       limits.activate(sessionID, skillID)
       effort.activate(sessionID, skillID, skillOf(skillID)?.effort)
+      const skill = skillOf(skillID)
+      if (skill !== undefined) hooks.activate(sessionID, skill)
     }
     yield* ctx.permission.hook("evaluate", (input) => Effect.sync(() => limits.evaluate(input)))
     yield* ctx.session.hook("prompt", (input) =>
-      Effect.sync(() => {
-        if (input.metadata?.[skillPromptKey] !== undefined) return
-        limits.clear(input.sessionID)
-        effort.clear(input.sessionID)
+      Effect.gen(function* () {
+        if (input.metadata?.[skillPromptKey] === undefined) {
+          limits.clear(input.sessionID)
+          effort.clear(input.sessionID)
+        }
+        // UserPromptSubmit: what the hooks print is added to the prompt as context.
+        const context = yield* hooks.promptSubmitted(input.sessionID, input.prompt.text)
+        if (context !== undefined)
+          input.prompt.text = `${input.prompt.text}\n\n<hook-context>\n${context}\n</hook-context>`
       }),
     )
 
@@ -376,6 +401,7 @@ export default Plugin.define({
       noCommand: commands.clashing(),
       managed: new Set(catalog.all().flatMap((skill) => (folders.managed(skill.id) ? [skill.id] : []))),
       unknownRules: limits.unknownRules,
+      unsupportedHooks: hooks.unsupported,
     })
 
     // `/skill install|list|update|remove` puts skills where OpenCode reads them, and reports in the session.
@@ -439,6 +465,45 @@ export default Plugin.define({
       }),
     )
 
+    // PreToolUse: a hook that exits with 2 stops the tool, and the model is told why.
+    yield* ctx.tool.hook("execute.before", (input) =>
+      Effect.gen(function* () {
+        const reason = yield* hooks.beforeTool(input.sessionID, input.tool, input.input)
+        if (reason !== undefined) return yield* new Tool.Error({ message: `A skill hook blocked this: ${reason}` })
+      }),
+    )
+    // PostToolUse: what a hook that exits with 2 says is added to the tool's result for the model.
+    yield* ctx.tool.hook("execute.after", (input) =>
+      Effect.gen(function* () {
+        if (input.status !== "completed") return
+        const feedback = yield* hooks.afterTool(input.sessionID, input.tool, input.input, input.result.content)
+        if (feedback === undefined) return
+        const note = `A skill hook said about this result: ${feedback}`
+        const content = input.result.content
+        input.result = {
+          ...input.result,
+          content:
+            typeof content === "string" || content === undefined
+              ? `${content ?? ""}\n\n${note}`
+              : [...content, { type: "text", text: note }],
+        }
+      }),
+    )
+    // Stop: a hook that exits with 2 keeps the session going with its reason, a few times at most.
+    yield* ctx.session.hook("experimental.idle", (input) =>
+      Effect.gen(function* () {
+        const reason = yield* hooks.stopping(input.sessionID)
+        if (reason === undefined) return
+        yield* ctx.session
+          .synthetic({
+            sessionID: input.sessionID,
+            text: `A skill's Stop hook asks you to continue: ${reason}`,
+            description: "Skill Stop hook",
+          })
+          .pipe(Effect.ignore)
+      }),
+    )
+
     // A file a tool used tells which subfolders' skills may apply, and which skills' `paths` match.
     yield* ctx.tool.hook("execute.after", (input) =>
       Effect.gen(function* () {
@@ -497,6 +562,12 @@ export default Plugin.define({
             `Skill "${skill.id}": "model" only applies to skills with "context: fork" in OpenCode; it is ignored here.`,
           )
         }
+        const events = hooks.unsupported(skill).filter((event) => !reportedRules.has(`${skill.id}\u0000hook:${event}`))
+        for (const event of events) reportedRules.add(`${skill.id}\u0000hook:${event}`)
+        if (events.length > 0)
+          yield* Effect.logWarning(
+            `Skill "${skill.id}": hooks for ${events.join(", ")} don't run in OpenCode; PreToolUse, PostToolUse, UserPromptSubmit and Stop do.`,
+          )
         const unknown = limits.unknownRules(skill).filter((rule) => !reportedRules.has(`${skill.id}\u0000${rule}`))
         for (const rule of unknown) reportedRules.add(`${skill.id}\u0000${rule}`)
         if (unknown.length > 0)

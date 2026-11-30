@@ -123,6 +123,25 @@ Rules use Claude Code's tool names, mapped to OpenCode's permission actions:
 
 These limits work through OpenCode's permission checks, so they also cover tools the model reaches through Code Mode.
 
+## Skill hooks
+
+A skill's `hooks`, in Claude Code's format, run from when the skill is loaded until the session ends (in a subagent skill's own session, for those):
+
+```yaml
+hooks:
+  PreToolUse:
+    - matcher: "Bash|Write"
+      hooks:
+        - type: command
+          command: ./scripts/check.sh
+          timeout: 30
+```
+
+- **Events.** `PreToolUse` (before a tool: exit code 2 stops it, and its error output tells the model why), `PostToolUse` (after a tool: what a hook that exits with 2 prints to its error output is added to the result), `UserPromptSubmit` (what the hook prints is added to the prompt in a `<hook-context>` block, which shows under your message) and `Stop` (before the session goes idle: exit code 2 keeps it going with the reason, at most three times in a row). Other events are reported and don't run.
+- **Matchers** are regular expressions on Claude Code's tool names (`Bash`, `Edit`, `Write`, `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, `Task`, `Skill`, `TodoWrite`) or OpenCode's own; none, empty or `*` matches every tool.
+- **Commands** get the event as JSON on their input, with Claude Code's field names (`session_id`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_response`, `prompt`), run in the project folder with `CLAUDE_PROJECT_DIR` set, for at most their `timeout` in seconds (60 by default), and each needs OpenCode's `shell` permission, checked part by part like the skill's own commands.
+- A hook that isn't allowed, can't start or exits with an error other than 2 is reported in the log and doesn't block anything.
+
 ## The skill list's size
 
 OpenCode tells the model about every skill it may load, with each skill's description, on every model call. With many skills that list grows without limit. Before each call, this plugin rewrites it the way Claude Code keeps its own in check:
