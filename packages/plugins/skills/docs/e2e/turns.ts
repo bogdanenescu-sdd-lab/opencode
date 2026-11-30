@@ -1,6 +1,6 @@
 // Sends prompts and commands to a running OpenCode server, one session, waiting for each to finish.
 // Each argument is a prompt, or a command when it starts with "/": "/greet Ada" runs command "greet" with "Ada".
-// "!compact" compacts the session.
+// "!compact" compacts the session. Set OPENCODE_SESSION to continue an existing session instead of starting one.
 // Usage: OPENCODE_URL=http://127.0.0.1:47911 OPENCODE_PASSWORD=e2e bun docs/e2e/turns.ts "[skill:debug]" "/greet Ada"
 // Prints the session ID, then the session's messages as JSON lines when every step is done.
 
@@ -27,9 +27,11 @@ const request = async (method: string, path: string, body?: object) => {
   return parsed.data ?? parsed
 }
 
-const session = (await request("POST", "/api/session", { model: { providerID: "lmstudio", id: "fake-model" } })) as {
-  id: string
-}
+const session = (
+  process.env.OPENCODE_SESSION === undefined
+    ? await request("POST", "/api/session", { model: { providerID: "lmstudio", id: "fake-model" } })
+    : { id: process.env.OPENCODE_SESSION }
+) as { id: string }
 console.log(`session ${session.id}`)
 
 for (const step of process.argv.slice(2)) {

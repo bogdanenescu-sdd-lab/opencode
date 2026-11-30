@@ -197,7 +197,8 @@ The command is `/skill`, not `/skills`, because the terminal UI's own `/skills` 
 When OpenCode summarizes a long conversation, the instructions of skills used earlier are no longer in what the model sees. Before each model call, the plugin checks whether each skill used in the session is still in the conversation; once a summary has replaced it, the skill's text, as the model was given it (arguments and command output included), is added to the system prompt again:
 
 - Most recently used first, up to `keepSkillChars` per skill (20,000, about 5,000 tokens) and `keepSkillsTotalChars` in all (100,000, about 25,000 tokens), Claude Code's limits.
-- Only skills used since OpenCode started are remembered. Set `keepSkillChars` to `0` to turn this off.
+- What each session used is kept in the plugin's storage, so it is brought back after a restart too. Each skill keeps only as much text as could be attached again; the 200 most recently used sessions are kept, and sessions unused for 30 days are forgotten. Set `keepSkillChars` to `0` to turn this off.
+- A skill in the most recent turns, which OpenCode keeps word for word next to the summary, is still visible to the model, so it isn't attached a second time.
 
 ## Options
 

@@ -67,7 +67,7 @@ Bun.serve({
     if (logFile)
       appendFileSync(
         logFile,
-        `${JSON.stringify({ tools, roles: messages.map((message) => message.role), last: { role: last?.role, text: textOf(last).slice(0, 4000) }, system })}\n`,
+        `${JSON.stringify({ tools, roles: messages.map((message) => message.role), last: { role: last?.role, text: textOf(last).slice(0, 4000) }, system, messages: messages.map((message) => ({ role: message.role, text: textOf(message).slice(0, 4000) })) })}\n`,
       )
     if (tools.length === 0) return say("Spike title")
     // A compaction asks for a summary in a template: answer with each of its headings filled in.
