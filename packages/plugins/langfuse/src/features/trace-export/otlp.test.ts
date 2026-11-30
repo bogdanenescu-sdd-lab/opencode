@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { FinishedTurn, StepSpan } from "./domain.js"
+import type { FinishedTurn, StepSpan } from "../../shared/turns.js"
 import { resourceSpans, turnSpans, type OtlpSpan } from "./otlp.js"
 
 const context = { environment: "opencode", release: "2.4.3" }

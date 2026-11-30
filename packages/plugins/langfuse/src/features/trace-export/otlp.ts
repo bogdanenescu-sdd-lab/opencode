@@ -1,5 +1,13 @@
 import { asJson } from "./content.js"
-import type { CompactionSpan, ErrorInfo, FinishedTurn, InputItem, StepSpan, ToolSpan, Usage } from "./domain.js"
+import type {
+  CompactionSpan,
+  ErrorInfo,
+  FinishedTurn,
+  InputItem,
+  StepSpan,
+  ToolSpan,
+  Usage,
+} from "../../shared/turns.js"
 
 // Attribute names are the ones Langfuse documents for its OTLP endpoint and that docs/spike/send-test-trace.ts checked
 // against a real Langfuse. They are set explicitly, so Langfuse never has to guess from generic conventions.

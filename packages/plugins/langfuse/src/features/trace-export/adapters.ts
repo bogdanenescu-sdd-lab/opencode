@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 import { basicAuth, request } from "../../shared/langfuse-api.js"
 import type { Credentials, Settings } from "../../shared/settings.js"
-import type { Ids } from "./domain.js"
+import type { Ids } from "../../shared/turns.js"
 import type { TraceSink } from "./ports.js"
 
 const defaultTimeoutMs = 15_000

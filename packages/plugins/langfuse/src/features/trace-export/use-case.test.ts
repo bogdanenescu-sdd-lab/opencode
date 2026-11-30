@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Effect, Fiber, Stream } from "effect"
-import { createTracker, type Ids, type TraceEvent } from "./domain.js"
+import { createTracker, type Ids, type TraceEvent } from "../../shared/turns.js"
 import type { OtlpSpan } from "./otlp.js"
 import { closeOpenTurns, exportTraces } from "./use-case.js"
 
@@ -31,7 +31,14 @@ const run = (subscribe: () => Stream.Stream<TraceEvent, unknown>) => {
   const queued: ReadonlyArray<OtlpSpan>[] = []
   const exporter = { enqueue: (spans: ReadonlyArray<OtlpSpan>) => Effect.sync(() => void queued.push(spans)) }
   const fiber = Effect.runFork(
-    exportTraces({ subscribe, tracker: createTracker(ids), exporter, context, retryDelay: "5 millis" }),
+    exportTraces({
+      subscribe,
+      tracker: createTracker(ids),
+      exporter,
+      context,
+      retryDelay: "5 millis",
+      observe: () => {},
+    }),
   )
   return { queued, stop: () => Effect.runPromise(Fiber.interrupt(fiber)) }
 }

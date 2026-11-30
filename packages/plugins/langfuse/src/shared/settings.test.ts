@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { defaultEndpoints, readCredentials, readSettings, traceUrl, type Settings } from "./settings.js"
+import { defaultEndpoints, readCredentials, readSettings, sessionUrl, traceUrl, type Settings } from "./settings.js"
 
 const ok = (options: unknown, env: Record<string, string | undefined> = {}) => {
   const result = readSettings(options, env)
@@ -20,6 +20,7 @@ describe("readSettings", () => {
         health: "http://localhost:3000/api/public/health",
         projects: "http://localhost:3000/api/public/projects",
         traceUrl: defaultEndpoints.traceUrl,
+        sessionUrl: defaultEndpoints.sessionUrl,
       },
       environment: "opencode",
       captureContent: false,
@@ -72,6 +73,9 @@ describe("readSettings", () => {
     expect(errors({ endpoints: { traceUrl: "{host}/traces" } })).toEqual([
       'endpoints.traceUrl must contain {traceId}, got "{host}/traces"',
     ])
+    expect(errors({ endpoints: { sessionUrl: "{host}/sessions" } })).toEqual([
+      'endpoints.sessionUrl must contain {sessionId}, got "{host}/sessions"',
+    ])
     expect(errors({ hots: "typo" })[0]).toContain("Expected no excess property")
     expect(errors({ captureContent: "yes" })[0]).toContain("Expected boolean")
     expect(errors({ contentMaxChars: 10 })[0]).toContain("contentMaxChars")
@@ -108,5 +112,19 @@ describe("traceUrl", () => {
     expect(
       traceUrl(settings("https://ui.example.com/t/{traceId}?p={projectId}"), { projectId: "a b", traceId: "x" }),
     ).toBe("https://ui.example.com/t/x?p=a%20b")
+  })
+})
+
+describe("sessionUrl", () => {
+  test("fills the default and a custom template", () => {
+    const base = ok({ host: "https://lf.example.com" })
+    expect(sessionUrl(base, { projectId: "p1", sessionId: "ses_abc" })).toBe(
+      "https://lf.example.com/project/p1/sessions/ses_abc",
+    )
+    const custom = ok({
+      host: "https://lf.example.com",
+      endpoints: { sessionUrl: "https://ui.example.com/s/{sessionId}?p={projectId}" },
+    })
+    expect(sessionUrl(custom, { projectId: "a b", sessionId: "x" })).toBe("https://ui.example.com/s/x?p=a%20b")
   })
 })
