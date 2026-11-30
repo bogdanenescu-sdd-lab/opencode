@@ -56,6 +56,20 @@ function Disable-Updates {
   [IO.File]::WriteAllText($file, $text)
 }
 
+# Large downloads can be cut off, so each is tried a few times before giving up.
+function Get-File([string]$Url, [string]$OutFile) {
+  for ($attempt = 1; $attempt -le 5; $attempt++) {
+    try {
+      Invoke-WebRequest -UseBasicParsing $Url -OutFile $OutFile
+      return
+    }
+    catch {
+      if ($attempt -eq 5) { throw "Could not download $Url (check the release tag and your connection): $($_.Exception.Message)" }
+      Start-Sleep -Seconds (2 * $attempt)
+    }
+  }
+}
+
 function Add-ToPath {
   if ($NoModifyPath) { return }
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -89,8 +103,8 @@ function Install-OpenCode {
   New-Item -ItemType Directory -Force -Path $work | Out-Null
   try {
     Write-Host "Downloading OpenCode $tag for windows-x64..."
-    Invoke-WebRequest -UseBasicParsing "$base/$archive" -OutFile (Join-Path $work $archive)
-    Invoke-WebRequest -UseBasicParsing "$base/checksums.txt" -OutFile (Join-Path $work "checksums.txt")
+    Get-File "$base/$archive" (Join-Path $work $archive)
+    Get-File "$base/checksums.txt" (Join-Path $work "checksums.txt")
     $expected = (Get-Content (Join-Path $work "checksums.txt") | Where-Object { $_ -match "\s\*?$([regex]::Escape($archive))$" } | ForEach-Object { ($_ -split "\s+")[0] }) | Select-Object -First 1
     $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $work $archive)).Hash.ToLowerInvariant()
     if (-not $expected -or $expected.ToLowerInvariant() -ne $actual) { throw "$archive does not match its checksum; nothing was installed." }

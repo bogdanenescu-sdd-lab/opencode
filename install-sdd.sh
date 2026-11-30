@@ -96,6 +96,10 @@ platform() {
   printf '%s-%s' "$os" "$arch"
 }
 
+download() {
+  curl -fL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 -C - --progress-bar "$1" -o "$2"
+}
+
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
@@ -138,8 +142,9 @@ install_opencode() {
   trap "rm -rf '$work'" EXIT
 
   say "Downloading OpenCode $tag for $target..."
-  curl -fsSL "$base/$archive" -o "$work/$archive" || fail "no $archive in release $tag"
-  curl -fsSL "$base/checksums.txt" -o "$work/checksums.txt" || fail "no checksums.txt in release $tag"
+  # Large downloads can be cut off; curl retries them, resuming where it stopped.
+  download "$base/$archive" "$work/$archive" || fail "could not download $archive from release $tag (check the tag and your connection)"
+  download "$base/checksums.txt" "$work/checksums.txt" || fail "could not download checksums.txt from release $tag"
   expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$work/checksums.txt")
   actual=$(sha256 "$work/$archive")
   [ -n "$expected" ] && [ "$expected" = "$actual" ] || fail "$archive does not match its checksum; nothing was installed"
