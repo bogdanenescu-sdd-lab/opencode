@@ -8,8 +8,8 @@ It is built one backlog item at a time. What works today:
 | ----- | ------------------------------------------------------------------- | ----- |
 | LF-0  | Spike: prove the integration against a real Langfuse, write the ADR | Done  |
 | LF-1  | Plugin skeleton, configurable endpoints, connection check           | Done  |
-| LF-2  | Trace export: turns, model calls, tools                             | Next  |
-| LF-3  | Content capture (opt-in)                                            |       |
+| LF-2  | Trace export: turns, model calls, tools                             | Done  |
+| LF-3  | Content capture (opt-in)                                            | Next  |
 | LF-4  | Subagents, compaction, automations                                  |       |
 | LF-5  | Live summary over RPC                                               |       |
 | LF-6  | Terminal UI view                                                    |       |
@@ -18,7 +18,32 @@ It is built one backlog item at a time. What works today:
 | LF-9  | Feedback scores                                                     |       |
 | LF-10 | Hardening and release                                               |       |
 
-Right now the plugin only checks the connection and logs the result. Nothing is exported yet.
+Today the plugin checks the connection and exports a trace for every finished turn.
+
+## What is sent
+
+One Langfuse trace per turn, where a turn is one run of a session from its start until it goes idle:
+
+| Observation | Type       | What it holds                                                                                                                                |
+| ----------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turn`      | agent      | Session ID, agent, project directory, outcome (succeeded, failed, interrupted), number of model calls and tool calls                         |
+| `step N`    | generation | Model, provider, tokens (input, output, reasoning, cache read and write), cost when OpenCode reports one, time to first token, finish reason |
+| tool name   | tool       | Duration and call ID, under the model call that made it                                                                                      |
+
+Failed and interrupted work shows with level ERROR or WARNING. Work that was still running when its turn ended is marked `incomplete`.
+
+**Prompts, answers and tool input or output are not sent**, and neither are error messages, which can echo them. A failure carries only its kind and HTTP status, such as `api (HTTP 429)`. The `captureContent` option is reserved for LF-3.
+
+Not visible to plugins, so not in the traces: the model calls OpenCode makes for session titles and summaries.
+
+## Delivery
+
+Traces are sent in batches every 2 seconds. Your sessions never wait for Langfuse:
+
+- While Langfuse is unreachable or answers with a server error or HTTP 429, traces stay queued and are retried with a growing delay, up to one minute. The queue holds about 5,000 spans (roughly a hundred turns); beyond that the oldest turns are dropped.
+- A refusal that retrying can't fix (for example HTTP 400 or 401) drops that batch and logs it once.
+- When OpenCode stops, the plugin makes one last attempt, for up to 5 seconds, to send what is queued.
+- Turns that were running when OpenCode stopped are not exported.
 
 ## Install
 
@@ -100,11 +125,13 @@ Startup never waits for the network, and error messages never contain the keys.
 ## Layout
 
 ```text
-index.ts                            entry point: reads settings, starts the connection check
+index.ts                            entry point: reads settings, starts the connection check and the trace export
 src/shared/settings.ts              options, environment, endpoint resolution, trace links
 src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
+src/features/trace-export/          domain (turn tracker), otlp (span mapping), events (OpenCode events to
+                                    domain events), exporter (queue, batches, retry, flush), adapters (HTTP sink, ids)
 ```
 
 ## Development
@@ -114,4 +141,18 @@ bun test
 bun typecheck
 ```
 
-The API adapter is tested against a real local HTTP server standing in for Langfuse. To try it against a real Langfuse, see [Run Langfuse locally](docs/local-langfuse.md).
+The API adapter and the HTTP sink are tested against a real local HTTP server standing in for Langfuse, and the event mapping against OpenCode's own event schemas.
+
+### Try a real turn without a real model
+
+With Langfuse running ([Run Langfuse locally](docs/local-langfuse.md)), `docs/e2e/fake-lmstudio.ts` stands in for LM Studio, which OpenCode discovers as a local provider, and streams a scripted turn with one tool call. `docs/e2e/run-turn.ts` sends a prompt to a running OpenCode server and waits for the turn to finish:
+
+```sh
+bun docs/e2e/fake-lmstudio.ts 47900 &
+# In a project whose opencode.jsonc loads this plugin and sets
+#   "provider": { "lmstudio": { "options": { "baseURL": "http://127.0.0.1:47900/v1" } } }
+# with LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY set, start: opencode serve --port 47831
+OPENCODE_URL=http://127.0.0.1:47831 bun docs/e2e/run-turn.ts "Read README.md"
+```
+
+Then open the printed session in Langfuse, or read it back with `GET /api/public/v2/observations?sessionId=<id>`.
