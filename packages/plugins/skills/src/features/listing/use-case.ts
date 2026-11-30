@@ -43,12 +43,24 @@ export function budgetSystemPrompt(
     readonly whenToUse: (id: string) => string | undefined
     readonly uses: (id: string) => number
     readonly options: BudgetOptions
+    /** Whether a skill is offered yet; a skill with `paths` is left out until a matching file is used. */
+    readonly visible?: (id: string) => boolean
+    /** A name and description that replace OpenCode's for a skill, such as a company-managed one. */
+    readonly override?: (id: string) => { readonly name: string; readonly description?: string } | undefined
   },
 ) {
   for (const part of system) {
     if (part.type !== "text" || part.text === undefined) continue
     const entries = readListing(part.text)
     if (entries === undefined || entries.length === 0) continue
-    part.text = writeListing(part.text, budgetListing(entries, input))
+    const shown = entries
+      .filter((entry) => input.visible?.(entry.id) ?? true)
+      .map((entry) => {
+        const replaced = input.override?.(entry.id)
+        return replaced === undefined
+          ? entry
+          : { ...entry, name: replaced.name, description: replaced.description ?? entry.description }
+      })
+    part.text = writeListing(part.text, budgetListing(shown, input))
   }
 }

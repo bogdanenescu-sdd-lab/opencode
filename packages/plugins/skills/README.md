@@ -128,6 +128,14 @@ OpenCode tells the model about every skill it may load, with each skill's descri
 
 Uses are counted when the model loads a skill and when you run `/skill-name`, and the counts are kept in the plugin's storage across restarts. A list the plugin can't read, for example after OpenCode changes its format, is left as it is.
 
+## More skill folders, and `paths`
+
+- **Subfolders.** When a tool reads, writes, edits, globs or greps a file, the skill folders (`.claude/skills`, `.agents/skills`, `.opencode/skills`) of each subfolder between that file and the project are read, once each, as Claude Code does. Their skills are named after the subfolder: `apps/web/.claude/skills/deploy` becomes `apps/web:deploy`, with the command `/apps/web:deploy`. OpenCode tells the model about them as they appear.
+- **Company-managed skills.** Skills in `managedSkillFolders` (by default Claude Code's managed folder: `/etc/claude-code/.claude/skills` on Linux, `/Library/Application Support/ClaudeCode/.claude/skills` on macOS, `C:\Program Files\ClaudeCode\.claude\skills` on Windows) win over any other skill with the same ID: their text is what the model loads, `/skill-name` runs, and the list shows.
+- **`paths`.** A skill with `paths` (glob patterns relative to the project, such as `src/**/*.ts`) is left out of the model's list of skills until the session has used a matching file. `/skill-name` works at any time.
+
+The list budget and the `paths` filter apply to the list of skills in the system prompt. Skills OpenCode announces later in a session, such as subfolder skills, arrive as an update message that these don't change.
+
 ## Skills after compaction
 
 When OpenCode summarizes a long conversation, the instructions of skills used earlier are no longer in what the model sees. Before each model call, the plugin checks whether each skill used in the session is still in the conversation; once a summary has replaced it, the skill's text, as the model was given it (arguments and command output included), is added to the system prompt again:
