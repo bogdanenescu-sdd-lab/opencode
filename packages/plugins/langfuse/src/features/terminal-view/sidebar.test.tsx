@@ -7,6 +7,11 @@ const SIZE = { width: 34, height: 14 }
 const text = (lines: string[]) => lines.filter((line) => line !== "")
 
 describe("SidebarSection", () => {
+  test("says when the figures are read back from Langfuse", async () => {
+    const { lines } = await draw(section({ summary: summaryOf({ source: "history" }), status: statusOf() }), SIZE)
+    expect(lines.map((line) => line.trim())).toContain("from Langfuse history")
+  })
+
   test("shows the connection, what the session has used and the time to first token", async () => {
     const { lines } = await draw(section({ summary: summaryOf(), status: statusOf() }), SIZE)
     expect(text(lines)).toEqual([

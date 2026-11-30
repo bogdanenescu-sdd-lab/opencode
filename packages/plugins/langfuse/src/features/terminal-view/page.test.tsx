@@ -35,6 +35,13 @@ describe("TracePage", () => {
     expect(text.at(-1)).toBe(pageHelp)
   })
 
+  test("says when the figures are read back from Langfuse and not live", async () => {
+    const { lines } = await draw(page({ summary: summaryOf({ source: "history" }), status: statusOf() }, WIDE), WIDE)
+    const text = nonEmpty(lines).map((line) => line.trim())
+    expect(text).toContain("Read back from Langfuse, not live: turns since 30 Nov 2026, 07:00:00.")
+    expect(text.some((line) => line.startsWith("Counting started"))).toBe(false)
+  })
+
   test("the selected turn is marked and its link is shown", async () => {
     const { lines } = await draw(page({ summary: summaryOf({ turns: turnsAt(3) }), status: statusOf() }, WIDE, 1), WIDE)
     const rows = lines.filter((line) => line.includes("07:05:0"))

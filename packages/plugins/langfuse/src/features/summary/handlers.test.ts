@@ -61,6 +61,7 @@ const ports = (overrides: Partial<HandlerPorts> = {}) => {
   const all: HandlerPorts = {
     summary: summaries.get,
     active: (sessionID) => active.get(sessionID),
+    history: () => Effect.succeed(undefined),
     connection: () => connected,
     settings: { host: "http://localhost:3000", environment: "opencode", captureContent: false },
     delivery: () => ({
@@ -104,6 +105,38 @@ describe("summary", () => {
     const summary = decodeSummary(answer)
     expect(summary.url).toBeUndefined()
     expect(summary.turns[0]?.url).toBeUndefined()
+  })
+
+  test("a session the plugin never saw is read back from Langfuse's history, with links", async () => {
+    const asked: string[] = []
+    const history = createSummaries(0)
+    const answer = await Effect.runPromise(
+      ports({
+        history: (sessionID) => {
+          asked.push(sessionID)
+          return Effect.succeed({
+            ...history.get("x", running(), 1_000)!,
+            sessionID,
+            running: false,
+            source: "history" as const,
+          })
+        },
+      }).handlers.summary({ sessionID: "ses_old" }),
+    )
+    const summary = decodeSummary(answer)
+    expect(asked).toEqual(["ses_old"])
+    expect(summary).toMatchObject({ sessionID: "ses_old", source: "history", url: "http://lf/sessions/ses_old" })
+  })
+
+  test("what the plugin counted itself is not replaced by history", async () => {
+    const asked: string[] = []
+    const answer = await Effect.runPromise(
+      ports({ history: (sessionID) => (asked.push(sessionID), Effect.succeed(undefined)) }).handlers.summary({
+        sessionID: "ses_1",
+      }),
+    )
+    expect(decodeSummary(answer).source).toBe("live")
+    expect(asked).toEqual([])
   })
 
   test("is null for a session the plugin never saw", async () => {

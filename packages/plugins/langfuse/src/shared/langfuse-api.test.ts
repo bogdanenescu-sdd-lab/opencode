@@ -103,3 +103,69 @@ describe("httpLangfuseApi", () => {
     })
   })
 })
+
+describe("observations", () => {
+  const row = (id: string) => ({
+    id,
+    traceId: "trace-1",
+    parentObservationId: null,
+    type: "AGENT",
+    name: "turn",
+    level: "DEFAULT",
+    startTime: "2026-11-30T08:00:00.000Z",
+    endTime: "2026-11-30T08:00:01.000Z",
+    metadata: { outcome: "succeeded" },
+    usageDetails: {},
+    totalCost: null,
+    latency: 1,
+    timeToFirstToken: null,
+    // Langfuse sends many more fields than the plugin reads.
+    projectId: "p1",
+    model: "",
+  })
+
+  test("asks for one session with the keys, and follows the cursor to the end", async () => {
+    const seen: URL[] = []
+    const host = serve((request) => {
+      const url = new URL(request.url)
+      seen.push(url)
+      if (request.headers.get("authorization") !== basic) return new Response("no", { status: 401 })
+      return url.searchParams.get("cursor") === null
+        ? Response.json({ data: [row("a"), row("b")], meta: { cursor: "next" } })
+        : Response.json({ data: [row("c")], meta: {} })
+    })
+    const found = await Effect.runPromise(api({ host }).observations("ses 1"))
+    expect(found.map((item) => item.id)).toEqual(["a", "b", "c"])
+    expect(seen.map((url) => url.pathname)).toEqual(["/api/public/v2/observations", "/api/public/v2/observations"])
+    expect(seen[0]?.searchParams.get("sessionId")).toBe("ses 1")
+    expect(seen[0]?.searchParams.get("limit")).toBe("1000")
+    expect(seen[1]?.searchParams.get("cursor")).toBe("next")
+  })
+
+  test("stops after a few pages, however much Langfuse has", async () => {
+    let calls = 0
+    const host = serve(() => {
+      calls++
+      return Response.json({ data: [row(`r${calls}`)], meta: { cursor: "more" } })
+    })
+    expect(await Effect.runPromise(api({ host }).observations("ses_1"))).toHaveLength(5)
+    expect(calls).toBe(5)
+  })
+
+  test("uses the configured address, and fails like the other calls", async () => {
+    const host = serve((request) =>
+      new URL(request.url).pathname === "/lf/history"
+        ? Response.json({ data: [row("a")] })
+        : new Response("no", { status: 404 }),
+    )
+    expect(
+      await Effect.runPromise(api({ host: `${host}/lf`, endpoints: { observations: "/history" } }).observations("s")),
+    ).toHaveLength(1)
+    expect(await run(api({ host }).observations("s"))).toMatchObject({ kind: "rejected", status: 404 })
+    expect(await run(api({ host: serve(() => Response.json({ data: [{ id: 1 }] })) }).observations("s"))).toMatchObject(
+      {
+        kind: "invalid-response",
+      },
+    )
+  })
+})

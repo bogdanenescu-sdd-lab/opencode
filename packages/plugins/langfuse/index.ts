@@ -3,6 +3,7 @@ import { Effect, Stream } from "effect"
 import { Definition } from "./src/rpc.js"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { summaryHandlers } from "./src/features/summary/handlers.js"
+import { createHistory, type History } from "./src/features/history/use-case.js"
 import { createSummaries } from "./src/features/summary/domain.js"
 import { defaultInterval, startPublisher } from "./src/features/summary/publisher.js"
 import { observe } from "./src/features/summary/use-case.js"
@@ -31,6 +32,7 @@ export default Plugin.define({
     const tracker = createTracker(randomIds)
     const summaries = createSummaries(Date.now())
     const delivery: { exporter?: Exporter } = {}
+    const past: { read?: History["read"] } = {}
 
     // The screens can always ask, so they can say why the plugin is off instead of showing nothing.
     const rpc = yield* ctx.rpc
@@ -39,6 +41,11 @@ export default Plugin.define({
         summaryHandlers({
           summary: summaries.get,
           active: tracker.current,
+          // Only while connected, so a screen is never held up waiting for a Langfuse that cannot be reached.
+          history: (sessionID) =>
+            status.current().state === "connected" && past.read !== undefined
+              ? past.read(sessionID)
+              : Effect.succeed(undefined),
           connection: status.current,
           settings: settings.ok ? settings.settings : undefined,
           delivery: () => delivery.exporter?.stats(),
@@ -61,6 +68,7 @@ export default Plugin.define({
     }
 
     const api = httpLangfuseApi({ settings: settings.settings, credentials })
+    past.read = createHistory({ api, now: Date.now, ttlMs: 30_000, maxSessions: 50 }).read
     // Startup must not wait for the network, so the check runs in the plugin's scope. Closing the scope stops it.
     yield* monitorConnection({ api, status, interval: "30 seconds" }).pipe(Effect.forkScoped)
 

@@ -19,6 +19,7 @@ describe("readSettings", () => {
         traces: "http://localhost:3000/api/public/otel/v1/traces",
         health: "http://localhost:3000/api/public/health",
         projects: "http://localhost:3000/api/public/projects",
+        observations: "http://localhost:3000/api/public/v2/observations",
         traceUrl: defaultEndpoints.traceUrl,
         sessionUrl: defaultEndpoints.sessionUrl,
       },
@@ -51,6 +52,7 @@ describe("readSettings", () => {
     expect(settings.endpoints.traces).toBe("https://example.com/langfuse/otlp/traces")
     expect(settings.endpoints.health).toBe("https://example.com/langfuse/status")
     expect(settings.endpoints.projects).toBe("https://example.com/langfuse/api/public/projects")
+    expect(settings.endpoints.observations).toBe("https://example.com/langfuse/api/public/v2/observations")
   })
 
   test("an endpoint can be a full URL on another host", () => {

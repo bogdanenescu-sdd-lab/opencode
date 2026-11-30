@@ -14,8 +14,8 @@ It is built one backlog item at a time. What works today:
 | LF-5  | Live summary over RPC                                               | Done  |
 | LF-6  | Terminal UI view                                                    | Done  |
 | LF-7  | Desktop app panel                                                   | Done  |
-| LF-8  | History from Langfuse                                               | Next  |
-| LF-9  | Feedback scores                                                     |       |
+| LF-8  | History from Langfuse                                               | Done  |
+| LF-9  | Feedback scores                                                     | Next  |
 | LF-10 | Hardening and release                                               |       |
 
 Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), keeps live figures per session that screens can read over RPC, and shows them in the terminal UI.
@@ -76,8 +76,17 @@ The plugin keeps live figures for each session and answers screens over RPC. The
 - Links: once the connection says which project the keys belong to, `summary` carries `url` (all the traces of the session) and a `url` on each turn, built from `endpoints.sessionUrl` and `endpoints.traceUrl`.
 - The plugin answers even when it is off, with state `disabled` and the reason, so a screen can say why instead of showing nothing.
 - Figures are live: a running turn is counted as it stands, with its elapsed time. Tokens and cost of a model call arrive when the call ends, so they stay at zero while the first call is still running.
-- Figures start when the plugin starts and live in memory, so a session that ran before then is only partly counted (`since` says when counting began), and they are lost when OpenCode stops. Reading the history back from Langfuse is LF-8. The plugin remembers the latest 200 sessions and 50 turns per session; totals keep counting past the 50.
+- Figures start when the plugin starts and live in memory, so a session that ran before then is only partly counted (`since` says when counting began), and they are lost when OpenCode stops. For a session the plugin has not seen run at all, see History below. The plugin remembers the latest 200 sessions and 50 turns per session; totals keep counting past the 50.
 - Subagent turns are listed under the session that ran them and marked `subagent`; a parent's totals do not include its subagents'.
+
+### History
+
+When `summary` is asked about a session the plugin has not seen run (for example one from before OpenCode was restarted), and the connection to Langfuse is up, the plugin reads it back from Langfuse instead of answering `null`. The answer has `source: "history"` and `since` is the oldest turn's start; live answers have `source: "live"`. Both screens say so: the sidebar adds `from Langfuse history` and the page and panel say `Read back from Langfuse, not live: turns since ...`.
+
+- It reads `endpoints.observations` (Langfuse's Observations API v2) for the session, up to 5 pages of 1000 observations, and turns them into the same figures: turns (`turn` and `subagent` observations), model calls (`step N`), compactions, tool calls, tokens, cost, errors and timing. Outcomes come from the trace's `outcome` metadata, or its level.
+- Answers are kept for 30 seconds, failures too, so a screen that asks often does not hammer Langfuse. A failure reads as no history; the connection status says when Langfuse cannot be reached. Nothing is read while the connection is not up.
+- A session the plugin has seen run keeps its live figures. A session that was running before a restart shows only the turns since, as before; history is not merged into it.
+- Langfuse takes a few seconds to make new traces readable, and Langfuse lists the newest observations first, so a session longer than the page limit loses its oldest part.
 
 ## In the terminal
 
@@ -170,15 +179,16 @@ Without both keys the plugin does nothing and logs one line saying so.
 
 Every Langfuse address is configurable, so the plugin works behind a reverse proxy, under a sub-path, or with an API on another host than the web UI.
 
-| Option               | Default                                       | Meaning                                                                                                           |
-| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `host`               | `$LANGFUSE_HOST` or `http://localhost:3000`   | Base URL. May include a sub-path such as `https://example.com/langfuse`.                                          |
-| `endpoints.traces`   | `/api/public/otel/v1/traces`                  | Where traces are sent (OTLP over HTTP).                                                                           |
-| `endpoints.health`   | `/api/public/health`                          | Version check, needs no credentials.                                                                              |
-| `endpoints.projects` | `/api/public/projects`                        | Used to validate the keys and find the project ID.                                                                |
-| `endpoints.traceUrl` | `{host}/project/{projectId}/traces/{traceId}` | Link template for opening a trace in the Langfuse UI. Must contain `{traceId}`.                                   |
-| `environment`        | `opencode`                                    | Langfuse environment name: lowercase letters, digits, `-` or `_`, at most 40 characters, not starting `langfuse`. |
-| `captureContent`     | `false`                                       | Reserved for LF-3: send prompts, answers and tool input and output.                                               |
+| Option                   | Default                                       | Meaning                                                                                                           |
+| ------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `host`                   | `$LANGFUSE_HOST` or `http://localhost:3000`   | Base URL. May include a sub-path such as `https://example.com/langfuse`.                                          |
+| `endpoints.traces`       | `/api/public/otel/v1/traces`                  | Where traces are sent (OTLP over HTTP).                                                                           |
+| `endpoints.health`       | `/api/public/health`                          | Version check, needs no credentials.                                                                              |
+| `endpoints.projects`     | `/api/public/projects`                        | Used to validate the keys and find the project ID.                                                                |
+| `endpoints.observations` | `/api/public/v2/observations`                 | Where a session's past turns are read back from (see History).                                                    |
+| `endpoints.traceUrl`     | `{host}/project/{projectId}/traces/{traceId}` | Link template for opening a trace in the Langfuse UI. Must contain `{traceId}`.                                   |
+| `environment`            | `opencode`                                    | Langfuse environment name: lowercase letters, digits, `-` or `_`, at most 40 characters, not starting `langfuse`. |
+| `captureContent`         | `false`                                       | Reserved for LF-3: send prompts, answers and tool input and output.                                               |
 
 A value for an endpoint is either a path starting with `/`, joined to `host`, or a full `http://` or `https://` URL that replaces the address entirely:
 

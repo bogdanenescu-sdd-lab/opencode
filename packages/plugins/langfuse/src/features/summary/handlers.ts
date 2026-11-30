@@ -14,6 +14,8 @@ export interface Links {
 export interface HandlerPorts {
   readonly summary: (sessionID: string, active: Turn | undefined, now: number) => SummaryData | undefined
   readonly active: (sessionID: string) => Turn | undefined
+  /** What Langfuse holds for a session the plugin has not seen run. Nothing when it is not asked or cannot say. */
+  readonly history: (sessionID: string) => Effect.Effect<SummaryData | undefined>
   readonly connection: () => ConnectionStatus
   /** Absent while the plugin is off. */
   readonly settings: Pick<Settings, "host" | "environment" | "captureContent"> | undefined
@@ -27,8 +29,9 @@ export interface HandlerPorts {
 export function summaryHandlers(ports: HandlerPorts) {
   return {
     summary: (input: { readonly sessionID: string }): Effect.Effect<Summary | null> =>
-      Effect.sync(() => {
-        const data = ports.summary(input.sessionID, ports.active(input.sessionID), ports.now())
+      Effect.gen(function* () {
+        const live = ports.summary(input.sessionID, ports.active(input.sessionID), ports.now())
+        const data = live ?? (yield* ports.history(input.sessionID))
         if (data === undefined) return null
         const links = ports.links()
         return {

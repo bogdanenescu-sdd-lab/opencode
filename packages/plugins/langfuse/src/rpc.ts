@@ -64,7 +64,13 @@ export const Summary = Schema.Struct({
   turns: Schema.Array(TurnRow),
   /** All the traces of this session in the Langfuse UI. Absent until the connection to Langfuse is known. */
   url: Schema.optionalKey(Schema.String),
-  /** Figures start when the plugin starts, so a session that ran before then is only partly counted. */
+  /**
+   * Where the figures come from. `live` (also when absent): counted by the plugin as the turns ran, from when it
+   * started, so a session that ran before then is only partly counted. `history`: read back from Langfuse for a
+   * session the plugin has not seen run, so it covers what Langfuse holds and is not live.
+   */
+  source: Schema.optionalKey(Schema.Literals(["live", "history"])),
+  /** When the figures start: the plugin's start for live figures, the oldest turn's start for history. */
   since: Schema.Number,
 })
 export type Summary = typeof Summary.Type

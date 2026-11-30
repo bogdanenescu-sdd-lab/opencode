@@ -45,6 +45,7 @@ export function SidebarSection(props: { readonly palette: Palette; readonly view
               ? []
               : [{ text: `${compact(summary.averageFirstTokenMs)} ms to first token`, tone: "muted" as const }]),
           ]),
+      ...(summary?.source === "history" ? [{ text: "from Langfuse history", tone: "muted" as const }] : []),
       ...(running === undefined
         ? []
         : [{ text: `▶ running ${duration(Math.max(0, props.view.now() - running.startedAt))}`, tone: "ok" as const }]),

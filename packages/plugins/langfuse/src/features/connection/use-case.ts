@@ -4,7 +4,9 @@ import type { ConnectionStatus, StatusStore } from "../../shared/status.js"
 import { describe, shouldRetry, statusFromError } from "./domain.js"
 
 /** Asks Langfuse for its version and for the project the keys belong to. Never fails: the result says what happened. */
-export const checkConnection = Effect.fn("Langfuse.checkConnection")(function* (api: LangfuseApi) {
+export const checkConnection = Effect.fn("Langfuse.checkConnection")(function* (
+  api: Pick<LangfuseApi, "health" | "project">,
+) {
   return yield* api.health.pipe(
     Effect.flatMap((health) =>
       api.project.pipe(
@@ -27,7 +29,7 @@ export const checkConnection = Effect.fn("Langfuse.checkConnection")(function* (
  * `interval`; any other result ends the loop. A change of status is logged once, not on every retry.
  */
 export const monitorConnection = Effect.fn("Langfuse.monitorConnection")(function* (ports: {
-  readonly api: LangfuseApi
+  readonly api: Pick<LangfuseApi, "health" | "project">
   readonly status: StatusStore
   readonly interval: Duration.Input
 }) {

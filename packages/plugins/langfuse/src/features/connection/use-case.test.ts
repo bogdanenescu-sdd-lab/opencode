@@ -9,7 +9,8 @@ const failure = (kind: LangfuseError["kind"], status?: number) =>
   Effect.fail(
     new LangfuseError({ kind, message: `${kind} ${status ?? ""}`.trim(), ...(status === undefined ? {} : { status }) }),
   )
-const working: LangfuseApi = {
+type ConnectionApi = Pick<LangfuseApi, "health" | "project">
+const working: ConnectionApi = {
   health: Effect.succeed({ version: "4.88.0" }),
   project: Effect.succeed({ id: "p1", name: "OpenCode" }),
 }
@@ -26,7 +27,7 @@ describe("checkConnection", () => {
 
   test("does not ask for the project when Langfuse is down", async () => {
     let asked = false
-    const api: LangfuseApi = {
+    const api: ConnectionApi = {
       health: failure("unreachable"),
       project: Effect.sync(() => (asked = true)).pipe(Effect.as({ id: "x", name: "x" })),
     }
@@ -35,7 +36,7 @@ describe("checkConnection", () => {
   })
 
   test("tells refused keys, an outage and a wrong address apart", async () => {
-    const state = (api: LangfuseApi) => Effect.runPromise(checkConnection(api)).then((status) => status.state)
+    const state = (api: ConnectionApi) => Effect.runPromise(checkConnection(api)).then((status) => status.state)
     expect(await state({ ...working, project: failure("unauthorized", 401) })).toBe("unauthorized")
     expect(await state({ ...working, health: failure("rejected", 503) })).toBe("unreachable")
     expect(await state({ ...working, health: failure("rejected", 404) })).toBe("unexpected")
@@ -48,7 +49,7 @@ describe("monitorConnection", () => {
     const status = statusStore({ state: "connecting" })
     const seen: string[] = []
     let calls = 0
-    const api: LangfuseApi = {
+    const api: ConnectionApi = {
       health: Effect.suspend(() => {
         calls++
         seen.push(status.current().state)
@@ -66,7 +67,7 @@ describe("monitorConnection", () => {
     for (const health of [failure("unauthorized", 401), failure("rejected", 404)]) {
       const status = statusStore({ state: "connecting" })
       let calls = 0
-      const api: LangfuseApi = { health: Effect.suspend(() => (calls++, health)), project: working.project }
+      const api: ConnectionApi = { health: Effect.suspend(() => (calls++, health)), project: working.project }
       await Effect.runPromise(monitorConnection({ api, status, interval: "5 millis" }))
       expect(calls).toBe(1)
     }

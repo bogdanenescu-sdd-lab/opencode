@@ -125,6 +125,7 @@ function host() {
   const handlers = summaryHandlers({
     summary: summaries.get,
     active: (id) => active.get(id),
+    history: () => Effect.succeed(undefined),
     connection: () => ({ state: "connected" as const, version: "4.88.0", projectId: "p1", projectName: "OpenCode" }),
     settings: { host: "http://localhost:3000", environment: "opencode", captureContent: false },
     delivery: () => state.status.delivery,

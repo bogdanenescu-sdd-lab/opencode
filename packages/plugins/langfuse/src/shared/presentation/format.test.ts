@@ -3,6 +3,7 @@ import type { Status } from "../../rpc.js"
 import {
   moveSelection,
   clock,
+  coverage,
   compact,
   connectionLine,
   deliveryLine,
@@ -192,5 +193,21 @@ describe("moveSelection", () => {
     expect(moveSelection(4, 1, 5)).toBe(4)
     expect(moveSelection(3, 1, 0)).toBe(0)
     expect(moveSelection(0, 1, 1)).toBe(0)
+  })
+})
+
+describe("coverage", () => {
+  const since = Date.UTC(2026, 10, 30, 7, 0, 9)
+  test("says live figures start when the plugin started", () => {
+    expect(coverage({ since }, "UTC")).toBe("Counting started 07:00:09; earlier turns are not included.")
+    expect(coverage({ since, source: "live" }, "UTC")).toBe(
+      "Counting started 07:00:09; earlier turns are not included.",
+    )
+  })
+
+  test("says history is read back and not live, from the day of its first turn", () => {
+    expect(coverage({ since, source: "history" }, "UTC")).toBe(
+      "Read back from Langfuse, not live: turns since 30 Nov 2026, 07:00:09.",
+    )
   })
 })
