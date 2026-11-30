@@ -13,8 +13,8 @@ It is built one backlog item at a time. What works today:
 | LF-4  | Subagents, compaction, automations                                  | Done  |
 | LF-5  | Live summary over RPC                                               | Done  |
 | LF-6  | Terminal UI view                                                    | Done  |
-| LF-7  | Desktop app panel                                                   | Next  |
-| LF-8  | History from Langfuse                                               |       |
+| LF-7  | Desktop app panel                                                   | Done  |
+| LF-8  | History from Langfuse                                               | Next  |
 | LF-9  | Feedback scores                                                     |       |
 | LF-10 | Hardening and release                                               |       |
 
@@ -113,6 +113,19 @@ The figures are the same ones `summary` returns, so the sidebar and the page alw
 
 You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` against a running server (see the end-to-end section below).
 
+## In the desktop app
+
+The desktop app loads the plugin's `./gui-experimental` bundle. Nothing needs configuring. (The web app cannot load third-party GUI plugins, so it has no panel.)
+
+- **Langfuse tab.** A pinned tab in the side panel with the same figures as the terminal view: the connection, delivery, the session's totals and the latest turns, newest first, each with a mark for how it ended and an `Open` button that opens the trace in Langfuse. `Open session in Langfuse` opens all the traces of the session. It follows the session you have open and updates when the plugin reports a change.
+- **Settings page.** `Langfuse` shows the connection, the project, the environment, whether content is captured and the delivery figures, with a button to open Langfuse.
+
+It reads the same RPC as the terminal, through the session's own server, so a session on another machine shows that machine's plugin. The colours come from the app's design tokens. The text is English only.
+
+The bundle is built from `src/gui.tsx` with the app's own Vite preset and is committed (`gui/gui-experimental.cjs`), because the app loads it as is. After changing anything under `src/features/desktop-panel/` or `src/shared/presentation/`, run `bun run build:gui` and commit the result; a test fails if the committed file differs from a fresh build.
+
+The panel is tested by running the committed bundle through the app's own bundle checker and rendering the panel with Solid's DOM runtime against the plugin's real handlers. The app's host (its buttons, layout and styling) is stood in for, so how it looks inside the real desktop app has not been checked.
+
 ## Delivery
 
 Traces are sent in batches every 2 seconds. Your sessions never wait for Langfuse:
@@ -209,9 +222,14 @@ src/shared/status.ts                connection status shared by the features
 src/rpc.ts                          the RPC contract screens use (exported as ./rpc)
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
 tui.tsx                             entry point of the terminal view (exported as ./tui)
-src/features/terminal-view/         format (numbers, durations, status text), rows (the list's columns), state (live
-                                    figures behind a ports interface), sidebar and page (the views), palette, adapters
+src/shared/presentation/            format (numbers, durations, status text), state (live figures behind a ports
+                                    interface), used by both views
+src/features/terminal-view/         rows (the list's columns), sidebar and page (the views), palette, adapters
                                     (OpenCode's client, the browser), plugin (registration)
+gui/gui-experimental.cjs            the built desktop bundle (exported as ./gui-experimental), committed
+src/gui.tsx, vite.config.ts         entry and build of the desktop bundle
+src/features/desktop-panel/         model (what the panel shows), view, styles, adapters (the session's server),
+                                    plugin (tab and settings page)
 src/features/summary/               domain (per-session figures), handlers (the RPC answers), publisher (coalesced
                                     change events), use case (feeds figures from the event stream)
 src/shared/turns.ts                 the turn model and tracker: events in, finished turns out, subagent links,
@@ -227,6 +245,7 @@ src/features/trace-export/          content (redaction, limits),
 ```sh
 bun test
 bun typecheck
+bun run build:gui   # rebuild the desktop bundle
 ```
 
 The API adapter and the HTTP sink are tested against a real local HTTP server standing in for Langfuse, and the event mapping against OpenCode's own event schemas.

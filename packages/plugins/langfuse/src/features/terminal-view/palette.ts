@@ -1,5 +1,5 @@
 import type { Plugin } from "@opencode/plugin/tui"
-import type { Tone } from "./format.js"
+import type { Tone } from "../../shared/presentation/format.js"
 
 type Color = Plugin.Context["theme"]["text"]["base"]
 

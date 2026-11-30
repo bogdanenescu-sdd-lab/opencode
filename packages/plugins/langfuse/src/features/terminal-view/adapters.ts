@@ -1,6 +1,6 @@
 import type { Plugin } from "@opencode/plugin/tui"
 import { Definition } from "../../rpc.js"
-import type { ViewPorts } from "./ports.js"
+import type { ViewPorts } from "../../shared/presentation/ports.js"
 
 /** Adapter: the view's ports, backed by OpenCode's client and the plugin's RPC. */
 export function contextPorts(context: Plugin.Context): ViewPorts {

@@ -2,7 +2,7 @@ import { RGBA, type CapturedFrame } from "@opentui/core"
 import { testRender, type JSX } from "@opentui/solid"
 import type { Status, Summary, TurnRow } from "../src/rpc.js"
 import type { Palette } from "../src/features/terminal-view/palette.js"
-import type { ViewState } from "../src/features/terminal-view/state.js"
+import type { ViewState } from "../src/shared/presentation/state.js"
 
 export const palette: Palette = {
   base: RGBA.fromHex("#ffffff"),

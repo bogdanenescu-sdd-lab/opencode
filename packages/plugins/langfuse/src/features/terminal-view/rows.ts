@@ -1,5 +1,14 @@
 import type { TurnRow } from "../../rpc.js"
-import { clock, compact, duration, fit, money, outcomeMark, totalTokens, type Tone } from "./format.js"
+import {
+  clock,
+  compact,
+  duration,
+  fit,
+  money,
+  outcomeMark,
+  totalTokens,
+  type Tone,
+} from "../../shared/presentation/format.js"
 
 // The text of one line in the list of turns. `width` is the room the line has; columns drop out as it gets narrower.
 
