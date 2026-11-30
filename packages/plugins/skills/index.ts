@@ -50,8 +50,9 @@ export default Plugin.define({
           ctx.permission.assert({
             sessionID: input.sessionID,
             action: "shell",
-            resources: [input.command],
-            save: [input.command],
+            // Every part must be allowed, so a compound command can't pass on a rule that covers only its start.
+            resources: input.parts.length === 0 ? [input.command] : input.parts,
+            save: input.parts.length === 0 ? [input.command] : input.parts,
           }),
         run: spawnRunner({ cwd: ctx.location.directory, timeoutMs: settings.settings.shellTimeoutMs }),
       },

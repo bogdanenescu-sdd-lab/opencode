@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { fillPlaceholders, findPlaceholders, formatOutput } from "./domain.js"
+import { commandParts, fillPlaceholders, findPlaceholders, formatOutput } from "./domain.js"
 
 /** Skill fields this feature applies. */
 export const appliedFields = ["shell"] as const
@@ -20,8 +20,15 @@ export class ShellCommandFailed extends Schema.TaggedError<ShellCommandFailed>()
 }
 
 export interface ShellPorts<SessionID extends string> {
-  /** Asks OpenCode whether the session may run the command, prompting the user when its rules say to ask. */
-  readonly allow: (input: { readonly sessionID: SessionID; readonly command: string }) => Effect.Effect<void, unknown>
+  /**
+   * Asks OpenCode whether the session may run the command, prompting the user when its rules say to ask. `parts` are
+   * the separate commands inside it, which are what the rules are checked against.
+   */
+  readonly allow: (input: {
+    readonly sessionID: SessionID
+    readonly command: string
+    readonly parts: ReadonlyArray<string>
+  }) => Effect.Effect<void, unknown>
   readonly run: (input: {
     readonly command: string
     readonly shell: "bash" | "powershell"
@@ -57,7 +64,7 @@ export function runSkillCommands<SessionID extends string>(ports: ShellPorts<Ses
     const outputs = yield* Effect.forEach(placeholders, (placeholder) =>
       Effect.gen(function* () {
         yield* ports
-          .allow({ sessionID: input.sessionID, command: placeholder.command })
+          .allow({ sessionID: input.sessionID, command: placeholder.command, parts: commandParts(placeholder.command) })
           .pipe(
             Effect.mapError(() => new ShellCommandFailed({ command: placeholder.command, reason: "was not allowed." })),
           )

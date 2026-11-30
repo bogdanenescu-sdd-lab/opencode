@@ -4,13 +4,20 @@ import { expandToolContent } from "./tool-result.js"
 import { runSkillCommands, type CommandResult } from "./use-case.js"
 
 function fixture(results: Record<string, CommandResult>, options: { refuse?: string; enabled?: boolean } = {}) {
-  const calls = { allowed: [] as string[], ran: [] as Array<[string, string]> }
+  const calls = {
+    allowed: [] as string[],
+    parts: [] as Array<ReadonlyArray<string>>,
+    ran: [] as Array<[string, string]>,
+  }
   const run = runSkillCommands(
     {
       allow: (input) =>
         input.command === options.refuse
           ? Effect.fail(new Error("denied"))
-          : Effect.sync(() => void calls.allowed.push(input.command)),
+          : Effect.sync(() => {
+              calls.allowed.push(input.command)
+              calls.parts.push(input.parts)
+            }),
       run: (input) =>
         Effect.sync(() => {
           calls.ran.push([input.command, input.shell])
@@ -29,6 +36,12 @@ describe("runSkillCommands", () => {
     expect(exit).toEqual(Exit.succeed("Branch: dev."))
     expect(f.calls.allowed).toEqual(["git branch --show-current"])
     expect(f.calls.ran).toEqual([["git branch --show-current", "bash"]])
+  })
+
+  test("asks about each part of a compound command", async () => {
+    const f = fixture({})
+    await f.run("!`git status && rm -rf build`")
+    expect(f.calls.parts).toEqual([["git status", "rm -rf build"]])
   })
 
   test("a refused command stops the skill before anything runs after it", async () => {
