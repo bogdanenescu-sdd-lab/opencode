@@ -29,12 +29,23 @@ export interface SkillSpec {
   readonly paths: ReadonlyArray<string>
   readonly shell?: "bash" | "powershell"
   readonly hooks: boolean
+  /** The commands in `hooks`, one per event, matcher and command. */
+  readonly hookRules: ReadonlyArray<HookRule>
   /** The text after the frontmatter. */
   readonly body: string
   /** The frontmatter keys that were set, valid or not, so a caller can say which ones it does not apply. */
   readonly fields: ReadonlyArray<string>
   /** Problems with the file, such as a value of the wrong type. The skill is still read. */
   readonly issues: ReadonlyArray<string>
+}
+
+/** One hook command from a skill's `hooks`, in Claude Code's format. */
+export interface HookRule {
+  readonly event: string
+  /** A regular expression for tool names; absent, empty or `*` matches every tool. */
+  readonly matcher?: string
+  readonly command: string
+  readonly timeoutMs?: number
 }
 
 /** Keys Claude Code accepts but does not act on, so neither does this plugin. */
@@ -92,6 +103,7 @@ export function parseSkill(input: { readonly id: string; readonly path: string; 
     paths: read.list("paths"),
     shell: read.oneOf("shell", ["bash", "powershell"] as const),
     hooks: values.hooks !== undefined,
+    hookRules: readHooks(values.hooks, issues),
     body: split.body,
     fields: Object.keys(values),
     issues: [
@@ -197,4 +209,50 @@ export function splitTools(text: string) {
 function parentOf(path: string) {
   const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"))
   return index <= 0 ? path : path.slice(0, index)
+}
+
+/**
+ * Claude Code's `hooks`: `{ <Event>: [{ matcher?, hooks: [{ type: "command", command, timeout? }] }] }`, with the
+ * timeout in seconds. Entries in another shape are reported and left out.
+ */
+function readHooks(value: unknown, issues: string[]): ReadonlyArray<HookRule> {
+  if (value === undefined || value === null) return []
+  const isRecord = (item: unknown): item is Record<string, unknown> =>
+    typeof item === "object" && item !== null && !Array.isArray(item)
+  if (!isRecord(value)) {
+    issues.push('"hooks" should map events to lists of hooks')
+    return []
+  }
+  return Object.entries(value).flatMap(([event, groups]) => {
+    if (!Array.isArray(groups)) {
+      issues.push(`"hooks.${event}" should be a list`)
+      return []
+    }
+    return groups.flatMap((group) => {
+      if (!isRecord(group) || !Array.isArray(group.hooks)) {
+        issues.push(`a "hooks.${event}" entry should have a "hooks" list`)
+        return []
+      }
+      const matcher = typeof group.matcher === "string" ? group.matcher : undefined
+      return group.hooks.flatMap((hook): HookRule[] => {
+        if (
+          !isRecord(hook) ||
+          hook.type !== "command" ||
+          typeof hook.command !== "string" ||
+          hook.command.trim() === ""
+        ) {
+          issues.push(`a "hooks.${event}" hook should be { type: command, command }`)
+          return []
+        }
+        return [
+          {
+            event,
+            ...(matcher === undefined ? {} : { matcher }),
+            command: hook.command,
+            ...(typeof hook.timeout === "number" && hook.timeout > 0 ? { timeoutMs: hook.timeout * 1000 } : {}),
+          },
+        ]
+      })
+    })
+  })
 }

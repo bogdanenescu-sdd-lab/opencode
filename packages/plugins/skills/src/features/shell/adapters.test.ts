@@ -15,6 +15,17 @@ describe.skipIf(process.platform === "win32")("spawnRunner", () => {
     expect(await run("echo oops >&2; exit 3")).toEqual({ exitCode: 3, stdout: "", stderr: "oops\n" })
   })
 
+  test("gives the command its input, and the project folder", async () => {
+    const result = await Effect.runPromise(
+      spawnRunner({ cwd: import.meta.dir, timeoutMs: 10_000 })({
+        command: 'cat; echo " $CLAUDE_PROJECT_DIR" | xargs basename',
+        shell: "bash",
+        stdin: '{"tool_name":"Bash"}',
+      }),
+    )
+    expect(result.stdout).toBe('{"tool_name":"Bash"}shell\n')
+  })
+
   test("stops a command that runs too long", async () => {
     const result = await run("sleep 5", 200)
     expect(result.exitCode).not.toBe(0)

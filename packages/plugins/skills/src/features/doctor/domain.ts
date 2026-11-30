@@ -16,6 +16,8 @@ export interface DoctorInput {
   readonly managed: ReadonlySet<string>
   /** Tool rules a skill has that the plugin can't map to OpenCode actions. */
   readonly unknownRules: (skill: SkillSpec) => ReadonlyArray<string>
+  /** Hook events a skill has that the plugin doesn't run. */
+  readonly unsupportedHooks?: (skill: SkillSpec) => ReadonlyArray<string>
 }
 
 /** About four characters a token, which is close enough for a size estimate. */
@@ -61,6 +63,7 @@ export function doctor(input: DoctorInput): Doctor {
       ...(skill.description === undefined ? ["no description, so the model is never offered it"] : []),
       ...(input.noCommand.has(skill.id) ? [`no /${skill.id} command: another command has the name`] : []),
       ...(dropped.has(skill.id) ? ["its description is left out of the list to stay within budget"] : []),
+      ...(input.unsupportedHooks?.(skill) ?? []).map((event) => `"${event}" hooks don't run in OpenCode`),
     ]
     const facts = [
       skill.disableModelInvocation ? "only by /command" : undefined,
@@ -68,6 +71,9 @@ export function doctor(input: DoctorInput): Doctor {
       skill.context === "fork" ? `runs as a subagent${skill.background === false ? ", waited for" : ""}` : undefined,
       input.managed.has(skill.id) ? "company-managed, replaces any other with this ID" : undefined,
       skill.effort === undefined ? undefined : `effort ${skill.effort}, on models with a "${skill.effort}" variant`,
+      skill.hookRules.length === 0
+        ? undefined
+        : `hooks: ${[...new Set(skill.hookRules.map((rule) => rule.event))].join(", ")}`,
       `~${tokens((listed.find((entry) => entry.id === skill.id)?.description ?? "").length)} tokens listed, ~${tokens(skill.body.length)} when loaded`,
     ].filter((fact): fact is string => fact !== undefined)
     return {
