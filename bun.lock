@@ -711,14 +711,20 @@
       "devDependencies": {
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
+        "@opentui/core": "catalog:",
+        "@opentui/solid": "catalog:",
         "@tsconfig/bun": "1.0.9",
         "@types/bun": "1.4.3",
         "@typescript/native": "npm:typescript@7.1.0-beta",
         "effect": "catalog:",
+        "solid-js": "catalog:",
       },
       "peerDependencies": {
         "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "@opentui/core": ">=0.8.0",
+        "@opentui/solid": ">=0.8.0",
         "effect": "^4.0.0",
+        "solid-js": ">=1.9.0",
       },
     },
     "packages/plugins/skills-pack": {

@@ -21,7 +21,29 @@ export interface DoctorInput {
 /** About four characters a token, which is close enough for a size estimate. */
 const tokens = (chars: number) => Math.ceil(chars / 4)
 
-export function doctorReport(input: DoctorInput) {
+/** One skill in the report: where it is, how it is offered and run, and what to look at. */
+export interface DoctorRow {
+  readonly id: string
+  readonly name: string
+  readonly description?: string
+  readonly location: string
+  readonly facts: ReadonlyArray<string>
+  readonly notes: ReadonlyArray<string>
+}
+
+export interface Doctor {
+  readonly total: number
+  readonly offered: number
+  readonly listedChars: number
+  readonly listedTokens: number
+  readonly budgetChars: number
+  readonly rows: ReadonlyArray<DoctorRow>
+  /** One line, for labels: "19 skills, 3 to look at, ~663 tokens listed". */
+  readonly summary: string
+}
+
+/** The report as data, for the terminal UI's page and for the text below. */
+export function doctor(input: DoctorInput): Doctor {
   const skills = input.skills.toSorted((a, b) => a.id.localeCompare(b.id))
   const offered = skills.filter((skill) => !skill.disableModelInvocation && skill.description !== undefined)
   const listed = budgetListing(
@@ -30,7 +52,7 @@ export function doctorReport(input: DoctorInput) {
   )
   const listedChars = listed.reduce((sum, entry) => sum + entry.description.length, 0)
   const dropped = new Set(listed.filter((entry) => entry.description === "").map((entry) => entry.id))
-  const rows = skills.map((skill) => {
+  const rows = skills.map((skill): DoctorRow => {
     const notes = [
       ...unappliedFields(skill, input.applied).map((field) => `"${field}" is not applied`),
       ...skill.issues,
@@ -47,19 +69,40 @@ export function doctorReport(input: DoctorInput) {
       input.managed.has(skill.id) ? "company-managed, replaces any other with this ID" : undefined,
       `~${tokens((listed.find((entry) => entry.id === skill.id)?.description ?? "").length)} tokens listed, ~${tokens(skill.body.length)} when loaded`,
     ].filter((fact): fact is string => fact !== undefined)
-    return { skill, notes, facts }
+    return {
+      id: skill.id,
+      name: skill.name,
+      ...(skill.description === undefined ? {} : { description: skill.description }),
+      location: location(skill.path),
+      facts,
+      notes,
+    }
   })
-  const problems = rows.filter((row) => row.notes.length > 0)
+  const problems = rows.filter((row) => row.notes.length > 0).length
+  return {
+    total: skills.length,
+    offered: offered.length,
+    listedChars,
+    listedTokens: tokens(listedChars),
+    budgetChars: input.budget.budgetChars,
+    rows,
+    summary: `${skills.length} skills, ${problems === 0 ? "no problems" : `${problems} to look at`}, ~${tokens(listedChars)} tokens listed`,
+  }
+}
+
+/** The report as text, for the model and for clients without a page. */
+export function doctorReport(input: DoctorInput) {
+  const report = doctor(input)
+  const problems = report.rows.filter((row) => row.notes.length > 0)
   const text = [
-    `Skills doctor: ${skills.length} skills, ${offered.length} offered to the model. Their descriptions take ~${tokens(listedChars)} tokens (${listedChars} of ${input.budget.budgetChars} characters).`,
+    `Skills doctor: ${report.total} skills, ${report.offered} offered to the model. Their descriptions take ~${report.listedTokens} tokens (${report.listedChars} of ${report.budgetChars} characters).`,
     problems.length === 0 ? "No problems found." : `${problems.length} with something to look at:`,
-    ...rows.flatMap((row) => [
-      `- ${row.skill.id} (${location(row.skill.path)}): ${row.facts.join("; ")}`,
+    ...report.rows.flatMap((row) => [
+      `- ${row.id} (${row.location}): ${row.facts.join("; ")}`,
       ...row.notes.map((note) => `  - ${note}`),
     ]),
   ].join("\n")
-  const summary = `${skills.length} skills, ${problems.length === 0 ? "no problems" : `${problems.length} to look at`}, ~${tokens(listedChars)} tokens listed`
-  return { summary, text }
+  return { summary: report.summary, text }
 }
 
 function location(path: string) {
