@@ -2,12 +2,12 @@ import { Plugin } from "@opencode/plugin/tui"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createSignal } from "solid-js"
 import { contextPorts, openUrl } from "./adapters.js"
-import { moveSelection } from "./format.js"
+import { moveSelection } from "../../shared/presentation/format.js"
 import { paletteFrom } from "./palette.js"
 import { TracePage } from "./page.js"
-import type { ViewPorts } from "./ports.js"
+import type { ViewPorts } from "../../shared/presentation/ports.js"
 import { SidebarSection } from "./sidebar.js"
-import { createViewState } from "./state.js"
+import { createViewState } from "../../shared/presentation/state.js"
 
 function SidebarContainer(props: {
   readonly context: Plugin.Context

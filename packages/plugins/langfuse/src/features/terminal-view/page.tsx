@@ -12,10 +12,10 @@ import {
   plural,
   tokensLine,
   windowRows,
-} from "./format.js"
+} from "../../shared/presentation/format.js"
 import { toneColor, type Palette } from "./palette.js"
 import { headerLine, turnLine } from "./rows.js"
-import type { ViewState } from "./state.js"
+import type { ViewState } from "../../shared/presentation/state.js"
 
 export const pageHelp = "↑↓ select · o open in Langfuse · s open the session · y copy link · esc back"
 

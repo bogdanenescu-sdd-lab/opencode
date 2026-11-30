@@ -1,7 +1,15 @@
 import { For, Show } from "solid-js"
-import { compact, connectionLine, deliveryProblem, duration, money, plural, tokensLine } from "./format.js"
+import {
+  compact,
+  connectionLine,
+  deliveryProblem,
+  duration,
+  money,
+  plural,
+  tokensLine,
+} from "../../shared/presentation/format.js"
 import { toneColor, type Palette } from "./palette.js"
-import type { ViewState } from "./state.js"
+import type { ViewState } from "../../shared/presentation/state.js"
 
 /**
  * The session's Langfuse figures for the sidebar: the connection, what the session has used, and anything wrong.
