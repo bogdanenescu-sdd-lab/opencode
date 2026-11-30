@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
-import { budgetSystemPrompt, createUsage } from "./use-case.js"
+import { budgetSkillLists, budgetSystemPrompt, createUsage } from "./use-case.js"
 
 describe("createUsage", () => {
   test("starts from the saved counts and saves each new use", async () => {
@@ -68,5 +68,45 @@ describe("budgetSystemPrompt", () => {
     })
     expect(system[0].text).toContain("<name>Company A</name>\n    <description>Our a.</description>")
     expect(system[0].text).not.toContain("<id>b</id>")
+  })
+})
+
+// The entry form OpenCode uses in its skill list and in the updates it adds mid-session.
+const entry = (id: string, description: string) =>
+  `  <skill>\n    <id>${id}</id>\n    <name>${id}</name>\n    <description>${description}</description>\n  </skill>`
+const rules = { whenToUse: () => undefined, uses: () => 0, options: { maxDescriptionChars: 1_536, budgetChars: 8_000 } }
+
+describe("budgetSkillLists", () => {
+  const list = `Skills...\n<available_skills>\n${entry("a", "Does a.")}\n</available_skills>`
+  const added = `New skills are available in addition to those previously listed:\n${entry("b", "Does b.")}\n${entry("c", "Does c.")}`
+
+  test("applies the same rules to a mid-session update as to the list", () => {
+    const [first, second] = budgetSkillLists([list, added], {
+      ...rules,
+      visible: (id) => id !== "c",
+      override: (id) => (id === "b" ? { name: "Company B", description: "Our b." } : undefined),
+    })
+    expect(first).toBe(list)
+    expect(second).toContain("New skills are available in addition to those previously listed:")
+    expect(second).toContain("<name>Company B</name>\n    <description>Our b.</description>")
+    expect(second).not.toContain("<id>c</id>")
+  })
+
+  test("counts each skill once against the budget, across the list and its updates", () => {
+    const changed = `The following skills have changed. Each entry replaces the previously listed skill with the same ID:\n${entry("a", "x".repeat(50))}`
+    const [first, second] = budgetSkillLists([list, changed], {
+      ...rules,
+      uses: (id) => (id === "a" ? 0 : 5),
+      options: { maxDescriptionChars: 1_536, budgetChars: 40 },
+    })
+    // Only `a` is left, with its latest description, and it is over budget, so both copies lose it.
+    expect(first).toContain("    <id>a</id>\n    <name>a</name>\n  </skill>")
+    expect(second).toContain("    <id>a</id>\n    <name>a</name>\n  </skill>")
+  })
+
+  test("texts without skill entries are returned as they are", () => {
+    expect(
+      budgetSkillLists(["You are helpful.", "The following skill IDs are no longer available: x."], rules),
+    ).toEqual(["You are helpful.", "The following skill IDs are no longer available: x."])
   })
 })

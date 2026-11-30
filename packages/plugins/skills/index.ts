@@ -15,7 +15,7 @@ import { createInstaller } from "./src/features/install/use-case.js"
 import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
 import { createRemoteSkills } from "./src/features/remote/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
-import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
+import { budgetSkillLists, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
 import { expandToolContent } from "./src/features/shell/tool-result.js"
 import { appliedFields as shellFields, runSkillCommands } from "./src/features/shell/use-case.js"
@@ -206,7 +206,15 @@ export default Plugin.define({
     // attaches skills a summary has dropped.
     yield* ctx.session.hook("context", (input) =>
       Effect.gen(function* () {
-        budgetSystemPrompt(input.system, {
+        // The system prompt's skill list, and the updates OpenCode adds as system messages when skills appear or change
+        // mid-session, follow the same rules.
+        const systemTexts = input.system.map((part) => (part.type === "text" ? part.text : ""))
+        const updates = input.messages.flatMap((message, index) =>
+          message.role === "system"
+            ? [{ index, text: message.content.map((part) => (part.type === "text" ? part.text : "")).join("\n") }]
+            : [],
+        )
+        const rewritten = budgetSkillLists([...systemTexts, ...updates.map((update) => update.text)], {
           whenToUse: (id) => skillOf(id)?.whenToUse,
           visible: (id) => {
             const paths = skillOf(id)?.paths ?? []
@@ -221,6 +229,16 @@ export default Plugin.define({
             maxDescriptionChars: settings.settings.listMaxDescriptionChars,
             budgetChars: settings.settings.listBudgetChars,
           },
+        })
+        input.system.forEach((part, index) => {
+          if (part.type === "text" && part.text !== rewritten[index])
+            input.system[index] = { ...part, text: rewritten[index] }
+        })
+        updates.forEach((update, position) => {
+          const text = rewritten[systemTexts.length + position]
+          const message = input.messages[update.index]
+          if (text === update.text || message.role !== "system") return
+          input.messages[update.index] = { ...message, content: [{ type: "text", text }] }
         })
         for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
         const reminder = yield* memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
