@@ -82,6 +82,18 @@ git log -5 --oneline
 - A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
 - Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
 
+## Skills that run as a subagent
+
+A skill with `context: fork` runs in a session of its own, which starts with only the skill's text (arguments and command output filled in), not the conversation:
+
+- `agent` picks the OpenCode agent: Claude Code's `general-purpose` (the default) is OpenCode's `general`; `explore`, `plan` and your own agents work by name.
+- `model` picks the model as `provider/model` or `provider/model#variant`. Without it, or with `inherit` or a Claude Code alias such as `sonnet`, the subagent uses the session's model. `model` only applies to these skills; on any other skill it is reported and ignored.
+- `disallowed-tools` are denied in the subagent's session, and `allowed-tools` pre-approve there, as described below. The session that ran the skill is not limited.
+- **In the background** (the default): the subagent is a child of your session, `/skill-name` returns at once, and when the subagent finishes OpenCode delivers its answer to your session as a `<background-result>` and wakes it. When the model loads such a skill, the tool says the skill is running and the result follows the same way.
+- **`background: false`**: the subagent runs as a separate session and is waited for. Its answer comes back as a message for `/skill-name`, or as the tool's result when the model loaded the skill.
+
+`effort` is not applied; set a variant in `model` instead.
+
 ## Tool limits per skill
 
 A skill's `allowed-tools` and `disallowed-tools` apply from when it is loaded, by the model or with `/skill-name`, until your next message or command:
