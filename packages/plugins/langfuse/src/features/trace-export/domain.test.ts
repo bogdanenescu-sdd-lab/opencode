@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { createTracker, type Ids, type TraceEvent, type Usage } from "./domain.js"
+import { createTracker, limits, type Ids, type TraceEvent, type Usage } from "./domain.js"
 
 const counter = () => {
   const state = { trace: 0, span: 0 }
@@ -160,7 +160,7 @@ describe("createTracker", () => {
   })
 
   test("limits what it keeps and counts what it drops", () => {
-    const tracker = createTracker(counter(), { maxSteps: 2, maxToolsPerStep: 1, maxActiveTurns: 2 })
+    const tracker = createTracker(counter(), { ...limits, maxSteps: 2, maxToolsPerStep: 1, maxActiveTurns: 2 })
     const [turn] = feed(tracker, [
       turnStart(0),
       stepStart(1, "m1"),
@@ -177,5 +177,166 @@ describe("createTracker", () => {
 
     feed(tracker, [turnStart(0, "a"), turnStart(0, "b"), turnStart(0, "c")])
     expect(tracker.active()).toBe(2)
+  })
+})
+
+describe("createTracker content", () => {
+  const prompt = (at: number, inboxID: string, text: string, sessionID = "ses_1"): TraceEvent => ({
+    type: "prompt.enqueued",
+    sessionID,
+    at,
+    inboxID,
+    source: "user",
+    text,
+  })
+  const delivered = (at: number, inboxID: string, sessionID = "ses_1"): TraceEvent => ({
+    type: "prompt.delivered",
+    sessionID,
+    at,
+    inboxID,
+  })
+
+  test("gives each model call what is new for it: the prompt first, then the tool results", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      prompt(0, "inb_1", "Fix the test"),
+      turnStart(1),
+      delivered(2, "inb_1"),
+      stepStart(3, "m1"),
+      { type: "step.text", sessionID: "ses_1", at: 4, messageID: "m1", text: "Let me look." },
+      { type: "tool.input", sessionID: "ses_1", at: 5, messageID: "m1", callID: "c1", name: "read" },
+      { type: "tool.called", sessionID: "ses_1", at: 6, messageID: "m1", callID: "c1", input: '{"path":"a.ts"}' },
+      {
+        type: "tool.succeeded",
+        sessionID: "ses_1",
+        at: 7,
+        messageID: "m1",
+        callID: "c1",
+        output: "export const a = 1",
+      },
+      stepStart(8, "m2"),
+      { type: "step.text", sessionID: "ses_1", at: 9, messageID: "m2", text: "Done." },
+      { type: "turn.ended", sessionID: "ses_1", at: 10, outcome: "succeeded" },
+    ])
+    expect(turn?.prompts).toEqual(["Fix the test"])
+    expect(turn?.steps[0]?.input).toEqual([{ role: "user", text: "Fix the test" }])
+    expect(turn?.steps[0]?.output).toBe("Let me look.")
+    expect(turn?.steps[0]?.tools[0]).toMatchObject({ input: '{"path":"a.ts"}', output: "export const a = 1" })
+    expect(turn?.steps[1]?.input).toEqual([{ role: "tool", name: "read", text: "export const a = 1" }])
+    expect(turn?.steps[1]?.output).toBe("Done.")
+  })
+
+  test("a prompt delivered before its turn is seen to start still belongs to that turn", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      prompt(0, "inb_1", "Early prompt"),
+      delivered(1, "inb_1"),
+      turnStart(2),
+      stepStart(3, "m1"),
+      { type: "turn.ended", sessionID: "ses_1", at: 4, outcome: "succeeded" },
+    ])
+    expect(turn?.prompts).toEqual(["Early prompt"])
+    expect(turn?.steps[0]?.input).toEqual([{ role: "user", text: "Early prompt" }])
+  })
+
+  test("a cancelled prompt and a delivery nobody enqueued are ignored", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      turnStart(0),
+      prompt(1, "inb_1", "Never sent"),
+      { type: "prompt.cancelled", sessionID: "ses_1", at: 2, inboxID: "inb_1" },
+      delivered(3, "inb_1"),
+      delivered(4, "inb_unknown"),
+      { type: "turn.ended", sessionID: "ses_1", at: 5, outcome: "succeeded" },
+    ])
+    expect(turn?.prompts).toEqual([])
+  })
+
+  test("prompts are kept per session", () => {
+    const tracker = createTracker(counter())
+    const finished = feed(tracker, [
+      turnStart(0, "a"),
+      turnStart(0, "b"),
+      prompt(1, "inb_1", "for a", "a"),
+      prompt(1, "inb_1", "for b", "b"),
+      delivered(2, "inb_1", "b"),
+      { type: "turn.ended", sessionID: "a", at: 3, outcome: "succeeded" },
+      { type: "turn.ended", sessionID: "b", at: 3, outcome: "succeeded" },
+    ])
+    expect(finished.map((turn) => [turn.sessionID, turn.prompts])).toEqual([
+      ["a", []],
+      ["b", ["for b"]],
+    ])
+  })
+
+  test("a failed tool's message is the next call's input too", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      turnStart(0),
+      stepStart(1, "m1"),
+      { type: "tool.input", sessionID: "ses_1", at: 2, messageID: "m1", callID: "c1", name: "edit" },
+      {
+        type: "tool.failed",
+        sessionID: "ses_1",
+        at: 3,
+        messageID: "m1",
+        callID: "c1",
+        error: { type: "tool", message: "no such file" },
+        output: "no such file",
+      },
+      stepStart(4, "m2"),
+      { type: "turn.ended", sessionID: "ses_1", at: 5, outcome: "succeeded" },
+    ])
+    expect(turn?.steps[0]?.tools[0]).toMatchObject({
+      status: "error",
+      output: "no such file",
+      error: { message: "no such file" },
+    })
+    expect(turn?.steps[1]?.input).toEqual([{ role: "tool", name: "edit", text: "no such file" }])
+  })
+
+  test("without content events, nothing has content", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      turnStart(0),
+      stepStart(1, "m1"),
+      { type: "tool.input", sessionID: "ses_1", at: 2, messageID: "m1", callID: "c1", name: "read" },
+      { type: "tool.succeeded", sessionID: "ses_1", at: 3, messageID: "m1", callID: "c1" },
+      { type: "turn.ended", sessionID: "ses_1", at: 4, outcome: "succeeded" },
+    ])
+    expect(turn?.prompts).toEqual([])
+    expect(turn?.steps[0]?.input).toBeUndefined()
+    expect(turn?.steps[0]?.output).toBeUndefined()
+    expect(turn?.steps[0]?.tools[0]?.input).toBeUndefined()
+    expect(turn?.steps[0]?.tools[0]?.output).toBeUndefined()
+  })
+
+  test("stops keeping content once a turn has used its budget, and counts what it left out", () => {
+    const tracker = createTracker(counter(), { ...limits, maxTurnContentChars: 10 })
+    const [turn] = feed(tracker, [
+      turnStart(0),
+      stepStart(1, "m1"),
+      { type: "step.text", sessionID: "ses_1", at: 2, messageID: "m1", text: "123456" },
+      { type: "step.text", sessionID: "ses_1", at: 3, messageID: "m1", text: "abcdefgh" },
+      { type: "step.text", sessionID: "ses_1", at: 4, messageID: "m1", text: "xyz" },
+      { type: "turn.ended", sessionID: "ses_1", at: 5, outcome: "succeeded" },
+    ])
+    expect(turn?.steps[0]?.output).toBe("123456\n\nxyz")
+    expect(turn?.dropped).toBe(1)
+  })
+
+  test("remembers only a limited number of waiting prompts", () => {
+    const tracker = createTracker(counter(), { ...limits, maxPendingPrompts: 2 })
+    const [turn] = feed(tracker, [
+      prompt(0, "a", "first"),
+      prompt(0, "b", "second"),
+      prompt(0, "c", "third"),
+      turnStart(1),
+      delivered(2, "a"),
+      delivered(2, "b"),
+      delivered(2, "c"),
+      { type: "turn.ended", sessionID: "ses_1", at: 3, outcome: "succeeded" },
+    ])
+    expect(turn?.prompts).toEqual(["second", "third"])
   })
 })

@@ -1,4 +1,5 @@
-import type { ErrorInfo, FinishedTurn, StepSpan, ToolSpan, Usage } from "./domain.js"
+import { asJson } from "./content.js"
+import type { ErrorInfo, FinishedTurn, InputItem, StepSpan, ToolSpan, Usage } from "./domain.js"
 
 // Attribute names are the ones Langfuse documents for its OTLP endpoint and that docs/spike/send-test-trace.ts checked
 // against a real Langfuse. They are set explicitly, so Langfuse never has to guess from generic conventions.
@@ -56,6 +57,8 @@ export function turnSpans(turn: FinishedTurn, context: MappingContext): OtlpSpan
       "langfuse.observation.metadata.steps": turn.steps.length,
       "langfuse.observation.metadata.tool_calls": toolCalls,
       "langfuse.observation.metadata.dropped": turn.dropped > 0 ? turn.dropped : undefined,
+      "langfuse.observation.input": turn.prompts.length === 0 ? undefined : asJson(turn.prompts.join("\n\n")),
+      "langfuse.observation.output": lastOutput(turn),
       ...rootLevel(turn),
     },
     status: turn.outcome === "failed" ? failure(turn.error) : { code: turn.outcome === "succeeded" ? 1 : 0 },
@@ -105,6 +108,9 @@ function generation(turn: FinishedTurn, step: StepSpan, common: Attributes) {
       "langfuse.observation.metadata.variant": step.variant,
       "langfuse.observation.metadata.finish": step.finish,
       "langfuse.observation.metadata.incomplete": incomplete ? true : undefined,
+      "langfuse.observation.input": step.input === undefined ? undefined : messages(step.input),
+      "langfuse.observation.output":
+        step.output === undefined ? undefined : JSON.stringify({ role: "assistant", content: step.output }),
       ...(step.error === undefined
         ? incomplete
           ? {
@@ -131,6 +137,8 @@ function toolSpan(turn: FinishedTurn, step: StepSpan, tool: ToolSpan, common: At
       "langfuse.observation.type": "tool",
       "langfuse.observation.metadata.call_id": tool.callID,
       "langfuse.observation.metadata.incomplete": incomplete ? true : undefined,
+      "langfuse.observation.input": tool.input === undefined ? undefined : asJson(tool.input),
+      "langfuse.observation.output": tool.output === undefined ? undefined : asJson(tool.output),
       ...(tool.error === undefined
         ? incomplete
           ? {
@@ -142,6 +150,23 @@ function toolSpan(turn: FinishedTurn, step: StepSpan, tool: ToolSpan, common: At
     },
     status: tool.error === undefined ? { code: 1 } : failure(tool.error),
   })
+}
+
+// Prompts and tool results become chat messages, which Langfuse shows as a conversation.
+function messages(items: ReadonlyArray<InputItem>) {
+  return JSON.stringify(
+    items.map((item) => ({
+      role: item.role === "tool" ? "tool" : "user",
+      ...(item.name === undefined ? {} : { name: item.name }),
+      content: item.text,
+    })),
+  )
+}
+
+/** What the turn answered: the last thing the model wrote. */
+function lastOutput(turn: FinishedTurn) {
+  const text = turn.steps.findLast((step) => step.output !== undefined)?.output
+  return text === undefined ? undefined : asJson(text)
 }
 
 function rootLevel(turn: FinishedTurn): Attributes {
@@ -171,7 +196,8 @@ function usageDetails(usage: Usage) {
 }
 
 function errorText(error: ErrorInfo) {
-  return error.status === undefined ? error.type : `${error.type} (HTTP ${error.status})`
+  const head = error.status === undefined ? error.type : `${error.type} (HTTP ${error.status})`
+  return error.message === undefined ? head : `${head}: ${error.message}`
 }
 
 function failure(error: ErrorInfo | undefined) {

@@ -12,10 +12,18 @@ export interface Usage {
   readonly cacheWrite: number
 }
 
-/** What is known about a failure without sending its message, which can echo prompts or file contents. */
+/** What is known about a failure. The message can echo prompts or file contents, so it is only present when content capture is on. */
 export interface ErrorInfo {
   readonly type: string
   readonly status?: number
+  readonly message?: string
+}
+
+/** One piece of what a model call was given: a prompt, or the result of a tool call. Only present with content capture. */
+export interface InputItem {
+  readonly role: "user" | "synthetic" | "tool"
+  readonly name?: string
+  readonly text: string
 }
 
 export interface ToolSpan {
@@ -26,6 +34,9 @@ export interface ToolSpan {
   endedAt?: number
   status: "running" | "ok" | "error"
   error?: ErrorInfo
+  /** The call's input as JSON text, and its result. Only with content capture. */
+  input?: string
+  output?: string
 }
 
 export interface StepSpan {
@@ -45,6 +56,10 @@ export interface StepSpan {
   usage?: Usage
   cost?: number
   error?: ErrorInfo
+  /** What was new for the model since its previous call: prompts and tool results. Only with content capture. */
+  input?: InputItem[]
+  /** What the model wrote. Only with content capture. */
+  output?: string
   readonly tools: ToolSpan[]
 }
 
@@ -55,8 +70,14 @@ export interface Turn {
   readonly startedAt: number
   readonly directory?: string
   readonly steps: StepSpan[]
-  /** Model calls and tool calls left out because a limit was reached. */
+  /** Model calls, tool calls and content left out because a limit was reached. */
   dropped: number
+  /** Prompts delivered during the turn. Only with content capture. */
+  readonly prompts: string[]
+  /** Prompts and tool results the next model call will be given. */
+  readonly pending: InputItem[]
+  /** Characters of content kept so far, against the per-turn budget. */
+  contentChars: number
 }
 
 export interface FinishedTurn extends Turn {
@@ -84,6 +105,15 @@ export type TraceEvent = {
       /** When the request was sent. */
       readonly startedAt: number
     }
+  | {
+      readonly type: "prompt.enqueued"
+      readonly inboxID: string
+      readonly source: "user" | "synthetic"
+      readonly text: string
+    }
+  | { readonly type: "prompt.delivered"; readonly inboxID: string }
+  | { readonly type: "prompt.cancelled"; readonly inboxID: string }
+  | { readonly type: "step.text"; readonly messageID: string; readonly text: string }
   | { readonly type: "step.first-token"; readonly messageID: string }
   | { readonly type: "step.streamed"; readonly messageID: string }
   | {
@@ -101,9 +131,15 @@ export type TraceEvent = {
       readonly cost?: number
     }
   | { readonly type: "tool.input"; readonly messageID: string; readonly callID: string; readonly name: string }
-  | { readonly type: "tool.called"; readonly messageID: string; readonly callID: string }
-  | { readonly type: "tool.succeeded"; readonly messageID: string; readonly callID: string }
-  | { readonly type: "tool.failed"; readonly messageID: string; readonly callID: string; readonly error: ErrorInfo }
+  | { readonly type: "tool.called"; readonly messageID: string; readonly callID: string; readonly input?: string }
+  | { readonly type: "tool.succeeded"; readonly messageID: string; readonly callID: string; readonly output?: string }
+  | {
+      readonly type: "tool.failed"
+      readonly messageID: string
+      readonly callID: string
+      readonly error: ErrorInfo
+      readonly output?: string
+    }
   | { readonly type: "session.deleted" }
 )
 
@@ -111,6 +147,10 @@ export interface Limits {
   readonly maxSteps: number
   readonly maxToolsPerStep: number
   readonly maxActiveTurns: number
+  /** Characters of prompts, answers and tool input and output kept per turn. */
+  readonly maxTurnContentChars: number
+  /** Prompts waiting to be delivered that are remembered at once. */
+  readonly maxPendingPrompts: number
 }
 
 export const limits: Limits = {
@@ -119,6 +159,8 @@ export const limits: Limits = {
   maxToolsPerStep: 200,
   /** Turns tracked at once. The oldest is forgotten past this, so a missed end can't grow memory without bound. */
   maxActiveTurns: 200,
+  maxTurnContentChars: 1_000_000,
+  maxPendingPrompts: 500,
 }
 
 export interface Ids {
@@ -132,6 +174,10 @@ export interface Ids {
  */
 export function createTracker(ids: Ids, config: Limits = limits) {
   const turns = new Map<string, Turn>()
+  /** Prompts waiting to be delivered, by session and inbox item. Delivery says which one reached the model. */
+  const prompts = new Map<string, { readonly source: "user" | "synthetic"; readonly text: string }>()
+  /** Prompts delivered before their turn was seen to start. */
+  const early = new Map<string, InputItem[]>()
 
   const finish = (
     turn: Turn,
@@ -144,9 +190,51 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     ...(event.reason === undefined ? {} : { reason: event.reason }),
   })
 
+  /** Keeps content only while the turn is under its budget. What doesn't fit is counted as dropped. */
+  const keep = (turn: Turn, text: string | undefined) => {
+    if (text === undefined) return undefined
+    if (turn.contentChars + text.length > config.maxTurnContentChars) {
+      turn.dropped++
+      return undefined
+    }
+    turn.contentChars += text.length
+    return text
+  }
+
+  const deliver = (turn: Turn, item: InputItem) => {
+    const text = keep(turn, item.text)
+    if (text === undefined) return
+    turn.prompts.push(text)
+    turn.pending.push({ ...item, text })
+  }
+
   const apply = (event: TraceEvent): FinishedTurn | undefined => {
     if (event.type === "session.deleted") {
       turns.delete(event.sessionID)
+      early.delete(event.sessionID)
+      return undefined
+    }
+    if (event.type === "prompt.enqueued") {
+      prompts.set(`${event.sessionID}:${event.inboxID}`, { source: event.source, text: event.text })
+      while (prompts.size > config.maxPendingPrompts) {
+        const oldest = prompts.keys().next()
+        if (!oldest.done) prompts.delete(oldest.value)
+      }
+      return undefined
+    }
+    if (event.type === "prompt.cancelled") {
+      prompts.delete(`${event.sessionID}:${event.inboxID}`)
+      return undefined
+    }
+    if (event.type === "prompt.delivered") {
+      const key = `${event.sessionID}:${event.inboxID}`
+      const prompt = prompts.get(key)
+      if (prompt === undefined) return undefined
+      prompts.delete(key)
+      const turn = turns.get(event.sessionID)
+      const item: InputItem = { role: prompt.source, text: prompt.text }
+      if (turn !== undefined) deliver(turn, item)
+      else early.set(event.sessionID, [...(early.get(event.sessionID) ?? []), item].slice(-20))
       return undefined
     }
     if (event.type === "turn.started") {
@@ -156,7 +244,7 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         const oldest = turns.keys().next()
         if (!oldest.done) turns.delete(oldest.value)
       }
-      turns.set(event.sessionID, {
+      const turn: Turn = {
         traceId: ids.trace(),
         rootId: ids.span(),
         sessionID: event.sessionID,
@@ -164,7 +252,13 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         ...(event.directory === undefined ? {} : { directory: event.directory }),
         steps: [],
         dropped: 0,
-      })
+        prompts: [],
+        pending: [],
+        contentChars: 0,
+      }
+      turns.set(event.sessionID, turn)
+      for (const item of early.get(event.sessionID) ?? []) deliver(turn, item)
+      early.delete(event.sessionID)
       // A turn that never reported its end is closed rather than lost.
       return previous === undefined
         ? undefined
@@ -183,6 +277,7 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         turn.dropped++
         return undefined
       }
+      const input = turn.pending.splice(0)
       turn.steps.push({
         id: ids.span(),
         messageID: event.messageID,
@@ -192,6 +287,7 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         model: event.model,
         ...(event.variant === undefined ? {} : { variant: event.variant }),
         startedAt: event.startedAt,
+        ...(input.length === 0 ? {} : { input }),
         tools: [],
       })
       return undefined
@@ -201,7 +297,10 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     if (step === undefined) return undefined
     if (event.type === "step.first-token") step.firstTokenAt = event.at
     else if (event.type === "step.streamed") step.streamedAt = event.at
-    else if (event.type === "step.ended") {
+    else if (event.type === "step.text") {
+      const text = keep(turn, event.text)
+      if (text !== undefined) step.output = step.output === undefined ? text : `${step.output}\n\n${text}`
+    } else if (event.type === "step.ended") {
       step.endedAt = event.at
       step.finish = event.finish
       step.usage = event.usage
@@ -228,11 +327,20 @@ export function createTracker(ids: Ids, config: Limits = limits) {
       const tool = step.tools.find((item) => item.callID === event.callID)
       if (tool === undefined) return undefined
       // The call starts running when its input is complete, not while the model is still writing it.
-      if (event.type === "tool.called") tool.startedAt = event.at
-      else {
+      if (event.type === "tool.called") {
+        tool.startedAt = event.at
+        const input = keep(turn, event.input)
+        if (input !== undefined) tool.input = input
+      } else {
         tool.endedAt = event.at
         tool.status = event.type === "tool.succeeded" ? "ok" : "error"
         if (event.type === "tool.failed") tool.error = event.error
+        const output = keep(turn, event.output)
+        if (output !== undefined) {
+          tool.output = output
+          // The next model call is given this result.
+          turn.pending.push({ role: "tool", name: tool.name, text: output })
+        }
       }
     }
     return undefined

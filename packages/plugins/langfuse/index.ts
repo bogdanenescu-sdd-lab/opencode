@@ -2,7 +2,7 @@ import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { httpTraceSink, randomIds } from "./src/features/trace-export/adapters.js"
-import { eventTypes, toTraceEvent } from "./src/features/trace-export/events.js"
+import { eventTypesFor, toTraceEvent } from "./src/features/trace-export/events.js"
 import { startExporter } from "./src/features/trace-export/exporter.js"
 import { exportTraces } from "./src/features/trace-export/use-case.js"
 import { httpLangfuseApi } from "./src/shared/langfuse-api.js"
@@ -42,8 +42,13 @@ export default Plugin.define({
     })
     yield* exportTraces({
       subscribe: () =>
-        ctx.event.subscribe({ types: eventTypes }).pipe(
-          Stream.map(toTraceEvent),
+        ctx.event.subscribe({ types: eventTypesFor(settings.settings.captureContent) }).pipe(
+          Stream.map((event) =>
+            toTraceEvent(event, {
+              captureContent: settings.settings.captureContent,
+              maxChars: settings.settings.contentMaxChars,
+            }),
+          ),
           Stream.filter((event) => event !== undefined),
         ),
       exporter,

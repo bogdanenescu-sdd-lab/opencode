@@ -15,6 +15,7 @@ const Options = Schema.Struct({
   endpoints: Schema.optionalKey(Endpoints),
   environment: Schema.optionalKey(Schema.String),
   captureContent: Schema.optionalKey(Schema.Boolean),
+  contentMaxChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 100_000 }))),
 })
 
 export const defaultHost = "http://localhost:3000"
@@ -30,6 +31,9 @@ export const defaultEndpoints = {
 
 export const defaultEnvironment = "opencode"
 
+/** Longest prompt, answer, tool input or tool output kept, in characters. */
+export const defaultContentMaxChars = 10_000
+
 export interface Settings {
   /** Without a trailing slash. */
   readonly host: string
@@ -38,6 +42,8 @@ export interface Settings {
   readonly environment: string
   /** Whether prompts, answers and tool input and output are sent. Off unless asked for. */
   readonly captureContent: boolean
+  /** Longest piece of content kept. Longer content is cut, with a note of how much was left out. */
+  readonly contentMaxChars: number
 }
 
 export interface Credentials {
@@ -94,6 +100,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
       endpoints: { traces: urls.traces, health: urls.health, projects: urls.projects, traceUrl },
       environment,
       captureContent: decoded.success.captureContent ?? false,
+      contentMaxChars: decoded.success.contentMaxChars ?? defaultContentMaxChars,
     },
   }
 }

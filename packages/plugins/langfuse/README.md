@@ -9,8 +9,8 @@ It is built one backlog item at a time. What works today:
 | LF-0  | Spike: prove the integration against a real Langfuse, write the ADR | Done  |
 | LF-1  | Plugin skeleton, configurable endpoints, connection check           | Done  |
 | LF-2  | Trace export: turns, model calls, tools                             | Done  |
-| LF-3  | Content capture (opt-in)                                            | Next  |
-| LF-4  | Subagents, compaction, automations                                  |       |
+| LF-3  | Content capture (opt-in)                                            | Done  |
+| LF-4  | Subagents, compaction, automations                                  | Next  |
 | LF-5  | Live summary over RPC                                               |       |
 | LF-6  | Terminal UI view                                                    |       |
 | LF-7  | Desktop app panel                                                   |       |
@@ -18,7 +18,7 @@ It is built one backlog item at a time. What works today:
 | LF-9  | Feedback scores                                                     |       |
 | LF-10 | Hardening and release                                               |       |
 
-Today the plugin checks the connection and exports a trace for every finished turn.
+Today the plugin checks the connection and exports a trace for every finished turn, with prompts, answers and tool input and output when you turn that on.
 
 ## What is sent
 
@@ -32,9 +32,25 @@ One Langfuse trace per turn, where a turn is one run of a session from its start
 
 Failed and interrupted work shows with level ERROR or WARNING. Work that was still running when its turn ended is marked `incomplete`.
 
-**Prompts, answers and tool input or output are not sent**, and neither are error messages, which can echo them. A failure carries only its kind and HTTP status, such as `api (HTTP 429)`. The `captureContent` option is reserved for LF-3.
+**By default no content is sent:** no prompts, answers, tool input or output, and no error messages, which can echo them. A failure carries only its kind and HTTP status, such as `api (HTTP 429)`. Turn content capture on to send them, see below.
 
 Not visible to plugins, so not in the traces: the model calls OpenCode makes for session titles and summaries.
+
+## Content capture
+
+Set `captureContent: true` to see what was asked and answered, not only the numbers:
+
+| Observation | What is added                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `turn`      | Input: the prompts delivered during the turn. Output: the last thing the model wrote.                                                                |
+| `step N`    | Input: what was new for that model call, as chat messages (the prompt, then the results of the previous step's tools). Output: what the model wrote. |
+| tool name   | Input: the call's input as JSON. Output: its result. Files are named (`[file shot.png (image/png)]`), never copied.                                  |
+
+Error messages are added to the status message of failed work. Background notices OpenCode adds to a session count as prompts. The model's reasoning is not sent.
+
+**The system prompt is never sent**, and the plugin never reads it. With capture off, the plugin does not even subscribe to the events that carry prompts and answers, and tool events are read without their input and output, so content cannot reach Langfuse by accident.
+
+**Secrets are redacted before anything is stored**, then each piece is cut to `contentMaxChars` (default 10,000) with a note of how much was left out. Redaction covers API keys and tokens (OpenAI, Anthropic, Langfuse, GitHub, GitLab, Slack, AWS, Google, npm), JSON web tokens, `Authorization: Bearer` and `Basic` values, passwords in URLs, private key blocks, and values assigned to names such as `password`, `token`, `secret` or `api_key`. It is a safeguard, not a guarantee: a secret in a shape these patterns don't know is not caught, so only turn content capture on for a Langfuse you trust with your code. A turn keeps at most 1,000,000 characters of content; anything beyond is left out and counted in the turn's `dropped` metadata.
 
 ## Delivery
 
@@ -130,8 +146,9 @@ src/shared/settings.ts              options, environment, endpoint resolution, t
 src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
-src/features/trace-export/          domain (turn tracker), otlp (span mapping), events (OpenCode events to
-                                    domain events), exporter (queue, batches, retry, flush), adapters (HTTP sink, ids)
+src/features/trace-export/          domain (turn tracker), content (redaction, limits), otlp (span mapping),
+                                    events (OpenCode events to domain events, the content gate), exporter (queue,
+                                    batches, retry, flush), adapters (HTTP sink, ids)
 ```
 
 ## Development

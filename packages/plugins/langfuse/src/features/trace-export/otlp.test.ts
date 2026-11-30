@@ -30,6 +30,9 @@ const turn = (overrides: Partial<FinishedTurn> = {}): FinishedTurn => ({
   directory: "/work/project",
   steps: [step()],
   dropped: 0,
+  prompts: [],
+  pending: [],
+  contentChars: 0,
   ...overrides,
 })
 
@@ -212,5 +215,72 @@ describe("resourceSpans", () => {
       { key: "service.version", value: { stringValue: "2.4.3" } },
     ])
     expect(body.resourceSpans[0]?.scopeSpans[0]?.spans).toHaveLength(3)
+  })
+})
+
+describe("turnSpans with content", () => {
+  const withContent = turn({
+    prompts: ["Fix the test"],
+    steps: [
+      step({
+        input: [{ role: "user", text: "Fix the test" }],
+        output: "Let me look.",
+        tools: [
+          {
+            id: "t1",
+            callID: "call_1",
+            name: "read",
+            startedAt: 2_050,
+            endedAt: 2_150,
+            status: "ok",
+            input: '{"path":"a.ts"}',
+            output: "export const a = 1",
+          },
+        ],
+      }),
+      step({
+        id: "s2",
+        index: 2,
+        input: [{ role: "tool", name: "read", text: "export const a = 1" }],
+        output: "Done.",
+        tools: [],
+      }),
+    ],
+  })
+
+  test("the turn has the prompts as input and the last answer as output", () => {
+    const root = attributes(named(turnSpans(withContent, context), "turn"))
+    expect(root["langfuse.observation.input"]).toBe('"Fix the test"')
+    expect(root["langfuse.observation.output"]).toBe('"Done."')
+  })
+
+  test("a model call has what was new for it as chat messages, and what it wrote", () => {
+    const spans = turnSpans(withContent, context)
+    const first = attributes(named(spans, "step 1"))
+    expect(JSON.parse(String(first["langfuse.observation.input"]))).toEqual([{ role: "user", content: "Fix the test" }])
+    expect(JSON.parse(String(first["langfuse.observation.output"]))).toEqual({
+      role: "assistant",
+      content: "Let me look.",
+    })
+    const second = attributes(named(spans, "step 2"))
+    expect(JSON.parse(String(second["langfuse.observation.input"]))).toEqual([
+      { role: "tool", name: "read", content: "export const a = 1" },
+    ])
+  })
+
+  test("a tool call has its input as JSON and its result as a string", () => {
+    const tool = attributes(named(turnSpans(withContent, context), "read"))
+    expect(tool["langfuse.observation.input"]).toBe('{"path":"a.ts"}')
+    expect(tool["langfuse.observation.output"]).toBe('"export const a = 1"')
+  })
+
+  test("a failure shows its message when there is one", () => {
+    const spans = turnSpans(
+      turn({ outcome: "failed", error: { type: "api", status: 400, message: "context too long" } }),
+      context,
+    )
+    expect(attributes(named(spans, "turn"))["langfuse.observation.status_message"]).toBe(
+      "api (HTTP 400): context too long",
+    )
   })
 })
