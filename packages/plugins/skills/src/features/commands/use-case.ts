@@ -21,7 +21,11 @@ export interface CommandPorts<SessionID extends string> {
   /** Names of every command OpenCode has now, including the ones this feature added. */
   readonly existing: () => Effect.Effect<ReadonlyArray<string>, unknown>
   /** Sends the skill's instructions as the user's message. */
-  readonly prompt: (input: { readonly sessionID: SessionID; readonly text: string }) => Effect.Effect<void, unknown>
+  readonly prompt: (input: {
+    readonly sessionID: SessionID
+    readonly skillID: string
+    readonly text: string
+  }) => Effect.Effect<void, unknown>
   /** Finishes the skill's text after its arguments are filled in, such as running its shell commands. */
   readonly prepare: (input: {
     readonly sessionID: SessionID
@@ -87,6 +91,7 @@ export function createSkillCommands<SessionID extends string>(
         })
         yield* ports.prompt({
           sessionID: input.sessionID,
+          skillID: skill.id,
           text: commandPrompt({
             id: skill.id,
             name: skill.name,

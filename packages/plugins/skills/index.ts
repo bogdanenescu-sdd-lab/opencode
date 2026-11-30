@@ -6,10 +6,14 @@ import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from 
 import { spawnRunner } from "./src/features/shell/adapters.js"
 import { expandToolContent } from "./src/features/shell/tool-result.js"
 import { appliedFields as shellFields, runSkillCommands } from "./src/features/shell/use-case.js"
+import { appliedFields as limitFields, createToolLimits } from "./src/features/tool-limits/use-case.js"
 import { readSettings } from "./src/shared/settings.js"
 
 /** Skill fields this plugin applies. Each feature adds the fields it handles. */
-const applied = new Set<string>([...commandFields, ...shellFields, ...listingFields])
+const applied = new Set<string>([...commandFields, ...shellFields, ...listingFields, ...limitFields])
+
+/** Marks the prompts this plugin sends for a skill, so they aren't taken for the user's next message. */
+const skillPromptKey = "opencode.skills.skill"
 
 export default Plugin.define({
   id: "opencode.skills",
@@ -65,9 +69,18 @@ export default Plugin.define({
       save: (counts) => ctx.storage.set("usage", counts),
     })
 
-    // Keeps the list of skills in the system prompt within budget, before every model call.
+    // A skill's `allowed-tools` and `disallowed-tools` apply from when it is loaded until the user's next message.
+    const limits = createToolLimits(catalog.get)
+    yield* ctx.permission.hook("evaluate", (input) => Effect.sync(() => limits.evaluate(input)))
+    yield* ctx.session.hook("prompt", (input) =>
+      Effect.sync(() => {
+        if (input.metadata?.[skillPromptKey] === undefined) limits.clear(input.sessionID)
+      }),
+    )
+
+    // Before every model call: keeps the list of skills within budget, and takes out tools an active skill disallows.
     yield* ctx.session.hook("context", (input) =>
-      Effect.sync(() =>
+      Effect.sync(() => {
         budgetSystemPrompt(input.system, {
           whenToUse: (id) => catalog.get(id)?.whenToUse,
           uses: usage.uses,
@@ -75,20 +88,31 @@ export default Plugin.define({
             maxDescriptionChars: settings.settings.listMaxDescriptionChars,
             budgetChars: settings.settings.listBudgetChars,
           },
-        }),
-      ),
+        })
+        for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
+      }),
     )
 
     const commands = createSkillCommands<SessionID>({
       existing: () =>
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
-      prompt: (input) => ctx.session.prompt({ sessionID: input.sessionID, text: input.text }),
+      prompt: (input) =>
+        ctx.session.prompt({
+          sessionID: input.sessionID,
+          text: input.text,
+          metadata: { [skillPromptKey]: input.skillID },
+        }),
       prepare: (input) =>
-        usage
-          .record(input.skill.id)
-          .pipe(
-            Effect.andThen(runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell })),
+        usage.record(input.skill.id).pipe(
+          // Running a command is a new message from the user, so earlier skills' rules end here.
+          Effect.tap(() =>
+            Effect.sync(() => {
+              limits.clear(input.sessionID)
+              limits.activate(input.sessionID, input.skill.id)
+            }),
           ),
+          Effect.andThen(runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell })),
+        ),
       warn: Effect.logWarning,
       projectDirectory: ctx.location.directory,
     })
@@ -104,7 +128,10 @@ export default Plugin.define({
         const id =
           typeof input.input === "object" && input.input !== null && "id" in input.input ? input.input.id : undefined
         const skill = typeof id === "string" ? catalog.get(id) : undefined
-        if (typeof id === "string") yield* usage.record(id)
+        if (typeof id === "string") {
+          yield* usage.record(id)
+          limits.activate(input.sessionID, id)
+        }
         const content = yield* expandToolContent(
           input.result.content,
           (text) => runCommands({ text, sessionID: input.sessionID, shell: skill?.shell }),
@@ -114,8 +141,17 @@ export default Plugin.define({
       }),
     )
 
+    const reportedRules = new Set<string>()
     const refresh = Effect.fn("Skills.refresh")(function* () {
       yield* catalog.refresh()
+      for (const skill of catalog.all()) {
+        const unknown = limits.unknownRules(skill).filter((rule) => !reportedRules.has(`${skill.id}\u0000${rule}`))
+        for (const rule of unknown) reportedRules.add(`${skill.id}\u0000${rule}`)
+        if (unknown.length > 0)
+          yield* Effect.logWarning(
+            `Skill "${skill.id}": tool rules ${unknown.join(", ")} name tools the skills plugin doesn't know; they are checked as OpenCode permission actions of that name.`,
+          )
+      }
       yield* commands.update(catalog.all())
       yield* ctx.command.reload()
     })
