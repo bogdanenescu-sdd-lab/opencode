@@ -82,6 +82,16 @@ git log -5 --oneline
 - A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
 - Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
 
+## The skill list's size
+
+OpenCode tells the model about every skill it may load, with each skill's description, on every model call. With many skills that list grows without limit. Before each call, this plugin rewrites it the way Claude Code keeps its own in check:
+
+- A skill's `when_to_use` is added to its description, as `When to use: ...`.
+- Each description, `when_to_use` included, is cut to `listMaxDescriptionChars` (1,536 by default).
+- When all the descriptions together are longer than `listBudgetChars` (8,000 by default, about 1% of a 200,000-token context), the least-used skills lose their descriptions first, until the rest fit. Their IDs and names stay in the list, so the model can still load them, and `/skill-name` still works.
+
+Uses are counted when the model loads a skill and when you run `/skill-name`, and the counts are kept in the plugin's storage across restarts. A list the plugin can't read, for example after OpenCode changes its format, is left as it is.
+
 ## Options
 
 | Option          | Default | Meaning                                                       |
