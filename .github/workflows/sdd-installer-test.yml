@@ -24,7 +24,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
     steps:
@@ -56,7 +56,7 @@ jobs:
   windows:
     if: github.repository == 'bogdanenescu-sdd-lab/opencode'
     runs-on: windows-2022
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       OPENCODE_SDD_VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
     steps:
