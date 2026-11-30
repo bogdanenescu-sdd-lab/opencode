@@ -62,6 +62,26 @@ Every skill you may invoke gets a command with its ID: `.opencode/skills/fix-iss
 - `user-invocable: false` gives the skill no command; the model can still load it.
 - If another command already has the name, such as OpenCode's `/init` and `/review` or a command from config, that command keeps it and the skill gets none. This is reported once in the log.
 
+## Shell commands in skills
+
+A skill can ask for command output to be put in its text before the model reads it, the way Claude Code does:
+
+````markdown
+Current branch: !`git branch --show-current`
+
+```!
+git status --short
+git log -5 --oneline
+```
+````
+
+- `` !`command` `` is replaced by the command's output, and a block opened with ` ```! ` by the output of its lines. Ordinary code blocks are examples and are left alone.
+- This happens both when you run `/skill-name` and when the model loads the skill itself. Arguments are filled in first, so `` !`git show $0` `` works.
+- Each command needs the same permission as OpenCode's shell tool (`shell`), so your `permissions` rules apply and OpenCode asks you when they say to ask.
+- Commands run one after another in the project folder, with `bash` (or `pwsh` when the skill sets `shell: powershell`), no input, and a time limit.
+- A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
+- Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
+
 ## Options
 
 | Option          | Default | Meaning                                                       |

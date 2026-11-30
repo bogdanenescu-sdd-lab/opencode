@@ -14,6 +14,7 @@ function fixture(existing: ReadonlyArray<string>) {
   const commands = createSkillCommands({
     existing: () => Effect.succeed(state.existing),
     prompt: (input) => Effect.sync(() => void state.prompts.push(input)),
+    prepare: (input) => Effect.succeed(input.text.replace("PREPARED", "done")),
     warn: (message) => Effect.sync(() => void state.warnings.push(message)),
     projectDirectory: "/repo",
   })
@@ -31,7 +32,7 @@ describe("createSkillCommands", () => {
     await f.update([
       skill(
         "fix",
-        "---\ndescription: Fixes an issue.\nargument-hint: '[issue]'\narguments: [issue]\n---\nFix issue $issue.\n",
+        "---\ndescription: Fixes an issue.\nargument-hint: '[issue]'\narguments: [issue]\n---\nFix issue $issue. PREPARED\n",
       ),
       skill("hidden", "---\nuser-invocable: false\n---\nNot a command.\n"),
     ])
@@ -43,7 +44,7 @@ describe("createSkillCommands", () => {
     expect(f.state.prompts).toHaveLength(1)
     expect(f.state.prompts[0].sessionID).toBe("ses_1")
     expect(f.state.prompts[0].text).toStartWith("/fix 42\n")
-    expect(f.state.prompts[0].text).toContain("Fix issue 42.")
+    expect(f.state.prompts[0].text).toContain("Fix issue 42. done")
   })
 
   test("leaves a name another command has to that command, and says so once", async () => {
