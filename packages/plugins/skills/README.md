@@ -4,20 +4,20 @@ Brings Claude Code skill features to OpenCode as a plugin, without changing Open
 
 ## Status
 
-| Item  | Feature                                                                  | Status  |
-| ----- | ------------------------------------------------------------------------ | ------- |
-| SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md))   | Done    |
-| SK-1  | Reads every skill field and warns about fields it can't apply            | Done    |
-| SK-2  | `/skill-name` commands with arguments                                    | Planned |
-| SK-3  | Shell command output inside skills                                       | Planned |
-| SK-4  | Skills that run in a subagent (`context: fork`)                          | Planned |
-| SK-5  | Tool limits per skill (`allowed-tools`, `disallowed-tools`)              | Planned |
-| SK-6  | A size budget for the skill list                                         | Planned |
-| SK-7  | Keeping used skills after compaction                                     | Planned |
-| SK-8  | Subfolder and company-managed skill folders, `paths`                     | Planned |
-| SK-9  | Web skills that stay fresh, with sha256 checks                           | Planned |
-| SK-10 | `/skills install`                                                        | Planned |
-| SK-11 | `/skills doctor`, and the [`skills-pack`](../skills-pack) content plugin | Done    |
+| Item  | Feature                                                                 | Status |
+| ----- | ----------------------------------------------------------------------- | ------ |
+| SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md))  | Done   |
+| SK-1  | Reads every skill field and warns about fields it can't apply           | Done   |
+| SK-2  | `/skill-name` commands with arguments                                   | Done   |
+| SK-3  | Shell command output inside skills                                      | Done   |
+| SK-4  | Skills that run in a subagent (`context: fork`)                         | Done   |
+| SK-5  | Tool limits per skill (`allowed-tools`, `disallowed-tools`)             | Done   |
+| SK-6  | A size budget for the skill list                                        | Done   |
+| SK-7  | Keeping used skills after compaction                                    | Done   |
+| SK-8  | Subfolder and company-managed skill folders, `paths`                    | Done   |
+| SK-9  | Web skills that stay fresh, with sha256 checks                          | Done   |
+| SK-10 | `/skill install`                                                        | Done   |
+| SK-11 | `/skill doctor`, and the [`skills-pack`](../skills-pack) content plugin | Done   |
 
 ## Install
 
@@ -61,6 +61,7 @@ Every skill you may invoke gets a command with its ID: `.opencode/skills/fix-iss
 - `argument-hint` is shown before the description in the command list.
 - `user-invocable: false` gives the skill no command; the model can still load it.
 - If another command already has the name, such as OpenCode's `/init` and `/review` or a command from config, that command keeps it and the skill gets none. This is reported once in the log.
+- The terminal UI has commands of its own that the server doesn't list, such as `/debug`, `/status`, `/skills` and `/diff`. A skill with one of those names gets no command either, and this is reported once. The names are kept in `src/shared/tui-commands.ts`; check them after upgrading OpenCode.
 
 ## Shell commands in skills
 
@@ -90,7 +91,7 @@ A skill with `context: fork` runs in a session of its own, which starts with onl
 - `model` picks the model as `provider/model` or `provider/model#variant`. Without it, or with `inherit` or a Claude Code alias such as `sonnet`, the subagent uses the session's model. `model` only applies to these skills; on any other skill it is reported and ignored.
 - `disallowed-tools` are denied in the subagent's session, and `allowed-tools` pre-approve there, as described below. The session that ran the skill is not limited.
 - **In the background** (the default): the subagent is a child of your session, `/skill-name` returns at once, and when the subagent finishes OpenCode delivers its answer to your session as a `<background-result>` and wakes it. When the model loads such a skill, the tool says the skill is running and the result follows the same way.
-- **`background: false`**: the subagent runs as a separate session and is waited for. Its answer comes back as a message for `/skill-name`, or as the tool's result when the model loaded the skill.
+- **`background: false`**: the subagent runs as a separate session and is waited for. Its answer comes back as a message for `/skill-name`, labelled with the start of the answer in the terminal UI, or as the tool's result when the model loaded the skill.
 
 `effort` is not applied; set a variant in `model` instead.
 
@@ -157,7 +158,7 @@ OpenCode can load skills from a URL in its `skills` config, but refreshes one on
 
 ## Checking skills
 
-`/skills doctor` reports on every skill OpenCode has, in the session:
+`/skill doctor` reports on every skill OpenCode has, in the session. In the terminal UI the transcript shows a one-line summary ("/skill doctor: 18 skills, 2 to look at, ~657 tokens listed"); the full report goes to the model:
 
 - the fields it sets that are not applied, values of the wrong kind, unknown fields, tool rules the plugin doesn't know, and `model` without `context: fork`;
 - whether the model is offered it (no description, `disable-model-invocation`, `paths`), whether it has a `/command` or another command took the name, whether it runs as a subagent, and whether a company-managed skill replaces it;
@@ -165,19 +166,21 @@ OpenCode can load skills from a URL in its `skills` config, but refreshes one on
 
 ## Installing skills
 
-`/skills` puts skills into a folder OpenCode already reads, so they work even without this plugin:
+The command is `/skill`, not `/skills`, because the terminal UI's own `/skills` opens its skill picker.
+
+`/skill` puts skills into a folder OpenCode already reads, so they work even without this plugin:
 
 ```
-/skills install <git URL | index URL | folder> [--user] [--skill <name>]
-/skills list
-/skills update [name]
-/skills remove <name> [--user]
+/skill install <git URL | index URL | folder> [--user] [--skill <name>]
+/skill list
+/skill update [name]
+/skill remove <name> [--user]
 ```
 
 - **Sources.** A git repository (cloned with `git clone --depth 1`, without a shell), a web skill index (a URL ending in `/index.json` or `/`, with the same checks as web skills, sha256 included), or a folder on this machine. A source that is itself a skill folder (it has `SKILL.md`) installs that skill; otherwise the skill folders in `skills/`, `.claude/skills/`, `.agents/skills/`, `.opencode/skills/` and the source's top level are installed. `--skill <name>` installs only that one.
 - **Where.** `.opencode/skills/<name>` in the project, or with `--user` in your OpenCode config folder (`$OPENCODE_CONFIG_DIR`, or `~/.config/opencode`), under `skills/<name>`. OpenCode picks new skills up a moment later.
-- **What it touches.** Installed skills are recorded in `.skills-installed.json` in that folder. `/skills` never overwrites or removes a skill it didn't install, and `update` reinstalls from the recorded source. A skill's new files replace its old ones all at once, without `.git`.
-- The result is shown in the session as a message.
+- **What it touches.** Installed skills are recorded in `.skills-installed.json` in that folder. `/skill` never overwrites or removes a skill it didn't install, and `update` reinstalls from the recorded source. A skill's new files replace its old ones all at once, without `.git`.
+- The result is posted in the session. The terminal UI shows such a message as a one-line label, so the label says what happened ("/skill install: installed deploy, lint"); the model gets the full reply and can tell you more.
 
 ## Skills after compaction
 

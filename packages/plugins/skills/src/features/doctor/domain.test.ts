@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test"
 import { parseSkill } from "../catalog/domain.js"
 import { doctorReport, type DoctorInput } from "./domain.js"
 
+const doctorText = (value: DoctorInput) => doctorReport(value).text
+
 const skill = (id: string, text: string, path = `/repo/.opencode/skills/${id}/SKILL.md`) =>
   parseSkill({ id, path, text })
 
@@ -18,7 +20,7 @@ const input = (overrides: Partial<DoctorInput> = {}): DoctorInput => ({
 
 describe("doctorReport", () => {
   test("says when nothing is wrong, with the list's cost", () => {
-    const report = doctorReport(input({ skills: [skill("fix", "---\ndescription: Fixes bugs.\n---\nBody text.\n")] }))
+    const report = doctorText(input({ skills: [skill("fix", "---\ndescription: Fixes bugs.\n---\nBody text.\n")] }))
     expect(report).toBe(
       [
         "Skills doctor: 1 skills, 1 offered to the model. Their descriptions take ~3 tokens (11 of 8000 characters).",
@@ -28,8 +30,14 @@ describe("doctorReport", () => {
     )
   })
 
+  test("sums the report up in one line", () => {
+    expect(doctorReport(input({ skills: [skill("quiet", "No frontmatter.\n")] })).summary).toBe(
+      "1 skills, 1 to look at, ~0 tokens listed",
+    )
+  })
+
   test("lists each skill's problems under it", () => {
-    const report = doctorReport(
+    const report = doctorText(
       input({
         skills: [
           skill("old", "---\ndescription: Old.\neffort: high\nmodel: lmstudio/x\nfancy: 1\n---\n"),
@@ -51,7 +59,7 @@ describe("doctorReport", () => {
   })
 
   test("shows how a skill is offered and run", () => {
-    const report = doctorReport(
+    const report = doctorText(
       input({
         skills: [
           skill("audit", "---\ndescription: Audits.\ncontext: fork\nbackground: false\n---\n"),
@@ -71,7 +79,7 @@ describe("doctorReport", () => {
   })
 
   test("names the skills that lose their description to the budget", () => {
-    const report = doctorReport(
+    const report = doctorText(
       input({
         skills: [
           skill("a", `---\ndescription: ${"a".repeat(60)}\n---\n`),

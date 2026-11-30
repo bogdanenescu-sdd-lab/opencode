@@ -1,7 +1,7 @@
 /// <reference path="./markdown.d.ts" />
 
 import codeReview from "./skills/code-review.md" with { type: "text" }
-import debug from "./skills/debug.md" with { type: "text" }
+import debugIssue from "./skills/debug-issue.md" with { type: "text" }
 import refactor from "./skills/refactor.md" with { type: "text" }
 import securityReview from "./skills/security-review.md" with { type: "text" }
 import simplify from "./skills/simplify.md" with { type: "text" }
@@ -40,11 +40,12 @@ export const packSkills: ReadonlyArray<PackSkill> = [
     content: simplify,
   },
   {
-    id: "debug",
-    name: "Debug",
+    // Not `debug`: the terminal UI has its own /debug.
+    id: "debug-issue",
+    name: "Debug Issue",
     description:
       "Find the root cause of a bug by reproducing it and testing one hypothesis at a time, then fix the cause and prove it with a test. Use when something fails, errors, crashes or behaves unexpectedly.",
-    content: debug,
+    content: debugIssue,
   },
   {
     id: "write-tests",
