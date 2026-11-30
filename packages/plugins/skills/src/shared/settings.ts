@@ -7,6 +7,8 @@ const Options = Schema.Struct({
   shellMaxOutputChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 200_000 }))),
   listMaxDescriptionChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 10_000 }))),
   listBudgetChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 500, maximum: 1_000_000 }))),
+  keepSkillChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }))),
+  keepSkillsTotalChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4_000_000 }))),
 })
 
 export interface Settings {
@@ -22,6 +24,10 @@ export interface Settings {
   readonly listMaxDescriptionChars: number
   /** Most characters the descriptions in the model's list of skills may take together. */
   readonly listBudgetChars: number
+  /** Most characters of one skill attached again after the conversation is summarized. 0 turns this off. */
+  readonly keepSkillChars: number
+  /** Most characters of all skills attached again after the conversation is summarized. */
+  readonly keepSkillsTotalChars: number
 }
 
 export type SettingsResult =
@@ -42,6 +48,9 @@ export function readSettings(options: unknown): SettingsResult {
       // Claude Code's defaults: 1,536 characters per skill, and about 1% of a 200k-token context for the list.
       listMaxDescriptionChars: decoded.success.listMaxDescriptionChars ?? 1_536,
       listBudgetChars: decoded.success.listBudgetChars ?? 8_000,
+      // Claude Code keeps about 5,000 tokens of each skill and 25,000 in all; about 4 characters a token.
+      keepSkillChars: decoded.success.keepSkillChars ?? 20_000,
+      keepSkillsTotalChars: decoded.success.keepSkillsTotalChars ?? 100_000,
     },
   }
 }

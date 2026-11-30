@@ -1,6 +1,7 @@
 import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
 import { createCatalog } from "./src/features/catalog/use-case.js"
+import { createSkillMemory } from "./src/features/compaction/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
 import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
@@ -78,7 +79,22 @@ export default Plugin.define({
       }),
     )
 
-    // Before every model call: keeps the list of skills within budget, and takes out tools an active skill disallows.
+    // Skills used in a session are attached again once a summary has replaced the conversation that held them.
+    const memory = createSkillMemory({
+      maxCharsPerSkill: settings.settings.keepSkillChars,
+      maxCharsTotal: settings.settings.keepSkillsTotalChars,
+    })
+    const rememberSkill = (sessionID: string, text: string) => {
+      const start = text.indexOf('<skill_content name="')
+      if (start === -1 || settings.settings.keepSkillChars === 0) return
+      const block = text.slice(start)
+      const name = /^<skill_content name="([^"]*)">/.exec(block)?.[1] ?? ""
+      const id = catalog.all().find((skill) => skill.name === name)?.id ?? name
+      memory.remember(sessionID, { id, name, text: block })
+    }
+
+    // Before every model call: keeps the list of skills within budget, takes out tools an active skill disallows, and
+    // attaches skills a summary has dropped.
     yield* ctx.session.hook("context", (input) =>
       Effect.sync(() => {
         budgetSystemPrompt(input.system, {
@@ -90,6 +106,8 @@ export default Plugin.define({
           },
         })
         for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
+        const reminder = memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
+        if (reminder !== undefined) input.system.push({ type: "text", text: reminder })
       }),
     )
 
@@ -97,11 +115,13 @@ export default Plugin.define({
       existing: () =>
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
       prompt: (input) =>
-        ctx.session.prompt({
-          sessionID: input.sessionID,
-          text: input.text,
-          metadata: { [skillPromptKey]: input.skillID },
-        }),
+        ctx.session
+          .prompt({
+            sessionID: input.sessionID,
+            text: input.text,
+            metadata: { [skillPromptKey]: input.skillID },
+          })
+          .pipe(Effect.tap(() => Effect.sync(() => rememberSkill(input.sessionID, input.text)))),
       prepare: (input) =>
         usage.record(input.skill.id).pipe(
           // Running a command is a new message from the user, so earlier skills' rules end here.
@@ -138,6 +158,12 @@ export default Plugin.define({
           (error) => `The skill "${String(id)}" was not loaded. ${error.message}`,
         )
         input.result = { ...input.result, content }
+        rememberSkill(
+          input.sessionID,
+          typeof content === "string"
+            ? content
+            : (content ?? []).map((part) => ("text" in part ? part.text : "")).join("\n"),
+        )
       }),
     )
 

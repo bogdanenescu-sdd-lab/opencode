@@ -1,5 +1,6 @@
 // Sends prompts and commands to a running OpenCode server, one session, waiting for each to finish.
 // Each argument is a prompt, or a command when it starts with "/": "/greet Ada" runs command "greet" with "Ada".
+// "!compact" compacts the session.
 // Usage: OPENCODE_URL=http://127.0.0.1:47911 OPENCODE_PASSWORD=e2e bun docs/e2e/turns.ts "[skill:debug]" "/greet Ada"
 // Prints the session ID, then the session's messages as JSON lines when every step is done.
 
@@ -34,9 +35,11 @@ console.log(`session ${session.id}`)
 for (const step of process.argv.slice(2)) {
   const command = /^\/(\S+)\s*([\s\S]*)$/.exec(step)
   await (
-    command
-      ? request("POST", `/api/session/${session.id}/command`, { name: command[1], text: command[2] })
-      : request("POST", `/api/session/${session.id}/prompt`, { text: step })
+    step === "!compact"
+      ? request("POST", `/api/session/${session.id}/compact`, {})
+      : command
+        ? request("POST", `/api/session/${session.id}/command`, { name: command[1], text: command[2] })
+        : request("POST", `/api/session/${session.id}/prompt`, { text: step })
   ).catch((error) => console.log(`error: ${error}`))
   await request("POST", `/api/experimental/session/${session.id}/wait`).catch((error) => console.log(`wait: ${error}`))
 }

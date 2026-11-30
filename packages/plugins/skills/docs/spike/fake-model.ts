@@ -70,6 +70,16 @@ Bun.serve({
         `${JSON.stringify({ tools, roles: messages.map((message) => message.role), last: { role: last?.role, text: textOf(last).slice(0, 4000) }, system })}\n`,
       )
     if (tools.length === 0) return say("Spike title")
+    // A compaction asks for a summary in a template: answer with each of its headings filled in.
+    const wanted = textOf(last)
+    if (/summarize the conversation/i.test(wanted) || /summary template/i.test(wanted)) {
+      const headings = wanted.split("\n").filter((line) => /^#{1,3} /.test(line.trim()))
+      return say(
+        (headings.length > 0 ? headings : ["## Goal"])
+          .map((heading) => `${heading.trim()}\nThe user tried some skills.`)
+          .join("\n\n"),
+      )
+    }
     // "[then-skill:<id>]" in a tool result makes the model load that skill next, in the same turn.
     const then = /\[then-skill:([\w:-]+)\]/.exec(textOf(last))?.[1]
     if (last?.role === "tool" && then && tools.includes("skill")) return call("skill", { id: then })
