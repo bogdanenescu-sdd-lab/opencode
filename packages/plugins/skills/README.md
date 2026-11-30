@@ -155,6 +155,22 @@ OpenCode can load skills from a URL in its `skills` config, but refreshes one on
 - Files are kept in `$XDG_CACHE_HOME/opencode/skills-plugin` (`~/.cache/...` by default), and a skill's new files replace its old ones all at once.
 - A skill with the same ID from a config folder wins over a web skill.
 
+## Installing skills
+
+`/skills` puts skills into a folder OpenCode already reads, so they work even without this plugin:
+
+```
+/skills install <git URL | index URL | folder> [--user] [--skill <name>]
+/skills list
+/skills update [name]
+/skills remove <name> [--user]
+```
+
+- **Sources.** A git repository (cloned with `git clone --depth 1`, without a shell), a web skill index (a URL ending in `/index.json` or `/`, with the same checks as web skills, sha256 included), or a folder on this machine. A source that is itself a skill folder (it has `SKILL.md`) installs that skill; otherwise the skill folders in `skills/`, `.claude/skills/`, `.agents/skills/`, `.opencode/skills/` and the source's top level are installed. `--skill <name>` installs only that one.
+- **Where.** `.opencode/skills/<name>` in the project, or with `--user` in your OpenCode config folder (`$OPENCODE_CONFIG_DIR`, or `~/.config/opencode`), under `skills/<name>`. OpenCode picks new skills up a moment later.
+- **What it touches.** Installed skills are recorded in `.skills-installed.json` in that folder. `/skills` never overwrites or removes a skill it didn't install, and `update` reinstalls from the recorded source. A skill's new files replace its old ones all at once, without `.git`.
+- The result is shown in the session as a message.
+
 ## Skills after compaction
 
 When OpenCode summarizes a long conversation, the instructions of skills used earlier are no longer in what the model sees. Before each model call, the plugin checks whether each skill used in the session is still in the conversation; once a summary has replaced it, the skill's text, as the model was given it (arguments and command output included), is added to the system prompt again:
