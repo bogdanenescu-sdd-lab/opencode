@@ -8,6 +8,8 @@ import { createForkRunner, appliedFields as forkFields } from "./src/features/fo
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
 import { createFolderSkills, appliedFields as folderFields, type FoundSkill } from "./src/features/folders/use-case.js"
+import { fileSystemPorts } from "./src/features/install/adapters.js"
+import { createInstaller } from "./src/features/install/use-case.js"
 import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
 import { createRemoteSkills } from "./src/features/remote/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
@@ -284,6 +286,41 @@ export default Plugin.define({
     yield* ctx.command.transform((editor) => {
       for (const definition of commands.definitions()) editor.add(definition)
     })
+
+    // `/skills install|list|update|remove` puts skills where OpenCode reads them, and reports in the session.
+    const installer = createInstaller(
+      fileSystemPorts({
+        fetch: httpFetch({ timeoutMs: 30_000 }),
+        maxFileBytes: settings.settings.remoteMaxFileBytes,
+        cloneTimeoutMs: 120_000,
+      }),
+      {
+        project: path.join(ctx.location.directory, ".opencode", "skills"),
+        user: path.join(
+          process.env.OPENCODE_CONFIG_DIR ??
+            path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "opencode"),
+          "skills",
+        ),
+        cwd: ctx.location.directory,
+      },
+    )
+    yield* ctx.command.transform((editor) =>
+      editor.add({
+        name: "skills",
+        description: "install|list|update|remove skills: install <git URL | index URL | folder> [--user]",
+        execute: (input) =>
+          installer(input.prompt.text).pipe(
+            Effect.flatMap((reply) =>
+              ctx.session.synthetic({
+                sessionID: input.sessionID,
+                text: reply,
+                description: `/skills ${input.prompt.text}`.trim(),
+              }),
+            ),
+            Effect.asVoid,
+          ),
+      }),
+    )
 
     // A file a tool used tells which subfolders' skills may apply, and which skills' `paths` match.
     yield* ctx.tool.hook("execute.after", (input) =>
