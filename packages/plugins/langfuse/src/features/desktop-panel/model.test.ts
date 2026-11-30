@@ -208,3 +208,10 @@ describe("settingsRows", () => {
     expect(settingsRows(undefined)).toEqual([])
   })
 })
+
+describe("history", () => {
+  test("a session read back from Langfuse says so instead of when counting started", () => {
+    const state = model({ summary: summary({ source: "history", since: start }) }).totals
+    expect(state?.counting).toBe("Read back from Langfuse, not live: turns since 30 Nov 2026, 07:05:09.")
+  })
+})

@@ -1,6 +1,7 @@
 import type { Status, Summary, TurnRow } from "../../rpc.js"
 import {
   clock,
+  coverage,
   compact,
   connectionLine,
   deliveryLine,
@@ -116,7 +117,7 @@ export function panelModel(input: {
                     ...(totals.toolErrors > 0 ? [plural(totals.toolErrors, "tool error")] : []),
                   ].join(" · "),
                 }),
-            counting: `Counting started ${clock(summary.since, input.timeZone)}; earlier turns are not included.`,
+            counting: coverage(summary, input.timeZone),
           },
         }),
     turns: (summary?.turns ?? []).map((row) => turnLine(row, input.now, input.timeZone)),

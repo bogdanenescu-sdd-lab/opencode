@@ -134,3 +134,17 @@ export function windowRows(selected: number, count: number, size: number) {
 export function moveSelection(current: number, by: number, count: number) {
   return Math.min(Math.max(0, current + by), Math.max(0, count - 1))
 }
+
+/** What the figures cover, so a screen never passes history off as live. */
+export function coverage(summary: { readonly since: number; readonly source?: "live" | "history" }, timeZone?: string) {
+  if (summary.source !== "history")
+    return `Counting started ${clock(summary.since, timeZone)}; earlier turns are not included.`
+  const day = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(timeZone === undefined ? {} : { timeZone }),
+  }).format(summary.since)
+  const from = `${day}, ${clock(summary.since, timeZone)}`
+  return `Read back from Langfuse, not live: turns since ${from}.`
+}

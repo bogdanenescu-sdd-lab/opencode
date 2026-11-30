@@ -6,6 +6,7 @@ const Endpoints = Schema.Struct({
   traces: Schema.optionalKey(Schema.String),
   health: Schema.optionalKey(Schema.String),
   projects: Schema.optionalKey(Schema.String),
+  observations: Schema.optionalKey(Schema.String),
   traceUrl: Schema.optionalKey(Schema.String),
   sessionUrl: Schema.optionalKey(Schema.String),
 })
@@ -26,6 +27,8 @@ export const defaultEndpoints = {
   traces: "/api/public/otel/v1/traces",
   health: "/api/public/health",
   projects: "/api/public/projects",
+  /** Where a session's past turns are read back from. */
+  observations: "/api/public/v2/observations",
   /** A link to open a trace in the Langfuse UI. `{host}`, `{projectId}` and `{traceId}` are filled in. */
   traceUrl: "{host}/project/{projectId}/traces/{traceId}",
   /** A link to open a session, all the traces of one OpenCode session, in the Langfuse UI. `{sessionId}` is filled in too. */
@@ -80,7 +83,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
   if (host === undefined) return { ok: false, errors }
 
   const configured = decoded.success.endpoints ?? {}
-  const resolved = (["traces", "health", "projects"] as const).map(
+  const resolved = (["traces", "health", "projects", "observations"] as const).map(
     (name) => [name, resolveEndpoint(host, configured[name] ?? defaultEndpoints[name])] as const,
   )
   const traceUrl = configured.traceUrl ?? defaultEndpoints.traceUrl
@@ -104,7 +107,14 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
     ok: true,
     settings: {
       host,
-      endpoints: { traces: urls.traces, health: urls.health, projects: urls.projects, traceUrl, sessionUrl },
+      endpoints: {
+        traces: urls.traces,
+        health: urls.health,
+        projects: urls.projects,
+        observations: urls.observations,
+        traceUrl,
+        sessionUrl,
+      },
       environment,
       captureContent: decoded.success.captureContent ?? false,
       contentMaxChars: decoded.success.contentMaxChars ?? defaultContentMaxChars,

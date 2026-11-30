@@ -17,17 +17,67 @@ export interface Project {
   readonly name: string
 }
 
+/** One observation of a trace, as far as the plugin reads it. */
+export interface Observation {
+  readonly id: string
+  readonly traceId: string
+  readonly parentObservationId: string | null
+  readonly type: string
+  readonly name: string
+  /** Empty or absent for observations that are not model calls. */
+  readonly model?: string | null
+  readonly level: string
+  /** ISO 8601. */
+  readonly startTime: string
+  readonly endTime: string | null
+  readonly metadata: Readonly<Record<string, unknown>>
+  readonly usageDetails: Readonly<Record<string, number>>
+  readonly totalCost: number | null
+  /** Seconds. */
+  readonly latency: number | null
+  /** Seconds. */
+  readonly timeToFirstToken: number | null
+}
+
 /** Port: the parts of the Langfuse API the plugin uses. */
 export interface LangfuseApi {
   /** Needs no credentials. */
   readonly health: Effect.Effect<Health, LangfuseError>
   /** The project the credentials belong to. Fails with `unauthorized` when the keys are wrong. */
   readonly project: Effect.Effect<Project, LangfuseError>
+  /** Every observation Langfuse holds for an OpenCode session, up to a limit, in no particular order. */
+  readonly observations: (sessionId: string) => Effect.Effect<ReadonlyArray<Observation>, LangfuseError>
 }
+
+// Pages of this size, at most this many: a session's history is bounded, so a huge one is cut rather than slow.
+const observationsPageSize = 1_000
+const observationsMaxPages = 5
 
 const HealthBody = Schema.Struct({ version: Schema.String })
 const ProjectsBody = Schema.Struct({
   data: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+})
+
+const ObservationsBody = Schema.Struct({
+  data: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      traceId: Schema.String,
+      parentObservationId: Schema.NullOr(Schema.String),
+      type: Schema.String,
+      name: Schema.String,
+      model: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      level: Schema.String,
+      startTime: Schema.String,
+      endTime: Schema.NullOr(Schema.String),
+      metadata: Schema.Record(Schema.String, Schema.Unknown),
+      usageDetails: Schema.Record(Schema.String, Schema.Number),
+      totalCost: Schema.NullOr(Schema.Number),
+      latency: Schema.NullOr(Schema.Number),
+      timeToFirstToken: Schema.NullOr(Schema.Number),
+    }),
+  ),
+  meta: Schema.optionalKey(Schema.Struct({ cursor: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
 })
 
 const defaultTimeoutMs = 10_000
@@ -44,7 +94,28 @@ export function httpLangfuseApi(input: {
     request(url, { method: "GET", headers, timeoutMs }).pipe(
       Effect.flatMap((response) => parse(url, response.body, schema)),
     )
+  const observationsPage = (sessionId: string, cursor: string | undefined) => {
+    const url = new URL(input.settings.endpoints.observations)
+    url.searchParams.set("sessionId", sessionId)
+    url.searchParams.set("fields", "core,basic,time,metadata,model,usage,metrics")
+    url.searchParams.set("limit", String(observationsPageSize))
+    if (cursor !== undefined) url.searchParams.set("cursor", cursor)
+    return get(url.href, ObservationsBody, { authorization })
+  }
+  const observations = (sessionId: string) =>
+    Effect.gen(function* () {
+      const found: Observation[] = []
+      let cursor: string | undefined
+      for (let page = 0; page < observationsMaxPages; page++) {
+        const body = yield* observationsPage(sessionId, cursor)
+        found.push(...body.data)
+        cursor = body.meta?.cursor ?? undefined
+        if (cursor === undefined || body.data.length === 0) break
+      }
+      return found
+    })
   return {
+    observations,
     health: get(input.settings.endpoints.health, HealthBody, {}),
     project: get(input.settings.endpoints.projects, ProjectsBody, { authorization }).pipe(
       Effect.flatMap((body) => {

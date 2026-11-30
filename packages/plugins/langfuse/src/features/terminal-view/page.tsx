@@ -2,6 +2,7 @@ import { For, Show } from "solid-js"
 import type { Summary } from "../../rpc.js"
 import {
   clock,
+  coverage,
   compact,
   connectionLine,
   deliveryLine,
@@ -137,12 +138,7 @@ export function TracePage(props: {
                 )}
               </text>
             </Show>
-            <text fg={props.palette.muted}>
-              {fit(
-                `Counting started ${clock(current().since, props.timeZone)}; earlier turns are not included.`,
-                width(),
-              )}
-            </text>
+            <text fg={props.palette.muted}>{fit(coverage(current(), props.timeZone), width())}</text>
           </box>
         )}
       </Show>

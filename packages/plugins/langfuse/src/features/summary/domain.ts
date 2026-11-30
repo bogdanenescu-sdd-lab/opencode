@@ -4,7 +4,7 @@ import type { FinishedTurn, StepSpan, Turn } from "../../shared/turns.js"
 // Pure: turns in, figures out. A turn's figures are read from the same model the trace is built from, so what the
 // screens show matches what Langfuse holds.
 
-type Row = Omit<TurnRow, "url">
+export type Row = Omit<TurnRow, "url">
 type Tokens = Totals["tokens"]
 
 export interface SummaryLimits {
@@ -17,7 +17,7 @@ export interface SummaryLimits {
 export const summaryLimits: SummaryLimits = { maxTurnsPerSession: 50, maxSessions: 200 }
 
 const noTokens = (): Tokens => ({ input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0 })
-const noTotals = (): Totals => ({
+export const noTotals = (): Totals => ({
   turns: 0,
   steps: 0,
   toolCalls: 0,
@@ -31,7 +31,7 @@ const noTotals = (): Totals => ({
   durationMs: 0,
 })
 
-const addTokens = (left: Tokens, right: Partial<Tokens> | undefined): Tokens => ({
+export const addTokens = (left: Tokens, right: Partial<Tokens> | undefined): Tokens => ({
   input: left.input + (right?.input ?? 0),
   output: left.output + (right?.output ?? 0),
   reasoning: left.reasoning + (right?.reasoning ?? 0),
@@ -39,7 +39,7 @@ const addTokens = (left: Tokens, right: Partial<Tokens> | undefined): Tokens => 
   cacheWrite: left.cacheWrite + (right?.cacheWrite ?? 0),
 })
 
-interface Figures {
+export interface Figures {
   readonly row: Row
   readonly stepErrors: number
   readonly toolErrors: number
@@ -98,7 +98,7 @@ function stepDuration(step: StepSpan) {
   return end === undefined ? [] : [Math.max(0, end - step.startedAt)]
 }
 
-function add(totals: Totals, input: Figures): Totals {
+export function add(totals: Totals, input: Figures): Totals {
   return {
     turns: totals.turns + 1,
     steps: totals.steps + input.row.steps,
@@ -114,15 +114,15 @@ function add(totals: Totals, input: Figures): Totals {
   }
 }
 
-interface Sample {
+export interface Sample {
   readonly sum: number
   readonly count: number
 }
-const sample = (current: Sample, values: ReadonlyArray<number>): Sample => ({
+export const sample = (current: Sample, values: ReadonlyArray<number>): Sample => ({
   sum: current.sum + values.reduce((sum, value) => sum + value, 0),
   count: current.count + values.length,
 })
-const mean = (value: Sample) => (value.count === 0 ? undefined : Math.round(value.sum / value.count))
+export const mean = (value: Sample) => (value.count === 0 ? undefined : Math.round(value.sum / value.count))
 
 interface SessionState {
   totals: Totals
@@ -174,6 +174,7 @@ export function createSummaries(since: number, config: SummaryLimits = summaryLi
     return {
       sessionID,
       running: active !== undefined,
+      source: "live",
       totals,
       ...(averageFirstTokenMs === undefined ? {} : { averageFirstTokenMs }),
       ...(averageStepMs === undefined ? {} : { averageStepMs }),
