@@ -12,6 +12,7 @@ export type Request =
   | { readonly action: "help"; readonly problem?: string }
 
 export const usage = [
+  "/skills doctor",
   "/skills install <git URL | index URL | folder> [--user] [--skill <name>]",
   "/skills list",
   "/skills update [name]",

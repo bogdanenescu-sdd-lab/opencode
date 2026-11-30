@@ -41,6 +41,8 @@ export interface SkillCommands<SessionID extends string> {
   readonly update: (skills: ReadonlyArray<SkillSpec>) => Effect.Effect<void>
   /** The commands to add, for OpenCode's command editor. */
   readonly definitions: () => ReadonlyArray<CommandDefinition<SessionID>>
+  /** IDs of skills that got no command because another command has the name. */
+  readonly clashing: () => ReadonlySet<string>
 }
 
 /**
@@ -54,6 +56,7 @@ export function createSkillCommands<SessionID extends string>(
     skills: [] as ReadonlyArray<SkillSpec>,
     registered: new Set<string>(),
     reported: new Set<string>(),
+    clashing: new Set<string>(),
   }
 
   const update = Effect.fn("SkillCommands.update")(function* (skills: ReadonlyArray<SkillSpec>) {
@@ -61,6 +64,7 @@ export function createSkillCommands<SessionID extends string>(
     const taken = new Set(existing.filter((name) => !state.registered.has(name)))
     const invocable = skills.filter((skill) => skill.userInvocable)
     const clashing = invocable.filter((skill) => taken.has(skill.id))
+    state.clashing = new Set(clashing.map((skill) => skill.id))
     yield* Effect.forEach(
       clashing.filter((skill) => !state.reported.has(skill.id)),
       (skill) => {
@@ -103,5 +107,5 @@ export function createSkillCommands<SessionID extends string>(
       }),
   })
 
-  return { update, definitions: () => state.skills.map(definition) }
+  return { update, definitions: () => state.skills.map(definition), clashing: () => state.clashing }
 }
