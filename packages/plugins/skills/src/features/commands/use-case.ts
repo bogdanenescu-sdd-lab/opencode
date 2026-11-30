@@ -34,6 +34,8 @@ export interface CommandPorts<SessionID extends string> {
   }) => Effect.Effect<string, unknown>
   readonly warn: (message: string) => Effect.Effect<void>
   readonly projectDirectory: string
+  /** Names the terminal UI uses for its own commands, which a skill command must not take. */
+  readonly reserved?: ReadonlySet<string>
 }
 
 export interface SkillCommands<SessionID extends string> {
@@ -61,7 +63,7 @@ export function createSkillCommands<SessionID extends string>(
 
   const update = Effect.fn("SkillCommands.update")(function* (skills: ReadonlyArray<SkillSpec>) {
     const existing = yield* ports.existing().pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>))
-    const taken = new Set(existing.filter((name) => !state.registered.has(name)))
+    const taken = new Set([...existing.filter((name) => !state.registered.has(name)), ...(ports.reserved ?? [])])
     const invocable = skills.filter((skill) => skill.userInvocable)
     const clashing = invocable.filter((skill) => taken.has(skill.id))
     state.clashing = new Set(clashing.map((skill) => skill.id))
@@ -69,7 +71,11 @@ export function createSkillCommands<SessionID extends string>(
       clashing.filter((skill) => !state.reported.has(skill.id)),
       (skill) => {
         state.reported.add(skill.id)
-        return ports.warn(`Skill "${skill.id}" gets no /${skill.id} command: another command already has that name.`)
+        return ports.warn(
+          ports.reserved?.has(skill.id)
+            ? `Skill "${skill.id}" gets no /${skill.id} command: the terminal UI has its own /${skill.id}.`
+            : `Skill "${skill.id}" gets no /${skill.id} command: another command already has that name.`,
+        )
       },
       { discard: true },
     )

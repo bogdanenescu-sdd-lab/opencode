@@ -30,6 +30,11 @@ describe("the pack's skills", () => {
     expect(packSkills.map((skill) => skill.id).toSorted()).toEqual(files.toSorted())
   })
 
+  test("no ID is one of the terminal UI's own commands, so every skill gets its /command", () => {
+    const tui = ["debug", "status", "skills", "diff", "help", "review", "init"]
+    for (const skill of packSkills) expect(tui).not.toContain(skill.id)
+  })
+
   test("IDs are unique and safe as skill folder names", () => {
     const ids = packSkills.map((skill) => skill.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -56,10 +61,10 @@ describe("registerSkills", () => {
     const e = editor()
     registerSkills(e.value, packSkills, new Set())
     expect([...e.skills.keys()]).toEqual(packSkills.map((skill) => skill.id))
-    expect(e.skills.get("debug")).toMatchObject({
-      name: "Debug",
-      path: "skill://debug/SKILL.md",
-      description: packSkills.find((skill) => skill.id === "debug")?.description,
+    expect(e.skills.get("debug-issue")).toMatchObject({
+      name: "Debug Issue",
+      path: "skill://debug-issue/SKILL.md",
+      description: packSkills.find((skill) => skill.id === "debug-issue")?.description,
     })
   })
 
@@ -68,7 +73,7 @@ describe("registerSkills", () => {
     registerSkills(e.value, packSkills, new Set(["refactor", "verify"]))
     expect(e.skills.has("refactor")).toBe(false)
     expect(e.skills.has("verify")).toBe(false)
-    expect(e.skills.has("debug")).toBe(true)
+    expect(e.skills.has("debug-issue")).toBe(true)
   })
 
   test("does not replace a skill that already has the ID", () => {

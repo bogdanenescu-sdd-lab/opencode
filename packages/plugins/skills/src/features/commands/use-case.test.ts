@@ -5,7 +5,7 @@ import { createSkillCommands } from "./use-case.js"
 
 const skill = (id: string, text: string) => parseSkill({ id, path: `/skills/${id}/SKILL.md`, text })
 
-function fixture(existing: ReadonlyArray<string>) {
+function fixture(existing: ReadonlyArray<string>, reserved: ReadonlySet<string> = new Set()) {
   const state = {
     existing: [...existing],
     prompts: [] as Array<{ sessionID: string; skillID: string; text: string }>,
@@ -17,6 +17,7 @@ function fixture(existing: ReadonlyArray<string>) {
     prepare: (input) => Effect.succeed(input.text.replace("PREPARED", "done")),
     warn: (message) => Effect.sync(() => void state.warnings.push(message)),
     projectDirectory: "/repo",
+    reserved,
   })
   const update = async (skills: Parameters<typeof commands.update>[0]) => {
     await Effect.runPromise(commands.update(skills))
@@ -55,6 +56,13 @@ describe("createSkillCommands", () => {
     expect(f.commands.definitions().map((definition) => definition.name)).toEqual(["debug"])
     expect(f.state.warnings).toEqual(['Skill "review" gets no /review command: another command already has that name.'])
     expect([...f.commands.clashing()]).toEqual(["review"])
+  })
+
+  test("leaves the terminal UI's own command names alone, and says why", async () => {
+    const f = fixture([], new Set(["debug"]))
+    await f.update([skill("debug", "Debug.\n"), skill("fix", "Fix.\n")])
+    expect(f.commands.definitions().map((definition) => definition.name)).toEqual(["fix"])
+    expect(f.state.warnings).toEqual(['Skill "debug" gets no /debug command: the terminal UI has its own /debug.'])
   })
 
   test("keeps its own commands when OpenCode lists them back", async () => {

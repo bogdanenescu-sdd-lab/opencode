@@ -40,7 +40,11 @@ function fixture(sources: Record<string, ReadonlyArray<SourceSkill>>, existing: 
     },
     folders,
   )
-  return { state, run: (text: string) => Effect.runPromise(run(text)) }
+  return {
+    state,
+    run: (text: string) => Effect.runPromise(run(text)).then((reply) => reply.text),
+    summary: (text: string) => Effect.runPromise(run(text)).then((reply) => reply.summary),
+  }
 }
 
 const skill = (name: string, from = "/src"): SourceSkill => ({ name, folder: `${from}/${name}` })
@@ -77,13 +81,13 @@ describe("createInstaller", () => {
     const f = fixture({ "/repo/vendor": [skill("deploy")] })
     await f.run("install vendor")
     expect(await f.run("list")).toBe(
-      "Installed with /skills:\n- deploy (project) from /repo/vendor, installed 2026-11-30T12:00:00.000Z",
+      "Installed with /skill:\n- deploy (project) from /repo/vendor, installed 2026-11-30T12:00:00.000Z",
     )
     expect(await f.run("update deploy")).toContain("- deploy: installed in /repo/.opencode/skills/deploy")
-    expect(await f.run("remove other")).toBe('"other" wasn\'t installed with /skills, so it was left alone.')
+    expect(await f.run("remove other")).toBe('"other" wasn\'t installed with /skill, so it was left alone.')
     expect(await f.run("remove deploy")).toBe("Removed deploy (project).")
     expect(f.state.removed).toEqual(["/repo/.opencode/skills/deploy"])
-    expect(await f.run("list")).toBe("No skills were installed with /skills.")
+    expect(await f.run("list")).toBe("No skills were installed with /skill.")
   })
 
   test("an error's cause is what the reply says", async () => {
@@ -103,22 +107,32 @@ describe("createInstaller", () => {
       },
       folders,
     )
-    expect(await Effect.runPromise(run("install vendor"))).toBe("/skills failed: permission denied")
+    expect((await Effect.runPromise(run("install vendor"))).text).toBe("/skill failed: permission denied")
     expect(f.state.placed.size).toBe(0)
   })
 
   test("reports failures and refuses sources that look like options", async () => {
     const f = fixture({})
     expect(await f.run("install https://github.com/acme/missing.git")).toBe(
-      "/skills failed: git clone https://github.com/acme/missing.git failed: not found",
+      "/skill failed: git clone https://github.com/acme/missing.git failed: not found",
     )
     expect(await f.run("install --upload-pack=evil")).toContain("Say what to install.")
     expect(f.state.cloned).toEqual(["https://github.com/acme/missing.git"])
   })
 
+  test("sums each reply up in one line", async () => {
+    const f = fixture({ "/repo/vendor": [skill("deploy"), skill("lint")] })
+    expect(await f.summary("list")).toBe("none installed")
+    expect(await f.summary("install vendor")).toBe("installed deploy, lint")
+    expect(await f.summary("list")).toBe("2 installed")
+    expect(await f.summary("update lint")).toBe("updated lint")
+    expect(await f.summary("remove lint")).toBe("Removed lint (project).")
+    expect(await f.summary("zap")).toBe("how to use it")
+  })
+
   test("says when a source has no skills, and how to use the command", async () => {
     const f = fixture({ "/repo/empty": [] })
     expect(await f.run("install empty")).toBe("No skills found in empty.")
-    expect(await f.run("")).toContain("/skills install <git URL | index URL | folder>")
+    expect(await f.run("")).toContain("/skill install <git URL | index URL | folder>")
   })
 })

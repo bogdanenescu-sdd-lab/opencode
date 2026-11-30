@@ -7,7 +7,7 @@ Adds seven skills to OpenCode, which ships only two (`opencode` and `report`). T
 | `code-review`     | Reviews a diff, commit, branch or pull request for bugs, regressions, security problems and missing tests |
 | `security-review` | Looks for exploitable vulnerabilities, tracing each from attacker input to the dangerous use              |
 | `simplify`        | Simplifies recently changed code without changing its behaviour                                           |
-| `debug`           | Reproduces a bug, finds the root cause one hypothesis at a time, fixes it and proves the fix              |
+| `debug-issue`     | Reproduces a bug, finds the root cause one hypothesis at a time, fixes it and proves the fix              |
 | `write-tests`     | Writes tests in the project's style and checks that each one can fail                                     |
 | `verify`          | Runs the project's checks and exercises the change before calling it done                                 |
 | `refactor`        | Restructures code in small steps that keep the build and tests passing                                    |

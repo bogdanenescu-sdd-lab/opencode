@@ -1,4 +1,4 @@
-// `/skills doctor`: one report on every skill: what isn't applied, what is wrong with it, whether the model is
+// `/skill doctor`: one report on every skill: what isn't applied, what is wrong with it, whether the model is
 // offered it, whether it has a command, and what it costs in the prompt.
 import type { SkillSpec } from "../catalog/domain.js"
 import { unappliedFields } from "../catalog/domain.js"
@@ -50,7 +50,7 @@ export function doctorReport(input: DoctorInput) {
     return { skill, notes, facts }
   })
   const problems = rows.filter((row) => row.notes.length > 0)
-  return [
+  const text = [
     `Skills doctor: ${skills.length} skills, ${offered.length} offered to the model. Their descriptions take ~${tokens(listedChars)} tokens (${listedChars} of ${input.budget.budgetChars} characters).`,
     problems.length === 0 ? "No problems found." : `${problems.length} with something to look at:`,
     ...rows.flatMap((row) => [
@@ -58,6 +58,8 @@ export function doctorReport(input: DoctorInput) {
       ...row.notes.map((note) => `  - ${note}`),
     ]),
   ].join("\n")
+  const summary = `${skills.length} skills, ${problems.length === 0 ? "no problems" : `${problems.length} to look at`}, ~${tokens(listedChars)} tokens listed`
+  return { summary, text }
 }
 
 function location(path: string) {

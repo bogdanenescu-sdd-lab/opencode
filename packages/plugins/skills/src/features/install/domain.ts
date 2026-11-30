@@ -1,4 +1,4 @@
-// `/skills install|list|update|remove`: puts skills from a git repository, a web skill index or a folder into a
+// `/skill install|list|update|remove`: puts skills from a git repository, a web skill index or a folder into a
 // folder OpenCode already reads, and keeps track of what it put there.
 import { Schema } from "effect"
 
@@ -12,14 +12,14 @@ export type Request =
   | { readonly action: "help"; readonly problem?: string }
 
 export const usage = [
-  "/skills doctor",
-  "/skills install <git URL | index URL | folder> [--user] [--skill <name>]",
-  "/skills list",
-  "/skills update [name]",
-  "/skills remove <name> [--user]",
+  "/skill doctor",
+  "/skill install <git URL | index URL | folder> [--user] [--skill <name>]",
+  "/skill list",
+  "/skill update [name]",
+  "/skill remove <name> [--user]",
 ].join("\n")
 
-/** Reads what was typed after `/skills`. */
+/** Reads what was typed after `/skill`. */
 export function parseRequest(text: string): Request {
   const words = text
     .trim()
@@ -76,7 +76,7 @@ const Entry = Schema.Struct({
 export const Manifest = Schema.Struct({ skills: Schema.Record(Schema.String, Entry) })
 export type Manifest = typeof Manifest.Type
 
-/** The file in a skills folder that records the skills `/skills` installed there. */
+/** The file in a skills folder that records the skills `/skill` installed there. */
 export const manifestName = ".skills-installed.json"
 
 /** A skill name that is safe as a folder name. */

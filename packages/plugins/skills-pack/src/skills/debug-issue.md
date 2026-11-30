@@ -1,4 +1,4 @@
-# Debug
+# Debug Issue
 
 Find the root cause of a bug and fix it, with evidence at each step. Guessing and patching symptoms is the failure mode to avoid.
 

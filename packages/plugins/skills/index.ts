@@ -20,6 +20,7 @@ import { expandToolContent } from "./src/features/shell/tool-result.js"
 import { appliedFields as shellFields, runSkillCommands } from "./src/features/shell/use-case.js"
 import { appliedFields as limitFields, createToolLimits } from "./src/features/tool-limits/use-case.js"
 import { readSettings } from "./src/shared/settings.js"
+import { tuiCommands } from "./src/shared/tui-commands.js"
 import type { SkillSpec } from "./src/features/catalog/domain.js"
 
 /** Skill fields this plugin applies. Each feature adds the fields it handles. */
@@ -39,6 +40,12 @@ const fileTools = new Set(["read", "write", "edit", "glob", "grep"])
 
 /** Marks the prompts this plugin sends for a skill, so they aren't taken for the user's next message. */
 const skillPromptKey = "opencode.skills.skill"
+
+/** Text for a one-line label: on one line, and cut to a length a transcript row can show. */
+function oneLine(text: string, max = 120) {
+  const flat = text.replace(/\s+/g, " ").trim()
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`
+}
 
 /** A found skill in the shape OpenCode's skill list takes. */
 function infoOf(skill: FoundSkill) {
@@ -249,7 +256,10 @@ export default Plugin.define({
             : ctx.session.synthetic({
                 sessionID: input.sessionID,
                 text: outcome.text,
-                description: `/${input.skill.id}`,
+                // The terminal UI shows only this label, so it carries the start of the subagent's answer.
+                description: oneLine(
+                  `/${input.skill.id} (subagent): ${outcome.text.split("\n").filter((line) => line.trim() !== "")[1] ?? outcome.text}`,
+                ),
               }),
         ),
         Effect.asVoid,
@@ -283,12 +293,13 @@ export default Plugin.define({
         ),
       warn: Effect.logWarning,
       projectDirectory: ctx.location.directory,
+      reserved: tuiCommands,
     })
     yield* ctx.command.transform((editor) => {
       for (const definition of commands.definitions()) editor.add(definition)
     })
 
-    // `/skills install|list|update|remove` puts skills where OpenCode reads them, and reports in the session.
+    // `/skill install|list|update|remove` puts skills where OpenCode reads them, and reports in the session.
     const installer = createInstaller(
       fileSystemPorts({
         fetch: httpFetch({ timeoutMs: 30_000 }),
@@ -307,7 +318,7 @@ export default Plugin.define({
     )
     yield* ctx.command.transform((editor) =>
       editor.add({
-        name: "skills",
+        name: "skill",
         description: "doctor|install|list|update|remove skills: install <git URL | index URL | folder> [--user]",
         execute: (input) =>
           (/^\s*doctor\b/.test(input.prompt.text)
@@ -327,11 +338,12 @@ export default Plugin.define({
               )
             : installer(input.prompt.text)
           ).pipe(
+            // The terminal UI shows only the label of a message like this, so the label says what happened.
             Effect.flatMap((reply) =>
               ctx.session.synthetic({
                 sessionID: input.sessionID,
-                text: reply,
-                description: `/skills ${input.prompt.text}`.trim(),
+                text: reply.text,
+                description: oneLine(`/skill ${input.prompt.text.trim().split(/\s+/)[0] ?? ""}: ${reply.summary}`),
               }),
             ),
             Effect.asVoid,

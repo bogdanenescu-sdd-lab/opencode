@@ -34,7 +34,7 @@ export interface InstallFolders {
 
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest))
 
-/** Runs `/skills ...` and returns what to tell the user. It never fails; a failure is part of the reply. */
+/** Runs `/skill ...` and returns what to tell the user. It never fails; a failure is part of the reply. */
 export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
   const manifestOf = (scope: Scope) =>
     ports.readText(path.join(folders[scope], manifestName)).pipe(
@@ -78,7 +78,7 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
             continue
           }
           if (manifest.skills[skill.name] === undefined && (yield* ports.exists(target))) {
-            lines.push(`- ${skill.name}: skipped, ${target} already exists and wasn't installed by /skills`)
+            lines.push(`- ${skill.name}: skipped, ${target} already exists and wasn't installed by /skill`)
             continue
           }
           yield* ports.place(target, skill)
@@ -100,9 +100,7 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
         ),
       ),
     )).flat()
-    return rows.length === 0
-      ? "No skills were installed with /skills."
-      : ["Installed with /skills:", ...rows].join("\n")
+    return rows.length === 0 ? "No skills were installed with /skill." : ["Installed with /skill:", ...rows].join("\n")
   })
 
   const update = Effect.fn("SkillInstaller.update")(function* (name?: string) {
@@ -116,7 +114,7 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
       .flat()
       .filter((entry) => name === undefined || entry.skill === name)
     if (entries.length === 0)
-      return name === undefined ? "No skills were installed with /skills." : `"${name}" wasn't installed with /skills.`
+      return name === undefined ? "No skills were installed with /skill." : `"${name}" wasn't installed with /skill.`
     const replies = yield* Effect.forEach(entries, (entry) =>
       install(entry.source, entry.scope, entry.skill).pipe(Effect.catch((error) => Effect.succeed(failure(error)))),
     )
@@ -135,7 +133,7 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
       removed.push(scope)
     }
     return removed.length === 0
-      ? `"${name}" wasn't installed with /skills, so it was left alone.`
+      ? `"${name}" wasn't installed with /skill, so it was left alone.`
       : `Removed ${name} (${removed.join(", ")}).`
   })
 
@@ -151,12 +149,33 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
             : request.action === "remove"
               ? remove(request.name, request.scope)
               : Effect.succeed([request.problem, usage].filter((line) => line !== undefined).join("\n"))
-    return run.pipe(Effect.catch((error) => Effect.succeed(failure(error))))
+    return run.pipe(
+      Effect.catch((error) => Effect.succeed(failure(error))),
+      Effect.map((reply) => ({ summary: replySummary(request.action, reply), text: reply })),
+    )
   }
+}
+
+/**
+ * One line saying what a reply says, for places that show only a label, such as the terminal UI's transcript:
+ * "installed deploy, lint", "2 installed", "removed deploy (project)", or the failure.
+ */
+export function replySummary(action: string, reply: string) {
+  const first = reply.split("\n")[0] ?? ""
+  if (reply.startsWith("/skill failed")) return first
+  const installed = [...reply.matchAll(/^- (\S+): installed in /gm)].map((match) => match[1])
+  if (action === "install" || action === "update")
+    return installed.length === 0 ? first : `${action === "install" ? "installed" : "updated"} ${installed.join(", ")}`
+  if (action === "list") {
+    const count = (reply.match(/^- /gm) ?? []).length
+    return count === 0 ? "none installed" : `${count} installed`
+  }
+  if (action === "remove") return first
+  return "how to use it"
 }
 
 /** The reason for a failure, from the error a wrapper such as `Effect.tryPromise` holds when there is one. */
 const failure = (error: unknown): string => {
   const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error
-  return `/skills failed: ${cause instanceof Error ? cause.message : String(cause)}`
+  return `/skill failed: ${cause instanceof Error ? cause.message : String(cause)}`
 }
