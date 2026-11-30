@@ -38,7 +38,7 @@ export function httpLangfuseApi(input: {
   readonly credentials: Credentials
   readonly timeoutMs?: number
 }): LangfuseApi {
-  const authorization = `Basic ${Buffer.from(`${input.credentials.publicKey}:${input.credentials.secretKey}`).toString("base64")}`
+  const authorization = basicAuth(input.credentials)
   const timeoutMs = input.timeoutMs ?? defaultTimeoutMs
   const get = <A, I>(url: string, schema: Schema.Codec<A, I>, headers: Record<string, string>) =>
     request(url, { method: "GET", headers, timeoutMs }).pipe(
@@ -57,6 +57,10 @@ export function httpLangfuseApi(input: {
       }),
     ),
   }
+}
+
+export function basicAuth(credentials: Credentials) {
+  return `Basic ${Buffer.from(`${credentials.publicKey}:${credentials.secretKey}`).toString("base64")}`
 }
 
 /** Sends a request and turns every failure into a LangfuseError that never contains the credentials. */
