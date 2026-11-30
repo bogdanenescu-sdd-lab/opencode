@@ -1,11 +1,15 @@
 import { Agent, Model, Plugin, Skill } from "@opencode/plugin/effect"
-import { Effect, Schema, Stream } from "effect"
+import { Duration, Effect, Schedule, Schema, Stream } from "effect"
+import os from "node:os"
+import path from "node:path"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { createSkillMemory } from "./src/features/compaction/use-case.js"
 import { createForkRunner, appliedFields as forkFields } from "./src/features/fork/use-case.js"
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
-import { createFolderSkills, appliedFields as folderFields } from "./src/features/folders/use-case.js"
+import { createFolderSkills, appliedFields as folderFields, type FoundSkill } from "./src/features/folders/use-case.js"
+import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
+import { createRemoteSkills } from "./src/features/remote/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
 import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
@@ -32,6 +36,18 @@ const fileTools = new Set(["read", "write", "edit", "glob", "grep"])
 
 /** Marks the prompts this plugin sends for a skill, so they aren't taken for the user's next message. */
 const skillPromptKey = "opencode.skills.skill"
+
+/** A found skill in the shape OpenCode's skill list takes. */
+function infoOf(skill: FoundSkill) {
+  return {
+    id: skill.id,
+    name: skill.name,
+    ...(skill.description === undefined ? {} : { description: skill.description }),
+    ...(skill.autoinvoke === undefined ? {} : { autoinvoke: skill.autoinvoke }),
+    path: skill.path,
+    content: skill.content,
+  }
+}
 
 /** A skill as OpenCode's skill tool shows it. */
 function renderSkill(skill: SkillSpec) {
@@ -92,20 +108,34 @@ export default Plugin.define({
     yield* folders.loadManaged()
     yield* ctx.skill.transform((editor) => {
       for (const skill of folders.found()) {
-        const managed = folders.managed(skill.id) !== undefined
-        if (!managed && editor.get(skill.id) !== undefined) continue
-        editor.add(
-          toSkillInfo({
-            id: skill.id,
-            name: skill.name,
-            ...(skill.description === undefined ? {} : { description: skill.description }),
-            ...(skill.autoinvoke === undefined ? {} : { autoinvoke: skill.autoinvoke }),
-            path: skill.path,
-            content: skill.content,
-          }),
-        )
+        // A managed skill replaces one added before it; skills from config folders are added after plugins, and
+        // the managed one wins over those where this plugin reads skills.
+        if (folders.managed(skill.id) === undefined && editor.get(skill.id) !== undefined) continue
+        editor.add(toSkillInfo(infoOf(skill)))
       }
     })
+
+    // Skills from web indexes, refreshed in the background so OpenCode never waits for the network.
+    const remote = createRemoteSkills(
+      {
+        fetch: httpFetch({ timeoutMs: 30_000 }),
+        store: diskStore(
+          path.join(process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache"), "opencode", "skills-plugin"),
+        ),
+        warn: Effect.logWarning,
+      },
+      { sources: settings.settings.remoteSkills, maxFiles: 100, maxFileBytes: settings.settings.remoteMaxFileBytes },
+    )
+    yield* ctx.skill.transform((editor) => {
+      for (const skill of remote.found()) if (editor.get(skill.id) === undefined) editor.add(toSkillInfo(infoOf(skill)))
+    })
+    if (settings.settings.remoteSkills.length > 0)
+      yield* remote.refresh().pipe(
+        Effect.flatMap((changed) => (changed ? ctx.skill.reload() : Effect.void)),
+        Effect.repeat(Schedule.spaced(Duration.minutes(settings.settings.remoteRefreshMinutes))),
+        Effect.forkScoped({ startImmediately: true }),
+      )
+
     /** The skill with this ID as it applies: the managed one when there is one. */
     const skillOf = (id: string) => folders.managed(id) ?? catalog.get(id)
 

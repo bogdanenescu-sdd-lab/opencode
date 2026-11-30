@@ -136,6 +136,25 @@ Uses are counted when the model loads a skill and when you run `/skill-name`, an
 
 The list budget and the `paths` filter apply to the list of skills in the system prompt. Skills OpenCode announces later in a session, such as subfolder skills, arrive as an update message that these don't change.
 
+## Web skills
+
+OpenCode can load skills from a URL in its `skills` config, but refreshes one only when its `version` changes and checks no digests. List web skill indexes in `remoteSkills` instead, and the plugin keeps them fresh:
+
+```jsonc
+{
+  "plugins": [
+    { "package": "./packages/plugins/skills", "options": { "remoteSkills": ["https://skills.example.com/team"] } },
+  ],
+}
+```
+
+- The index is `<url>/index.json`, in OpenCode's format: `{ "skills": [{ "name": "deploy", "version": "2", "files": ["SKILL.md", "scripts/run.sh"] }] }`, with each file at `<url>/<name>/<file>`.
+- A file can carry a sha256: `{ "path": "SKILL.md", "sha256": "<hex>" }` in `files`, or `"sha256": { "SKILL.md": "<hex>" }` on the skill. A skill whose file doesn't match is not installed, or keeps its last good copy, and this is reported.
+- Checked when OpenCode starts and every `remoteRefreshMinutes` (60), in the background. ETags avoid downloading unchanged files again, and a skill without a `version` is still updated when a file changes.
+- A skill is skipped when its name or a file path could leave its folder, a file is on another site, it has no `SKILL.md` or `<name>.md`, it has more than 100 files, or a file is larger than `remoteMaxFileBytes` (1,000,000). Redirects are refused.
+- Files are kept in `$XDG_CACHE_HOME/opencode/skills-plugin` (`~/.cache/...` by default), and a skill's new files replace its old ones all at once.
+- A skill with the same ID from a config folder wins over a web skill.
+
 ## Skills after compaction
 
 When OpenCode summarizes a long conversation, the instructions of skills used earlier are no longer in what the model sees. Before each model call, the plugin checks whether each skill used in the session is still in the conversation; once a summary has replaced it, the skill's text, as the model was given it (arguments and command output included), is added to the system prompt again:
