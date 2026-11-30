@@ -93,7 +93,11 @@ A skill with `context: fork` runs in a session of its own, which starts with onl
 - **In the background** (the default): the subagent is a child of your session, `/skill-name` returns at once, and when the subagent finishes OpenCode delivers its answer to your session as a `<background-result>` and wakes it. When the model loads such a skill, the tool says the skill is running and the result follows the same way.
 - **`background: false`**: the subagent runs as a separate session and is waited for. Its answer comes back as a message for `/skill-name`, labelled with the start of the answer in the terminal UI, or as the tool's result when the model loaded the skill.
 
-`effort` is not applied; set a variant in `model` instead.
+## Effort
+
+A skill's `effort` (`low`, `medium`, `high`, `xhigh` or `max`) applies from when the skill is loaded until your next message or command, and in the session of a skill that runs as a subagent. The plugin applies it the way OpenCode applies a model variant: when the session's model has a variant with that name, such as `high`, that variant's settings (for example `reasoningEffort`) go into each request; the model's own variant setting is otherwise unchanged.
+
+A model without a variant of that name, or whose variant changes the request body (some local models switch thinking that way), is left as it is, and this is reported once per session. `/skill doctor` lists each skill's effort.
 
 ## Tool limits per skill
 

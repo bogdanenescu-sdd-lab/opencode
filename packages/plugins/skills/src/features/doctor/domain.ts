@@ -67,6 +67,7 @@ export function doctor(input: DoctorInput): Doctor {
       skill.paths.length > 0 ? `offered once a file matches ${skill.paths.join(", ")}` : undefined,
       skill.context === "fork" ? `runs as a subagent${skill.background === false ? ", waited for" : ""}` : undefined,
       input.managed.has(skill.id) ? "company-managed, replaces any other with this ID" : undefined,
+      skill.effort === undefined ? undefined : `effort ${skill.effort}, on models with a "${skill.effort}" variant`,
       `~${tokens((listed.find((entry) => entry.id === skill.id)?.description ?? "").length)} tokens listed, ~${tokens(skill.body.length)} when loaded`,
     ].filter((fact): fact is string => fact !== undefined)
     return {
