@@ -1,0 +1,91 @@
+# Builds this fork's OpenCode for macOS, Linux and Windows and publishes the binaries as a public GitHub Release,
+# which install-sdd.sh and install-sdd.ps1 download. A tag such as `sdd-v1.0.0` on sdd-release starts it; it can also
+# be started by hand with the tag to create.
+name: sdd-release binaries
+
+on:
+  push:
+    tags: ["sdd-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create, such as sdd-v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sdd-release-binaries-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only this fork publishes these releases.
+    if: github.repository == 'bogdanenescu-sdd-lab/opencode'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Check the tag
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "The tag must look like sdd-v1.2.3, got: $TAG" >&2
+            exit 1
+          fi
+          # sdd-v1.2.3 -> 1.2.3-sdd: OpenCode shows this as its version.
+          echo "VERSION=${TAG#sdd-v}-sdd" >> "$GITHUB_ENV"
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+
+      - name: Build
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          # Its own channel, so a build is never taken for the public release and never updates itself to it.
+          OPENCODE_CHANNEL: sdd-release
+          OPENCODE_VERSION: ${{ env.VERSION }}
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for target in darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64; do
+            bin="packages/cli/dist/cli-$target/bin"
+            if [ "$target" = windows-x64 ]; then
+              (cd "$bin" && zip -q "$GITHUB_WORKSPACE/release/opencode-$target.zip" opencode.exe)
+            else
+              tar -czf "release/opencode-$target.tar.gz" -C "$bin" opencode
+            fi
+          done
+          (cd release && sha256sum opencode-* > checksums.txt && cat checksums.txt)
+          echo "${VERSION}" > release/version.txt
+
+      - name: Check a binary starts
+        run: |
+          tar -xzf release/opencode-linux-x64.tar.gz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/opencode" --version | tee /dev/stderr | grep -F "$VERSION"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="OpenCode from sdd-release at ${GITHUB_SHA::10}, with the skills, skills-pack and langfuse plugins available.
+
+          Install:
+            macOS and Linux:  curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/sdd-release/install-sdd.sh | bash
+            Windows:          irm https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/sdd-release/install-sdd.ps1 | iex"
+          gh release create "$TAG" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "OpenCode $VERSION" \
+            --notes "$notes"
