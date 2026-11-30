@@ -1,0 +1,94 @@
+# Installs and uninstalls the latest sdd-release binaries with install-sdd.sh and install-sdd.ps1 on macOS, Linux and
+# Windows, from the scripts in this commit. Runs when a release is published by hand, and can be started by hand. A
+# release the release workflow publishes doesn't start it (GitHub doesn't start workflows from a workflow's own
+# token), so start it by hand after one.
+name: sdd installer test
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to install, such as sdd-v1.0.0 (default: the latest)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    if: github.repository == 'bogdanenescu-sdd-lab/opencode'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install
+        run: |
+          args=()
+          [ -n "$VERSION" ] && args=(--version "$VERSION")
+          bash install-sdd.sh "${args[@]}"
+      - name: Check the install
+        run: |
+          set -euo pipefail
+          "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "-sdd"
+          config="$HOME/.config/opencode/opencode.json"
+          cat "$config"
+          for plugin in skills skills-pack langfuse; do grep -F "path:packages/plugins/$plugin\"" "$config"; done
+          grep -F '"update": "disable", // added by install-sdd' "$config"
+      - name: Uninstall
+        run: bash install-sdd.sh --uninstall
+      - name: Check the uninstall
+        run: |
+          set -euo pipefail
+          test ! -e "$HOME/.opencode/bin/opencode"
+          config="$HOME/.config/opencode/opencode.json"
+          cat "$config"
+          ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
+          ! grep -F "added by install-sdd" "$config"
+
+  windows:
+    if: github.repository == 'bogdanenescu-sdd-lab/opencode'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      OPENCODE_SDD_VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install
+        shell: pwsh
+        run: ./install-sdd.ps1
+      - name: Check the install
+        shell: pwsh
+        run: |
+          $exe = Join-Path $HOME ".opencode\bin\opencode.exe"
+          $version = & $exe --version
+          Write-Host $version
+          if ($version -notmatch "-sdd") { throw "Unexpected version: $version" }
+          $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
+          Write-Host $config
+          foreach ($plugin in @("skills", "skills-pack", "langfuse")) {
+            if (-not $config.Contains("path:packages/plugins/$plugin`"")) { throw "Plugin $plugin is not configured" }
+          }
+          if (-not $config.Contains('"update": "disable", // added by install-sdd')) { throw "Updates are not disabled" }
+          $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+          if (-not $userPath.Contains(".opencode\bin")) { throw "Not on the user PATH" }
+      - name: Uninstall
+        shell: pwsh
+        run: ./install-sdd.ps1 -Uninstall
+      - name: Check the uninstall
+        shell: pwsh
+        run: |
+          if (Test-Path (Join-Path $HOME ".opencode\bin\opencode.exe")) { throw "The binary is still there" }
+          $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
+          Write-Host $config
+          if ($config.Contains("bogdanenescu-sdd-lab/opencode.git")) { throw "Plugins are still configured" }
+          if ($config.Contains("added by install-sdd")) { throw "The update line is still there" }
+          $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+          if ($userPath -and $userPath.Contains(".opencode\bin")) { throw "Still on the user PATH" }

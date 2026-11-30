@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its skills, skills-pack and langfuse
+# plugins. Windows: install-sdd.ps1.
+#
+#   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
+#   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
+#   curl -fsSL .../install-sdd.sh | bash -s -- --uninstall
+set -euo pipefail
+
+REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
+INSTALL_DIR="$HOME/.opencode/bin"
+PLUGINS="skills skills-pack langfuse"
+MARKER="// added by install-sdd"
+
+usage() {
+  cat <<EOF
+OpenCode (sdd-release) installer
+
+Usage: install-sdd.sh [options]
+
+  -v, --version <tag>   Install this release, such as sdd-v1.0.0 (default: the latest)
+      --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
+      --no-plugins      Install OpenCode without the skills, skills-pack and langfuse plugins
+      --no-modify-path  Don't add OpenCode to PATH in the shell's config file
+  -h, --help            Show this help
+EOF
+}
+
+say() { printf '%s\n' "$*"; }
+fail() {
+  printf 'Error: %s\n' "$*" >&2
+  exit 1
+}
+
+version=""
+uninstall=false
+plugins=true
+modify_path=true
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -v | --version)
+      [ $# -ge 2 ] || fail "--version needs a tag, such as sdd-v1.0.0"
+      version="$2"
+      shift 2
+      ;;
+    --uninstall) uninstall=true && shift ;;
+    --no-plugins) plugins=false && shift ;;
+    --no-modify-path) modify_path=false && shift ;;
+    -h | --help) usage && exit 0 ;;
+    *) fail "unknown option $1 (see --help)" ;;
+  esac
+done
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+
+# The global config file OpenCode reads, as `opencode plugin add` picks it.
+config_file() {
+  for name in opencode.json opencode.jsonc .opencode/opencode.json .opencode/opencode.jsonc; do
+    [ -f "$config_dir/$name" ] && printf '%s' "$config_dir/$name" && return
+  done
+  printf '%s' "$config_dir/opencode.json"
+}
+
+# Keeps this build from updating itself, with a marker so uninstalling removes only this line.
+disable_updates() {
+  local file
+  file=$(config_file)
+  mkdir -p "$(dirname "$file")"
+  [ -f "$file" ] || printf '{}\n' >"$file"
+  grep -Fq "$MARKER" "$file" && return
+  if grep -Eq '"(update|autoupdate)"[[:space:]]*:' "$file"; then
+    say "Leaving the update setting in $file as it is; set \"update\": \"disable\" to keep this build."
+    return
+  fi
+  local entry="  \"update\": \"disable\", $MARKER"
+  # JSONC allows a trailing comma, so the line goes right after the opening brace.
+  awk -v entry="$entry" '!done && /\{/ { sub(/\{/, "{\n" entry); done = 1 } { print }' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+}
+
+platform() {
+  local os arch
+  case "$(uname -s)" in
+    Darwin) os=darwin ;;
+    Linux) os=linux ;;
+    *) fail "unsupported system $(uname -s); on Windows use install-sdd.ps1" ;;
+  esac
+  case "$(uname -m)" in
+    arm64 | aarch64) arch=arm64 ;;
+    x86_64 | amd64) arch=x64 ;;
+    *) fail "unsupported processor $(uname -m)" ;;
+  esac
+  # An Intel shell under Rosetta still gets the Apple silicon build.
+  if [ "$os" = darwin ] && [ "$arch" = x64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then
+    arch=arm64
+  fi
+  printf '%s-%s' "$os" "$arch"
+}
+
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+add_to_path() {
+  [ "$modify_path" = true ] || return 0
+  case ":$PATH:" in *":$INSTALL_DIR:"*) return 0 ;; esac
+  local shell_name rc line
+  shell_name=$(basename "${SHELL:-bash}")
+  case "$shell_name" in
+    zsh) rc="${ZDOTDIR:-$HOME}/.zshrc" line="export PATH=$INSTALL_DIR:\$PATH" ;;
+    fish) rc="$HOME/.config/fish/config.fish" line="fish_add_path $INSTALL_DIR" ;;
+    bash) rc="$HOME/.bashrc" line="export PATH=$INSTALL_DIR:\$PATH" ;;
+    *) rc="$HOME/.profile" line="export PATH=$INSTALL_DIR:\$PATH" ;;
+  esac
+  mkdir -p "$(dirname "$rc")" && touch "$rc"
+  grep -Fxq "$line" "$rc" && return 0
+  # The same form OpenCode's own installer writes, so `opencode uninstall` removes it.
+  printf '\n# opencode\n%s\n' "$line" >>"$rc"
+  say "Added $INSTALL_DIR to PATH in $rc. Open a new terminal, or run: exec \$SHELL"
+}
+
+install_opencode() {
+  command -v curl >/dev/null 2>&1 || fail "curl is needed"
+  command -v tar >/dev/null 2>&1 || fail "tar is needed"
+  local target tag base work archive expected actual
+  target=$(platform)
+  if [ -n "$version" ]; then
+    tag="$version"
+  else
+    tag=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+    [ -n "$tag" ] || fail "could not find the latest release of $REPO"
+  fi
+  # OPENCODE_SDD_BASE_URL serves the files from elsewhere, such as a local copy for testing.
+  base="${OPENCODE_SDD_BASE_URL:-https://github.com/$REPO/releases/download/$tag}"
+  archive="opencode-$target.tar.gz"
+  work=$(mktemp -d)
+  # Expanded now: the trap runs after this function's locals are gone.
+  # shellcheck disable=SC2064
+  trap "rm -rf '$work'" EXIT
+
+  say "Downloading OpenCode $tag for $target..."
+  curl -fsSL "$base/$archive" -o "$work/$archive" || fail "no $archive in release $tag"
+  curl -fsSL "$base/checksums.txt" -o "$work/checksums.txt" || fail "no checksums.txt in release $tag"
+  expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$work/checksums.txt")
+  actual=$(sha256 "$work/$archive")
+  [ -n "$expected" ] && [ "$expected" = "$actual" ] || fail "$archive does not match its checksum; nothing was installed"
+
+  tar -xzf "$work/$archive" -C "$work"
+  # A running background server holds the old binary; stop it so the new one is used.
+  [ -x "$INSTALL_DIR/opencode" ] && "$INSTALL_DIR/opencode" service stop >/dev/null 2>&1 || true
+  mkdir -p "$INSTALL_DIR"
+  mv -f "$work/opencode" "$INSTALL_DIR/opencode"
+  chmod 755 "$INSTALL_DIR/opencode"
+  say "Installed $("$INSTALL_DIR/opencode" --version 2>/dev/null || echo opencode) in $INSTALL_DIR"
+
+  if [ "$plugins" = true ] && ! command -v git >/dev/null 2>&1; then
+    say "git is not installed, so the plugins were not added. Install git and run this again to add them."
+  elif [ "$plugins" = true ]; then
+    for plugin in $PLUGINS; do
+      say "Adding the $plugin plugin..."
+      "$INSTALL_DIR/opencode" plugin add "git+https://github.com/$REPO.git#$tag::path:packages/plugins/$plugin" ||
+        say "Could not add the $plugin plugin; OpenCode works without it."
+    done
+  fi
+  disable_updates
+  add_to_path
+  say "Done. Run: opencode"
+}
+
+uninstall_opencode() {
+  local bin="$INSTALL_DIR/opencode" file
+  [ -x "$bin" ] || bin=$(command -v opencode || true)
+  file=$(config_file)
+  if [ -n "$bin" ] && [ -f "$file" ]; then
+    # Only this fork's plugin entries, by the exact text they were added with.
+    { grep -o "\"git+https://github.com/$REPO\.git#[^\"]*\"" "$file" || true; } | tr -d '"' | while read -r spec; do
+      "$bin" plugin remove "$spec" >/dev/null && say "Removed plugin $spec"
+    done
+  fi
+  if [ -f "$file" ]; then
+    { grep -Fv "$MARKER" "$file" || true; } >"$file.tmp" && mv "$file.tmp" "$file"
+  fi
+  # Stops the background server, removes the cache and the PATH line; sessions and settings stay.
+  if [ -n "$bin" ]; then "$bin" uninstall --force || true; fi
+  rm -f "$INSTALL_DIR/opencode"
+  rmdir "$INSTALL_DIR" 2>/dev/null || true
+  say "OpenCode is uninstalled. Sessions and settings are kept in ${XDG_DATA_HOME:-$HOME/.local/share}/opencode and $config_dir."
+}
+
+if [ "$uninstall" = true ]; then uninstall_opencode; else install_opencode; fi
