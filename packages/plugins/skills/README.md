@@ -4,20 +4,20 @@ Brings Claude Code skill features to OpenCode as a plugin, without changing Open
 
 ## Status
 
-| Item  | Feature                                                                  | Status                    |
-| ----- | ------------------------------------------------------------------------ | ------------------------- |
-| SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md))   | Done                      |
-| SK-1  | Reads every skill field and warns about fields it can't apply            | Done                      |
-| SK-2  | `/skill-name` commands with arguments                                    | Planned                   |
-| SK-3  | Shell command output inside skills                                       | Planned                   |
-| SK-4  | Skills that run in a subagent (`context: fork`)                          | Planned                   |
-| SK-5  | Tool limits per skill (`allowed-tools`, `disallowed-tools`)              | Planned                   |
-| SK-6  | A size budget for the skill list                                         | Planned                   |
-| SK-7  | Keeping used skills after compaction                                     | Planned                   |
-| SK-8  | Subfolder and company-managed skill folders, `paths`                     | Planned                   |
-| SK-9  | Web skills that stay fresh, with sha256 checks                           | Planned                   |
-| SK-10 | `/skills install`                                                        | Planned                   |
-| SK-11 | `/skills doctor`, and the [`skills-pack`](../skills-pack) content plugin | Pack done, doctor planned |
+| Item  | Feature                                                                  | Status  |
+| ----- | ------------------------------------------------------------------------ | ------- |
+| SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md))   | Done    |
+| SK-1  | Reads every skill field and warns about fields it can't apply            | Done    |
+| SK-2  | `/skill-name` commands with arguments                                    | Planned |
+| SK-3  | Shell command output inside skills                                       | Planned |
+| SK-4  | Skills that run in a subagent (`context: fork`)                          | Planned |
+| SK-5  | Tool limits per skill (`allowed-tools`, `disallowed-tools`)              | Planned |
+| SK-6  | A size budget for the skill list                                         | Planned |
+| SK-7  | Keeping used skills after compaction                                     | Planned |
+| SK-8  | Subfolder and company-managed skill folders, `paths`                     | Planned |
+| SK-9  | Web skills that stay fresh, with sha256 checks                           | Planned |
+| SK-10 | `/skills install`                                                        | Planned |
+| SK-11 | `/skills doctor`, and the [`skills-pack`](../skills-pack) content plugin | Done    |
 
 ## Install
 
@@ -154,6 +154,14 @@ OpenCode can load skills from a URL in its `skills` config, but refreshes one on
 - A skill is skipped when its name or a file path could leave its folder, a file is on another site, it has no `SKILL.md` or `<name>.md`, it has more than 100 files, or a file is larger than `remoteMaxFileBytes` (1,000,000). Redirects are refused.
 - Files are kept in `$XDG_CACHE_HOME/opencode/skills-plugin` (`~/.cache/...` by default), and a skill's new files replace its old ones all at once.
 - A skill with the same ID from a config folder wins over a web skill.
+
+## Checking skills
+
+`/skills doctor` reports on every skill OpenCode has, in the session:
+
+- the fields it sets that are not applied, values of the wrong kind, unknown fields, tool rules the plugin doesn't know, and `model` without `context: fork`;
+- whether the model is offered it (no description, `disable-model-invocation`, `paths`), whether it has a `/command` or another command took the name, whether it runs as a subagent, and whether a company-managed skill replaces it;
+- what it costs: its share of the skill list and its size when loaded, in estimated tokens, the list's total against `listBudgetChars`, and which skills lose their description to stay within it.
 
 ## Installing skills
 

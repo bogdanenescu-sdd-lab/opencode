@@ -54,6 +54,7 @@ describe("createSkillCommands", () => {
     await f.update([skill("review", "Review.\n"), skill("debug", "Debug.\n")])
     expect(f.commands.definitions().map((definition) => definition.name)).toEqual(["debug"])
     expect(f.state.warnings).toEqual(['Skill "review" gets no /review command: another command already has that name.'])
+    expect([...f.commands.clashing()]).toEqual(["review"])
   })
 
   test("keeps its own commands when OpenCode lists them back", async () => {

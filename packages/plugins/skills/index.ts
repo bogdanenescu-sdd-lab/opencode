@@ -8,6 +8,7 @@ import { createForkRunner, appliedFields as forkFields } from "./src/features/fo
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
 import { createFolderSkills, appliedFields as folderFields, type FoundSkill } from "./src/features/folders/use-case.js"
+import { doctorReport } from "./src/features/doctor/domain.js"
 import { fileSystemPorts } from "./src/features/install/adapters.js"
 import { createInstaller } from "./src/features/install/use-case.js"
 import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
@@ -307,9 +308,25 @@ export default Plugin.define({
     yield* ctx.command.transform((editor) =>
       editor.add({
         name: "skills",
-        description: "install|list|update|remove skills: install <git URL | index URL | folder> [--user]",
+        description: "doctor|install|list|update|remove skills: install <git URL | index URL | folder> [--user]",
         execute: (input) =>
-          installer(input.prompt.text).pipe(
+          (/^\s*doctor\b/.test(input.prompt.text)
+            ? Effect.sync(() =>
+                doctorReport({
+                  skills: catalog.all().map((skill) => folders.managed(skill.id) ?? skill),
+                  applied,
+                  budget: {
+                    maxDescriptionChars: settings.settings.listMaxDescriptionChars,
+                    budgetChars: settings.settings.listBudgetChars,
+                  },
+                  uses: usage.uses,
+                  noCommand: commands.clashing(),
+                  managed: new Set(catalog.all().flatMap((skill) => (folders.managed(skill.id) ? [skill.id] : []))),
+                  unknownRules: limits.unknownRules,
+                }),
+              )
+            : installer(input.prompt.text)
+          ).pipe(
             Effect.flatMap((reply) =>
               ctx.session.synthetic({
                 sessionID: input.sessionID,
