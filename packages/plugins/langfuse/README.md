@@ -12,13 +12,13 @@ It is built one backlog item at a time. What works today:
 | LF-3  | Content capture (opt-in)                                            | Done  |
 | LF-4  | Subagents, compaction, automations                                  | Done  |
 | LF-5  | Live summary over RPC                                               | Done  |
-| LF-6  | Terminal UI view                                                    | Next  |
-| LF-7  | Desktop app panel                                                   |       |
+| LF-6  | Terminal UI view                                                    | Done  |
+| LF-7  | Desktop app panel                                                   | Next  |
 | LF-8  | History from Langfuse                                               |       |
 | LF-9  | Feedback scores                                                     |       |
 | LF-10 | Hardening and release                                               |       |
 
-Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), and keeps live figures per session that screens can read over RPC.
+Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), keeps live figures per session that screens can read over RPC, and shows them in the terminal UI.
 
 ## What is sent
 
@@ -79,7 +79,39 @@ The plugin keeps live figures for each session and answers screens over RPC. The
 - Figures start when the plugin starts and live in memory, so a session that ran before then is only partly counted (`since` says when counting began), and they are lost when OpenCode stops. Reading the history back from Langfuse is LF-8. The plugin remembers the latest 200 sessions and 50 turns per session; totals keep counting past the 50.
 - Subagent turns are listed under the session that ran them and marked `subagent`; a parent's totals do not include its subagents'.
 
-You can call it by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` against a running server (see the end-to-end section below).
+## In the terminal
+
+When the plugin is installed, the terminal UI shows the session's figures in two places. Nothing needs configuring.
+
+**Sidebar.** A `Langfuse` section under the context figures:
+
+```text
+Langfuse
+connected, Langfuse 4.88.0
+3 turns · 6 model calls
+7.5k in · 156 out
+25s
+20 ms to first token
+▶ running 8.3s
+```
+
+It shows the connection, then what the session has used: turns and model calls, tokens, time (with the cost, only when the model has one), and the average time to the first token. While a turn runs it counts up. Errors, spans waiting, dropped or refused are called out in the colours of the terminal theme's feedback tokens (success, warning, error), and when the plugin is off it says why. It stays empty until the plugin has answered, and while the server is still loading the plugin it tries again every few seconds.
+
+**`/trace`.** A full page for the session, opened with `/trace` or from the command palette (Langfuse trace): the connection and delivery figures, the session's totals (tokens, time, average time to first token and per model call, errors), and the latest turns, newest first, with a mark for how each ended (`✓` succeeded, `✗` failed, `⚠` interrupted, `▶` running) and its time, duration, calls, tools, tokens, cost and models. It narrows with the terminal: below about 56 columns the counts go, then the cost, then the models.
+
+| Key                  | Does                                                     |
+| -------------------- | -------------------------------------------------------- |
+| `↑` `↓` (or `k` `j`) | Select a turn; its Langfuse link is shown under the list |
+| `o`                  | Open the selected turn in your default browser           |
+| `s`                  | Open all the traces of the session in Langfuse           |
+| `y`                  | Copy the selected turn's link                            |
+| `Esc`                | Back to the session                                      |
+
+Links need the connection to Langfuse to have said which project the keys belong to. If no browser can be started, the link is copied instead. The browser is started with the address as an argument (`open`, `xdg-open` or `start`), never through a shell, and only for `http` and `https` addresses.
+
+The figures are the same ones `summary` returns, so the sidebar and the page always agree, and both follow the session you have open.
+
+You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` against a running server (see the end-to-end section below).
 
 ## Delivery
 
@@ -176,6 +208,10 @@ src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
 src/rpc.ts                          the RPC contract screens use (exported as ./rpc)
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
+tui.tsx                             entry point of the terminal view (exported as ./tui)
+src/features/terminal-view/         format (numbers, durations, status text), rows (the list's columns), state (live
+                                    figures behind a ports interface), sidebar and page (the views), palette, adapters
+                                    (OpenCode's client, the browser), plugin (registration)
 src/features/summary/               domain (per-session figures), handlers (the RPC answers), publisher (coalesced
                                     change events), use case (feeds figures from the event stream)
 src/shared/turns.ts                 the turn model and tracker: events in, finished turns out, subagent links,
@@ -194,6 +230,8 @@ bun typecheck
 ```
 
 The API adapter and the HTTP sink are tested against a real local HTTP server standing in for Langfuse, and the event mapping against OpenCode's own event schemas.
+
+The terminal view is tested two ways: its pure parts and its views (rendered at fixed sizes, wide and narrow, checking the text and the colour of each line) with `bun test`, and the real TUI against a running server, driven through a pseudo-terminal.
 
 ### Try a real turn without a real model
 

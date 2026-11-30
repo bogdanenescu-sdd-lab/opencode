@@ -16,10 +16,12 @@
   "exports": {
     ".": "./index.ts",
     "./server": "./index.ts",
-    "./rpc": "./src/rpc.ts"
+    "./rpc": "./src/rpc.ts",
+    "./tui": "./tui.tsx"
   },
   "files": [
     "index.ts",
+    "tui.tsx",
     "src"
   ],
   "scripts": {
@@ -29,14 +31,20 @@
   },
   "peerDependencies": {
     "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
-    "effect": "^4.0.0"
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "effect": "^4.0.0",
+    "solid-js": ">=1.9.0"
   },
   "devDependencies": {
     "@opencode/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
+    "@opentui/core": "catalog:",
+    "@opentui/solid": "catalog:",
     "@tsconfig/bun": "1.0.9",
     "@types/bun": "1.4.3",
     "@typescript/native": "npm:typescript@7.1.0-beta",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "solid-js": "catalog:"
   }
 }

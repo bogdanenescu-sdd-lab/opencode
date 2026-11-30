@@ -4,7 +4,10 @@
   "compilerOptions": {
     "types": ["bun"],
     "noEmit": true,
-    "noUncheckedIndexedAccess": false
+    "noUncheckedIndexedAccess": false,
+    "jsx": "preserve",
+    "jsxImportSource": "@opentui/solid",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
   },
-  "include": ["index.ts", "src", "test", "docs"]
+  "include": ["index.ts", "tui.tsx", "src", "test", "docs"]
 }
