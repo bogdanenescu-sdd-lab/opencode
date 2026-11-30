@@ -1,8 +1,11 @@
-import { Agent, Model, Plugin } from "@opencode/plugin/effect"
-import { Effect, Stream } from "effect"
+import { Agent, Model, Plugin, Skill } from "@opencode/plugin/effect"
+import { Effect, Schema, Stream } from "effect"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { createSkillMemory } from "./src/features/compaction/use-case.js"
 import { createForkRunner, appliedFields as forkFields } from "./src/features/fork/use-case.js"
+import { scanSkillFolder } from "./src/features/folders/adapters.js"
+import { defaultManagedFolders } from "./src/features/folders/domain.js"
+import { createFolderSkills, appliedFields as folderFields } from "./src/features/folders/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
 import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
@@ -13,10 +16,36 @@ import { readSettings } from "./src/shared/settings.js"
 import type { SkillSpec } from "./src/features/catalog/domain.js"
 
 /** Skill fields this plugin applies. Each feature adds the fields it handles. */
-const applied = new Set<string>([...commandFields, ...shellFields, ...listingFields, ...limitFields, ...forkFields])
+const applied = new Set<string>([
+  ...commandFields,
+  ...shellFields,
+  ...listingFields,
+  ...limitFields,
+  ...forkFields,
+  ...folderFields,
+])
+
+const toSkillInfo = Schema.decodeUnknownSync(Skill.Info)
+
+/** File tools whose `path` input says which file a session is working on. */
+const fileTools = new Set(["read", "write", "edit", "glob", "grep"])
 
 /** Marks the prompts this plugin sends for a skill, so they aren't taken for the user's next message. */
 const skillPromptKey = "opencode.skills.skill"
+
+/** A skill as OpenCode's skill tool shows it. */
+function renderSkill(skill: SkillSpec) {
+  return [
+    `<skill_content name="${skill.name}">`,
+    `# Skill: ${skill.name}`,
+    "",
+    skill.body.trim(),
+    "",
+    `Base directory for this skill: ${skill.directory}`,
+    "Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.",
+    "</skill_content>",
+  ].join("\n")
+}
 
 export default Plugin.define({
   id: "opencode.skills",
@@ -48,6 +77,38 @@ export default Plugin.define({
       applied,
     )
 
+    // Skills in subfolders of the project, found once a file there is used, and company-managed skills, which win
+    // over any other skill with the same ID.
+    const folders = createFolderSkills(
+      {
+        scan: scanSkillFolder,
+        read: (file) => Effect.tryPromise(() => Bun.file(file).text()).pipe(Effect.orElseSucceed(() => undefined)),
+      },
+      {
+        project: ctx.location.directory,
+        managedFolders: settings.settings.managedSkillFolders ?? defaultManagedFolders(process.platform),
+      },
+    )
+    yield* folders.loadManaged()
+    yield* ctx.skill.transform((editor) => {
+      for (const skill of folders.found()) {
+        const managed = folders.managed(skill.id) !== undefined
+        if (!managed && editor.get(skill.id) !== undefined) continue
+        editor.add(
+          toSkillInfo({
+            id: skill.id,
+            name: skill.name,
+            ...(skill.description === undefined ? {} : { description: skill.description }),
+            ...(skill.autoinvoke === undefined ? {} : { autoinvoke: skill.autoinvoke }),
+            path: skill.path,
+            content: skill.content,
+          }),
+        )
+      }
+    })
+    /** The skill with this ID as it applies: the managed one when there is one. */
+    const skillOf = (id: string) => folders.managed(id) ?? catalog.get(id)
+
     // OpenCode's session IDs are branded, so the features keep the brand they are given.
     type SessionID = Parameters<typeof ctx.session.prompt>[0]["sessionID"]
 
@@ -73,7 +134,7 @@ export default Plugin.define({
     })
 
     // A skill's `allowed-tools` and `disallowed-tools` apply from when it is loaded until the user's next message.
-    const limits = createToolLimits(catalog.get)
+    const limits = createToolLimits(skillOf)
     yield* ctx.permission.hook("evaluate", (input) => Effect.sync(() => limits.evaluate(input)))
     yield* ctx.session.hook("prompt", (input) =>
       Effect.sync(() => {
@@ -100,7 +161,15 @@ export default Plugin.define({
     yield* ctx.session.hook("context", (input) =>
       Effect.sync(() => {
         budgetSystemPrompt(input.system, {
-          whenToUse: (id) => catalog.get(id)?.whenToUse,
+          whenToUse: (id) => skillOf(id)?.whenToUse,
+          visible: (id) => {
+            const paths = skillOf(id)?.paths ?? []
+            return paths.length === 0 || folders.pathsActive(input.sessionID, paths)
+          },
+          override: (id) => {
+            const managed = folders.managed(id)
+            return managed === undefined ? undefined : { name: managed.name, description: managed.description }
+          },
           uses: usage.uses,
           options: {
             maxDescriptionChars: settings.settings.listMaxDescriptionChars,
@@ -157,7 +226,7 @@ export default Plugin.define({
       existing: () =>
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
       prompt: (input) => {
-        const skill = catalog.get(input.skillID)
+        const skill = skillOf(input.skillID)
         if (skill?.context === "fork") return forkCommand({ sessionID: input.sessionID, skill, text: input.text })
         return ctx.session
           .prompt({
@@ -186,6 +255,19 @@ export default Plugin.define({
       for (const definition of commands.definitions()) editor.add(definition)
     })
 
+    // A file a tool used tells which subfolders' skills may apply, and which skills' `paths` match.
+    yield* ctx.tool.hook("execute.after", (input) =>
+      Effect.gen(function* () {
+        if (!fileTools.has(input.tool)) return
+        const file =
+          typeof input.input === "object" && input.input !== null && "path" in input.input
+            ? input.input.path
+            : undefined
+        if (typeof file !== "string" || file === "") return
+        if (yield* folders.touch(input.sessionID, file)) yield* ctx.skill.reload()
+      }),
+    )
+
     // When the model loads a skill itself, its commands run before the model reads the result.
     yield* ctx.tool.hook("execute.after", (input) =>
       Effect.gen(function* () {
@@ -193,7 +275,10 @@ export default Plugin.define({
         // The tool's input is unknown here; the skill tool takes `{ id }`.
         const id =
           typeof input.input === "object" && input.input !== null && "id" in input.input ? input.input.id : undefined
-        const skill = typeof id === "string" ? catalog.get(id) : undefined
+        const skill = typeof id === "string" ? skillOf(id) : undefined
+        // A managed skill replaces a skill with the same ID that OpenCode loaded instead.
+        const managed = typeof id === "string" ? folders.managed(id) : undefined
+        if (managed !== undefined) input.result = { ...input.result, content: renderSkill(managed) }
         if (typeof id === "string") {
           yield* usage.record(id)
           if (skill?.context !== "fork") limits.activate(input.sessionID, id)
@@ -235,7 +320,7 @@ export default Plugin.define({
             `Skill "${skill.id}": tool rules ${unknown.join(", ")} name tools the skills plugin doesn't know; they are checked as OpenCode permission actions of that name.`,
           )
       }
-      yield* commands.update(catalog.all())
+      yield* commands.update(catalog.all().map((skill) => folders.managed(skill.id) ?? skill))
       yield* ctx.command.reload()
     })
 

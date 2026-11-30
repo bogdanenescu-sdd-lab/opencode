@@ -1,6 +1,6 @@
 // A stand-in for LM Studio for the skills spike and end-to-end checks. OpenCode discovers it as a local provider.
 // "[skill:<id>]" in the prompt makes the model call the skill tool, and "[then-skill:<id>]" in a tool result makes it
-// load another skill in the same turn; anything else gets a plain answer. Every request is
+// load another skill in the same turn, and "[read:<path>]" makes it read a file; anything else gets a plain answer. Every request is
 // logged to $FAKE_LOG with its whole system prompt, its tools and its last message, so a check can look for markers.
 // Usage: bun docs/spike/fake-model.ts [port]   (default 47910)
 
@@ -84,7 +84,12 @@ Bun.serve({
     const then = /\[then-skill:([\w:-]+)\]/.exec(textOf(last))?.[1]
     if (last?.role === "tool" && then && tools.includes("skill")) return call("skill", { id: then })
     if (last?.role === "tool") return say(`TOOL-SAW: ${textOf(last).slice(0, 300)}`)
-    const skill = /\[skill:([\w:-]+)\]/.exec(textOf(last))?.[1]
+    // "[read:<path>]" makes the model read a file through Code Mode's `execute`, or the `read` tool when offered.
+    const file = /\[read:([^\]]+)\]/.exec(textOf(last))?.[1]
+    if (file && last?.role === "user" && tools.includes("read")) return call("read", { path: file })
+    if (file && last?.role === "user" && tools.includes("execute"))
+      return call("execute", { code: `return await tools.read({ path: ${JSON.stringify(file)} })` })
+    const skill = /\[skill:([\w:/-]+)\]/.exec(textOf(last))?.[1]
     if (skill && tools.includes("skill")) return call("skill", { id: skill })
     return say(`plain answer to: ${textOf(last).slice(0, 80)}`)
   },

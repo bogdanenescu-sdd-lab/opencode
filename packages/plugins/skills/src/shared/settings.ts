@@ -9,6 +9,7 @@ const Options = Schema.Struct({
   listBudgetChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 500, maximum: 1_000_000 }))),
   keepSkillChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }))),
   keepSkillsTotalChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4_000_000 }))),
+  managedSkillFolders: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 
 export interface Settings {
@@ -28,6 +29,8 @@ export interface Settings {
   readonly keepSkillChars: number
   /** Most characters of all skills attached again after the conversation is summarized. */
   readonly keepSkillsTotalChars: number
+  /** Company-managed skill folders. Undefined means Claude Code's managed folder for the platform. */
+  readonly managedSkillFolders?: ReadonlyArray<string>
 }
 
 export type SettingsResult =
@@ -51,6 +54,9 @@ export function readSettings(options: unknown): SettingsResult {
       // Claude Code keeps about 5,000 tokens of each skill and 25,000 in all; about 4 characters a token.
       keepSkillChars: decoded.success.keepSkillChars ?? 20_000,
       keepSkillsTotalChars: decoded.success.keepSkillsTotalChars ?? 100_000,
+      ...(decoded.success.managedSkillFolders === undefined
+        ? {}
+        : { managedSkillFolders: decoded.success.managedSkillFolders }),
     },
   }
 }

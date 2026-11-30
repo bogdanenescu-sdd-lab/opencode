@@ -54,4 +54,19 @@ describe("budgetSystemPrompt", () => {
     })
     expect(system[0].text).toBe(odd)
   })
+
+  test("leaves out skills that aren't offered yet, and uses a replacement name and description", () => {
+    const two =
+      "<available_skills>\n  <skill>\n    <id>a</id>\n    <name>A</name>\n    <description>Does a.</description>\n  </skill>\n  <skill>\n    <id>b</id>\n    <name>B</name>\n    <description>Does b.</description>\n  </skill>\n</available_skills>"
+    const system = [{ type: "text", text: two }]
+    budgetSystemPrompt(system, {
+      whenToUse: () => undefined,
+      uses: () => 0,
+      options: { maxDescriptionChars: 1_536, budgetChars: 8_000 },
+      visible: (id) => id !== "b",
+      override: (id) => (id === "a" ? { name: "Company A", description: "Our a." } : undefined),
+    })
+    expect(system[0].text).toContain("<name>Company A</name>\n    <description>Our a.</description>")
+    expect(system[0].text).not.toContain("<id>b</id>")
+  })
 })
