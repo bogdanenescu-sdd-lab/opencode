@@ -23,6 +23,7 @@ describe("readSettings", () => {
       },
       environment: "opencode",
       captureContent: false,
+      contentMaxChars: 10_000,
     })
   })
 
@@ -32,6 +33,13 @@ describe("readSettings", () => {
       "http://10.0.0.5:3100",
     )
     expect(ok({}, { LANGFUSE_HOST: "  " }).host).toBe("http://localhost:3000")
+  })
+
+  test("content capture and its size limit can be set", () => {
+    expect(ok({ captureContent: true, contentMaxChars: 500 })).toMatchObject({
+      captureContent: true,
+      contentMaxChars: 500,
+    })
   })
 
   test("endpoint paths are joined to the host, including a sub-path", () => {
@@ -66,6 +74,9 @@ describe("readSettings", () => {
     ])
     expect(errors({ hots: "typo" })[0]).toContain("Expected no excess property")
     expect(errors({ captureContent: "yes" })[0]).toContain("Expected boolean")
+    expect(errors({ contentMaxChars: 10 })[0]).toContain("contentMaxChars")
+    expect(errors({ contentMaxChars: 1_000_000 })[0]).toContain("contentMaxChars")
+    expect(errors({ contentMaxChars: 1.5 })[0]).toContain("contentMaxChars")
   })
 
   test("reports every problem at once", () => {
