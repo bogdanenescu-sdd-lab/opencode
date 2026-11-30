@@ -62,7 +62,7 @@ describe("doctorReport", () => {
     const report = doctorText(
       input({
         skills: [
-          skill("audit", "---\ndescription: Audits.\ncontext: fork\nbackground: false\n---\n"),
+          skill("audit", "---\ndescription: Audits.\ncontext: fork\nbackground: false\neffort: high\n---\n"),
           skill("secret", "---\ndescription: Secret.\ndisable-model-invocation: true\n---\n"),
           skill("ts", "---\ndescription: TS.\npaths: [src/**/*.ts]\n---\n"),
           skill("debug", "---\ndescription: Debugs.\n---\n", "skill://debug/SKILL.md"),
@@ -73,6 +73,7 @@ describe("doctorReport", () => {
     expect(report).toContain(
       "- audit (/repo/.opencode/skills/audit/SKILL.md): runs as a subagent, waited for; company-managed",
     )
+    expect(report).toContain('effort high, on models with a "high" variant')
     expect(report).toContain("- secret (/repo/.opencode/skills/secret/SKILL.md): only by /command;")
     expect(report).toContain("offered once a file matches src/**/*.ts")
     expect(report).toContain("- debug (built in or from a plugin):")

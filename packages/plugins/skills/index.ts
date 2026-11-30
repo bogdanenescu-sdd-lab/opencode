@@ -4,6 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { createSkillMemory } from "./src/features/compaction/use-case.js"
+import { createSkillEffort, appliedFields as effortFields } from "./src/features/effort/use-case.js"
 import { createForkRunner, appliedFields as forkFields } from "./src/features/fork/use-case.js"
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
@@ -33,6 +34,7 @@ const applied = new Set<string>([
   ...limitFields,
   ...forkFields,
   ...folderFields,
+  ...effortFields,
 ])
 
 const toSkillInfo = Schema.decodeUnknownSync(Skill.Info)
@@ -179,10 +181,29 @@ export default Plugin.define({
 
     // A skill's `allowed-tools` and `disallowed-tools` apply from when it is loaded until the user's next message.
     const limits = createToolLimits(skillOf)
+    // A skill's `effort` applies for the same span, through the session model's variant of that name.
+    const effort = createSkillEffort({
+      variants: (model) =>
+        ctx.model.list({ location }).pipe(
+          Effect.map(
+            (result) =>
+              result.data.find((item) => item.providerID === model.providerID && item.id === model.id)?.variants ?? [],
+          ),
+          Effect.orElseSucceed(() => []),
+        ),
+      warn: Effect.logWarning,
+    })
+    /** Starts a skill's tool limits and effort in a session. */
+    const activateSkill = (sessionID: string, skillID: string) => {
+      limits.activate(sessionID, skillID)
+      effort.activate(sessionID, skillID, skillOf(skillID)?.effort)
+    }
     yield* ctx.permission.hook("evaluate", (input) => Effect.sync(() => limits.evaluate(input)))
     yield* ctx.session.hook("prompt", (input) =>
       Effect.sync(() => {
-        if (input.metadata?.[skillPromptKey] === undefined) limits.clear(input.sessionID)
+        if (input.metadata?.[skillPromptKey] !== undefined) return
+        limits.clear(input.sessionID)
+        effort.clear(input.sessionID)
       }),
     )
 
@@ -256,6 +277,7 @@ export default Plugin.define({
           }
         })
         for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
+        yield* effort.apply({ sessionID: input.sessionID, model: input.model, options: input.options })
         const reminder = yield* memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
         if (reminder !== undefined) input.system.push({ type: "text", text: reminder })
       }),
@@ -281,7 +303,7 @@ export default Plugin.define({
             permissions: [...input.permissions],
           })
           .pipe(Effect.map((session) => session.id)),
-      activate: limits.activate,
+      activate: activateSkill,
       prompt: (sessionID, text) => ctx.session.prompt({ sessionID, text }),
       wait: (sessionID) => ctx.session.wait({ sessionID }),
       messages: (sessionID) => ctx.session.context({ sessionID }),
@@ -328,8 +350,9 @@ export default Plugin.define({
           Effect.tap(() =>
             Effect.sync(() => {
               limits.clear(input.sessionID)
+              effort.clear(input.sessionID)
               // A skill that runs as a subagent is limited in its own session, not in this one.
-              if (input.skill.context !== "fork") limits.activate(input.sessionID, input.skill.id)
+              if (input.skill.context !== "fork") activateSkill(input.sessionID, input.skill.id)
             }),
           ),
           Effect.andThen(runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell })),
@@ -442,7 +465,7 @@ export default Plugin.define({
         if (managed !== undefined) input.result = { ...input.result, content: renderSkill(managed) }
         if (typeof id === "string") {
           yield* usage.record(id)
-          if (skill?.context !== "fork") limits.activate(input.sessionID, id)
+          if (skill?.context !== "fork") activateSkill(input.sessionID, id)
         }
         const content = yield* expandToolContent(
           input.result.content,
