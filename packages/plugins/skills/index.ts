@@ -184,23 +184,28 @@ export default Plugin.define({
     )
 
     // Skills used in a session are attached again once a summary has replaced the conversation that held them.
-    const memory = createSkillMemory({
-      maxCharsPerSkill: settings.settings.keepSkillChars,
-      maxCharsTotal: settings.settings.keepSkillsTotalChars,
-    })
+    // Kept in the plugin's storage, so skills used before OpenCode restarted are still brought back.
+    const memory = createSkillMemory(
+      {
+        maxCharsPerSkill: settings.settings.keepSkillChars,
+        maxCharsTotal: settings.settings.keepSkillsTotalChars,
+      },
+      { load: ctx.storage.get, save: ctx.storage.set, remove: ctx.storage.remove },
+      { maxSessions: 200, maxAgeMs: 30 * 24 * 60 * 60 * 1000 },
+    )
     const rememberSkill = (sessionID: string, text: string) => {
       const start = text.indexOf('<skill_content name="')
-      if (start === -1 || settings.settings.keepSkillChars === 0) return
+      if (start === -1 || settings.settings.keepSkillChars === 0) return Effect.void
       const block = text.slice(start)
       const name = /^<skill_content name="([^"]*)">/.exec(block)?.[1] ?? ""
       const id = catalog.all().find((skill) => skill.name === name)?.id ?? name
-      memory.remember(sessionID, { id, name, text: block })
+      return memory.remember(sessionID, { id, name, text: block })
     }
 
     // Before every model call: keeps the list of skills within budget, takes out tools an active skill disallows, and
     // attaches skills a summary has dropped.
     yield* ctx.session.hook("context", (input) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         budgetSystemPrompt(input.system, {
           whenToUse: (id) => skillOf(id)?.whenToUse,
           visible: (id) => {
@@ -218,7 +223,7 @@ export default Plugin.define({
           },
         })
         for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
-        const reminder = memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
+        const reminder = yield* memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
         if (reminder !== undefined) input.system.push({ type: "text", text: reminder })
       }),
     )
@@ -278,7 +283,7 @@ export default Plugin.define({
             text: input.text,
             metadata: { [skillPromptKey]: input.skillID },
           })
-          .pipe(Effect.tap(() => Effect.sync(() => rememberSkill(input.sessionID, input.text))))
+          .pipe(Effect.tap(() => rememberSkill(input.sessionID, input.text)))
       },
       prepare: (input) =>
         usage.record(input.skill.id).pipe(
@@ -418,7 +423,7 @@ export default Plugin.define({
           return
         }
         input.result = { ...input.result, content }
-        rememberSkill(input.sessionID, text)
+        yield* rememberSkill(input.sessionID, text)
       }),
     )
 
