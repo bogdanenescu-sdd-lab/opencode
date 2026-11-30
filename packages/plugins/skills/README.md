@@ -82,6 +82,30 @@ git log -5 --oneline
 - A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
 - Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
 
+## Tool limits per skill
+
+A skill's `allowed-tools` and `disallowed-tools` apply from when it is loaded, by the model or with `/skill-name`, until your next message or command:
+
+- **`allowed-tools`** approves those uses without asking, the way Claude Code pre-approves them. It only turns an `ask` into `allow`: a `deny` rule in your config still wins, and tools it doesn't name keep their usual rules.
+- **`disallowed-tools`** denies those uses, even if your config allows them, and a tool the skill disallows entirely is also taken out of the model's tool list.
+
+Rules use Claude Code's tool names, mapped to OpenCode's permission actions:
+
+| In the skill                                 | OpenCode action         |
+| -------------------------------------------- | ----------------------- |
+| `Read`                                       | `read`                  |
+| `Write`, `Edit`, `MultiEdit`, `NotebookEdit` | `edit`                  |
+| `Bash`                                       | `shell`                 |
+| `Grep`, `Glob`                               | `grep`, `glob`          |
+| `WebFetch`, `WebSearch`                      | `webfetch`, `websearch` |
+| `Task`, `Agent`                              | `subagent`              |
+| `Skill`                                      | `skill`                 |
+| `TodoWrite`, `AskUserQuestion`               | `todo`, `question`      |
+
+`Bash(git log:*)` covers commands starting with `git log`, and `Read(src/**)` covers files under `src`. OpenCode's own action names work too. A name the plugin doesn't know, such as an MCP tool's, is checked as an OpenCode action of that name and reported once in the log.
+
+These limits work through OpenCode's permission checks, so they also cover tools the model reaches through Code Mode.
+
 ## The skill list's size
 
 OpenCode tells the model about every skill it may load, with each skill's description, on every model call. With many skills that list grows without limit. Before each call, this plugin rewrites it the way Claude Code keeps its own in check:

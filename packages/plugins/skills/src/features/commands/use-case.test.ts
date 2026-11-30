@@ -8,7 +8,7 @@ const skill = (id: string, text: string) => parseSkill({ id, path: `/skills/${id
 function fixture(existing: ReadonlyArray<string>) {
   const state = {
     existing: [...existing],
-    prompts: [] as Array<{ sessionID: string; text: string }>,
+    prompts: [] as Array<{ sessionID: string; skillID: string; text: string }>,
     warnings: [] as string[],
   }
   const commands = createSkillCommands({
@@ -43,6 +43,7 @@ describe("createSkillCommands", () => {
     await Effect.runPromise(definitions[0].execute({ sessionID: "ses_1", prompt: { text: "42" } }))
     expect(f.state.prompts).toHaveLength(1)
     expect(f.state.prompts[0].sessionID).toBe("ses_1")
+    expect(f.state.prompts[0].skillID).toBe("fix")
     expect(f.state.prompts[0].text).toStartWith("/fix 42\n")
     expect(f.state.prompts[0].text).toContain("Fix issue 42. done")
   })

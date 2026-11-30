@@ -1,5 +1,6 @@
 // A stand-in for LM Studio for the skills spike and end-to-end checks. OpenCode discovers it as a local provider.
-// "[skill:<id>]" in the prompt makes the model call the skill tool; anything else gets a plain answer. Every request is
+// "[skill:<id>]" in the prompt makes the model call the skill tool, and "[then-skill:<id>]" in a tool result makes it
+// load another skill in the same turn; anything else gets a plain answer. Every request is
 // logged to $FAKE_LOG with its whole system prompt, its tools and its last message, so a check can look for markers.
 // Usage: bun docs/spike/fake-model.ts [port]   (default 47910)
 
@@ -69,6 +70,9 @@ Bun.serve({
         `${JSON.stringify({ tools, roles: messages.map((message) => message.role), last: { role: last?.role, text: textOf(last).slice(0, 4000) }, system })}\n`,
       )
     if (tools.length === 0) return say("Spike title")
+    // "[then-skill:<id>]" in a tool result makes the model load that skill next, in the same turn.
+    const then = /\[then-skill:([\w:-]+)\]/.exec(textOf(last))?.[1]
+    if (last?.role === "tool" && then && tools.includes("skill")) return call("skill", { id: then })
     if (last?.role === "tool") return say(`TOOL-SAW: ${textOf(last).slice(0, 300)}`)
     const skill = /\[skill:([\w:-]+)\]/.exec(textOf(last))?.[1]
     if (skill && tools.includes("skill")) return call("skill", { id: skill })
