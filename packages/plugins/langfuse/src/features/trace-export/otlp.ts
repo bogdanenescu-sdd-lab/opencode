@@ -1,5 +1,5 @@
 import { asJson } from "./content.js"
-import type { ErrorInfo, FinishedTurn, InputItem, StepSpan, ToolSpan, Usage } from "./domain.js"
+import type { CompactionSpan, ErrorInfo, FinishedTurn, InputItem, StepSpan, ToolSpan, Usage } from "./domain.js"
 
 // Attribute names are the ones Langfuse documents for its OTLP endpoint and that docs/spike/send-test-trace.ts checked
 // against a real Langfuse. They are set explicitly, so Langfuse never has to guess from generic conventions.
@@ -32,31 +32,51 @@ export interface MappingContext {
 
 export const traceName = "opencode turn"
 
-/** One OTLP span per observation: the turn, each model call, and each tool call. */
+/**
+ * One OTLP span per observation: the turn, each model call, each compaction and each tool call. A turn that belongs to
+ * another session's trace, such as a subagent's, joins that trace under the tool call that started it.
+ */
 export function turnSpans(turn: FinishedTurn, context: MappingContext): OtlpSpan[] {
+  const linked = turn.link !== undefined
+  const traceId = turn.link?.traceId ?? turn.traceId
+  // The Langfuse session is the one that owns the trace, so a trace never mixes sessions.
   const common = {
-    "langfuse.session.id": turn.sessionID,
+    "langfuse.session.id": turn.link?.sessionID ?? turn.sessionID,
     "langfuse.environment": context.environment,
     "langfuse.release": context.release,
   }
   const toolCalls = turn.steps.reduce((sum, step) => sum + step.tools.length, 0)
   const agent = turn.steps[0]?.agent
-  const root = span(turn, {
+  const tags = [
+    "opencode",
+    ...(agent === undefined ? [] : [agent]),
+    ...(turn.automation === undefined ? [] : ["automation"]),
+    ...(turn.parentSessionID !== undefined && !linked && turn.automation === undefined ? ["child-session"] : []),
+  ]
+  const root = span(traceId, {
     id: turn.rootId,
-    name: "turn",
+    ...(turn.link === undefined ? {} : { parent: turn.link.spanId }),
+    name: linked ? `subagent${agent === undefined ? "" : ` (${agent})`}` : "turn",
     from: turn.startedAt,
     to: turn.endedAt,
     attributes: {
       ...common,
       "langfuse.observation.type": "agent",
-      "langfuse.trace.name": traceName,
-      "langfuse.trace.tags": JSON.stringify(["opencode", ...(agent === undefined ? [] : [agent])]),
+      // Trace-level fields belong to the observation that starts the trace.
+      "langfuse.trace.name": linked ? undefined : traceName,
+      "langfuse.trace.tags": linked ? undefined : JSON.stringify(tags),
       "langfuse.observation.metadata.agent": agent,
       "langfuse.observation.metadata.directory": turn.directory,
       "langfuse.observation.metadata.outcome": turn.outcome,
       "langfuse.observation.metadata.steps": turn.steps.length,
       "langfuse.observation.metadata.tool_calls": toolCalls,
       "langfuse.observation.metadata.dropped": turn.dropped > 0 ? turn.dropped : undefined,
+      "langfuse.observation.metadata.session_id": turn.sessionID,
+      "langfuse.observation.metadata.parent_session_id": turn.parentSessionID,
+      "langfuse.observation.metadata.automation_id": turn.automation?.id,
+      "langfuse.observation.metadata.automation_name": turn.automation?.name,
+      "langfuse.observation.metadata.automation_run": turn.automation?.run,
+      "langfuse.observation.metadata.automation_late": turn.automation?.late,
       "langfuse.observation.input": turn.prompts.length === 0 ? undefined : asJson(turn.prompts.join("\n\n")),
       "langfuse.observation.output": lastOutput(turn),
       ...rootLevel(turn),
@@ -65,9 +85,10 @@ export function turnSpans(turn: FinishedTurn, context: MappingContext): OtlpSpan
   })
   return [
     root,
+    ...turn.compactions.map((compaction) => compactionSpan(traceId, turn, compaction, common)),
     ...turn.steps.flatMap((step) => [
-      generation(turn, step, common),
-      ...step.tools.map((tool) => toolSpan(turn, step, tool, common)),
+      generation(traceId, turn, step, common),
+      ...step.tools.map((tool) => toolSpan(traceId, turn, step, tool, common)),
     ]),
   ]
 }
@@ -84,9 +105,9 @@ export function resourceSpans(spans: ReadonlyArray<OtlpSpan>, release: string) {
   }
 }
 
-function generation(turn: FinishedTurn, step: StepSpan, common: Attributes) {
+function generation(traceId: string, turn: FinishedTurn, step: StepSpan, common: Attributes) {
   const incomplete = step.endedAt === undefined
-  return span(turn, {
+  return span(traceId, {
     id: step.id,
     parent: turn.rootId,
     name: `step ${step.index}`,
@@ -124,9 +145,9 @@ function generation(turn: FinishedTurn, step: StepSpan, common: Attributes) {
   })
 }
 
-function toolSpan(turn: FinishedTurn, step: StepSpan, tool: ToolSpan, common: Attributes) {
+function toolSpan(traceId: string, turn: FinishedTurn, step: StepSpan, tool: ToolSpan, common: Attributes) {
   const incomplete = tool.status === "running"
-  return span(turn, {
+  return span(traceId, {
     id: tool.id,
     parent: step.id,
     name: tool.name,
@@ -169,6 +190,43 @@ function lastOutput(turn: FinishedTurn) {
   return text === undefined ? undefined : asJson(text)
 }
 
+function compactionSpan(traceId: string, turn: FinishedTurn, compaction: CompactionSpan, common: Attributes) {
+  const incomplete = compaction.endedAt === undefined
+  return span(traceId, {
+    id: compaction.id,
+    parent: turn.rootId,
+    name: "compaction",
+    from: compaction.startedAt,
+    to: compaction.endedAt ?? turn.endedAt,
+    attributes: {
+      ...common,
+      "langfuse.observation.type": "generation",
+      "langfuse.observation.model.name": compaction.model?.id,
+      "langfuse.observation.usage_details":
+        compaction.usage === undefined ? undefined : JSON.stringify(usageDetails(compaction.usage)),
+      "langfuse.observation.cost_details":
+        compaction.cost === undefined || compaction.cost <= 0 ? undefined : JSON.stringify({ total: compaction.cost }),
+      "langfuse.observation.metadata.reason": compaction.reason,
+      "langfuse.observation.metadata.provider": compaction.model?.provider,
+      "langfuse.observation.metadata.incomplete": incomplete ? true : undefined,
+      "langfuse.observation.output":
+        compaction.output === undefined ? undefined : JSON.stringify({ role: "assistant", content: compaction.output }),
+      ...(compaction.error === undefined
+        ? incomplete
+          ? {
+              "langfuse.observation.level": "WARNING",
+              "langfuse.observation.status_message": "Ended before the compaction finished",
+            }
+          : {}
+        : {
+            "langfuse.observation.level": "ERROR",
+            "langfuse.observation.status_message": errorText(compaction.error),
+          }),
+    },
+    status: compaction.error === undefined ? { code: 1 } : failure(compaction.error),
+  })
+}
+
 function rootLevel(turn: FinishedTurn): Attributes {
   if (turn.outcome === "failed")
     return {
@@ -205,7 +263,7 @@ function failure(error: ErrorInfo | undefined) {
 }
 
 function span(
-  turn: FinishedTurn,
+  traceId: string,
   input: {
     readonly id: string
     readonly parent?: string
@@ -217,7 +275,7 @@ function span(
   },
 ): OtlpSpan {
   return {
-    traceId: turn.traceId,
+    traceId,
     spanId: input.id,
     ...(input.parent === undefined ? {} : { parentSpanId: input.parent }),
     name: input.name,

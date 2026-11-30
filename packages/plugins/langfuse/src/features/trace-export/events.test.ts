@@ -7,7 +7,7 @@ import {
   contentEventTypes,
   eventTypes,
   eventTypesFor,
-  toTraceEvent as map,
+  toTraceEvents as map,
   type MappingOptions,
   type RawEvent,
 } from "./events.js"
@@ -21,7 +21,7 @@ const directory = "/work/project"
 const base = { sessionID, at: 5_000 }
 const off: MappingOptions = { captureContent: false, maxChars: 1_000 }
 const on: MappingOptions = { captureContent: true, maxChars: 1_000 }
-const toTraceEvent = (event: RawEvent, options: MappingOptions = off) => map(event, options)
+const toTraceEvent = (event: RawEvent, options: MappingOptions = off) => map(event, options)[0]
 
 describe("toTraceEvent", () => {
   test("the start and the three ways a turn can end", () => {
@@ -394,5 +394,150 @@ describe("with content capture on", () => {
     })
     const error = toTraceEvent(failed, on)
     expect(error?.type === "turn.ended" ? error.error?.message : "").toBe("bad key Bearer [REDACTED]")
+  })
+})
+
+describe("subagents, automations and compactions", () => {
+  const toolData = { sessionID, assistantMessageID, id: "call_1" }
+  const automation = { id: "auto_1", name: "nightly report", run: 4, dueAt: 1, late: false }
+
+  test("a child session names its parent, a session without one does not", () => {
+    const child = Schema.decodeUnknownSync(SessionEvent.Created)({
+      ...envelope,
+      type: "session.created",
+      data: {
+        sessionID,
+        projectID: "global",
+        location: { directory },
+        parentID: "ses_parent0000000000000000",
+        slug: "child",
+        title: "A private title",
+        version: "1",
+      },
+    })
+    expect(toTraceEvent(child)).toEqual({ ...base, type: "session.created", parentID: "ses_parent0000000000000000" })
+    expect(JSON.stringify(toTraceEvent(child))).not.toContain("A private title")
+
+    const root = Schema.decodeUnknownSync(SessionEvent.Created)({
+      ...envelope,
+      type: "session.created",
+      data: { sessionID, projectID: "global", location: { directory }, slug: "root", version: "1" },
+    })
+    expect(toTraceEvent(root)).toEqual({ ...base, type: "session.created" })
+  })
+
+  test("a tool result that names a session passes only that id on, even without content capture", () => {
+    const success = Schema.decodeUnknownSync(SessionEvent.Tool.Success)({
+      ...envelope,
+      type: "session.tool.success",
+      durable: { ...envelope.durable, version: 2 },
+      data: {
+        ...toolData,
+        content: [{ type: "text", text: "Started the subagent" }],
+        metadata: { sessionID: "ses_child00000000000000000", status: "running", secret: "do not copy" },
+        executed: true,
+      },
+    })
+    const mapped = toTraceEvent(success, off)
+    expect(mapped).toEqual({
+      ...base,
+      type: "tool.succeeded",
+      messageID: assistantMessageID,
+      callID: "call_1",
+      child: "ses_child00000000000000000",
+    })
+    expect(JSON.stringify(mapped)).not.toContain("do not copy")
+    expect(JSON.stringify(mapped)).not.toContain("Started the subagent")
+  })
+
+  test("compaction start, end and failure, with the summary only when content is captured", () => {
+    const started = Schema.decodeUnknownSync(SessionEvent.Compaction.Started)({
+      ...envelope,
+      type: "session.compaction.started",
+      data: { sessionID, reason: "auto" },
+    })
+    expect(toTraceEvent(started)).toEqual({ ...base, type: "compaction.started", reason: "auto" })
+
+    const ended = Schema.decodeUnknownSync(SessionEvent.Compaction.Ended)({
+      ...envelope,
+      type: "session.compaction.ended",
+      data: {
+        sessionID,
+        reason: "auto",
+        model: { id: "qwen3-coder", providerID: "lmstudio" },
+        text: "The user fixed the login test",
+        cost: 0.01,
+        tokens,
+      },
+    })
+    const withoutContent = toTraceEvent(ended, off)
+    expect(withoutContent).toEqual({
+      ...base,
+      type: "compaction.ended",
+      model: { provider: "lmstudio", id: "qwen3-coder" },
+      cost: 0.01,
+      usage: { input: 100, output: 20, reasoning: 5, cacheRead: 40, cacheWrite: 2 },
+    })
+    expect(JSON.stringify(withoutContent)).not.toContain("login test")
+    expect(toTraceEvent(ended, on)).toMatchObject({ type: "compaction.ended", output: "The user fixed the login test" })
+
+    const failed = Schema.decodeUnknownSync(SessionEvent.Compaction.Failed)({
+      ...envelope,
+      type: "session.compaction.failed",
+      data: { sessionID, reason: "manual", error: { type: "api", message: "too long: secret", status: 413 } },
+    })
+    expect(toTraceEvent(failed, off)).toEqual({
+      ...base,
+      type: "compaction.failed",
+      error: { type: "api", status: 413 },
+    })
+  })
+
+  test("an automation's prompt marks the session; its text is dropped unless content is captured", () => {
+    const enqueued = Schema.decodeUnknownSync(SessionEvent.InboxEnqueued)({
+      ...envelope,
+      type: "session.inbox.enqueued",
+      data: {
+        sessionID,
+        inboxID: assistantMessageID,
+        item: {
+          type: "user",
+          payload: { text: "Summarize yesterday's private notes", metadata: { automation } },
+          delivery: "steer",
+        },
+      },
+    })
+    const off1 = map(enqueued, off)
+    expect(off1).toEqual([
+      { ...base, type: "automation.run", automation: { id: "auto_1", name: "nightly report", run: 4, late: false } },
+    ])
+    expect(JSON.stringify(off1)).not.toContain("private notes")
+
+    const on1 = map(enqueued, on)
+    expect(on1.map((event) => event.type)).toEqual(["automation.run", "prompt.enqueued"])
+    expect(on1[1]).toMatchObject({ text: "Summarize yesterday's private notes" })
+  })
+
+  test("a prompt without automation metadata, or with odd metadata, is not an automation run", () => {
+    const plain = Schema.decodeUnknownSync(SessionEvent.InboxEnqueued)({
+      ...envelope,
+      type: "session.inbox.enqueued",
+      data: {
+        sessionID,
+        inboxID: assistantMessageID,
+        item: { type: "user", payload: { text: "hi" }, delivery: "steer" },
+      },
+    })
+    expect(map(plain, off)).toEqual([])
+    const odd = Schema.decodeUnknownSync(SessionEvent.InboxEnqueued)({
+      ...envelope,
+      type: "session.inbox.enqueued",
+      data: {
+        sessionID,
+        inboxID: assistantMessageID,
+        item: { type: "user", payload: { text: "hi", metadata: { automation: "not an object" } }, delivery: "steer" },
+      },
+    })
+    expect(map(odd, off)).toEqual([])
   })
 })

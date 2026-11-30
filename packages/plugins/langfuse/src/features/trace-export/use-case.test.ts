@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { Effect, Fiber, Stream } from "effect"
-import type { Ids, TraceEvent } from "./domain.js"
+import { createTracker, type Ids, type TraceEvent } from "./domain.js"
 import type { OtlpSpan } from "./otlp.js"
-import { exportTraces } from "./use-case.js"
+import { closeOpenTurns, exportTraces } from "./use-case.js"
 
 const ids: Ids = {
   trace: () => "t".repeat(32),
@@ -30,7 +30,9 @@ const turn: TraceEvent[] = [
 const run = (subscribe: () => Stream.Stream<TraceEvent, unknown>) => {
   const queued: ReadonlyArray<OtlpSpan>[] = []
   const exporter = { enqueue: (spans: ReadonlyArray<OtlpSpan>) => Effect.sync(() => void queued.push(spans)) }
-  const fiber = Effect.runFork(exportTraces({ subscribe, exporter, context, ids, retryDelay: "5 millis" }))
+  const fiber = Effect.runFork(
+    exportTraces({ subscribe, tracker: createTracker(ids), exporter, context, retryDelay: "5 millis" }),
+  )
   return { queued, stop: () => Effect.runPromise(Fiber.interrupt(fiber)) }
 }
 const until = async (condition: () => boolean) => {
@@ -72,5 +74,24 @@ describe("exportTraces", () => {
     await stop()
     expect(calls.n).toBeGreaterThanOrEqual(2)
     expect(queued[0]?.map((span) => span.name)).toEqual(["turn", "step 1"])
+  })
+})
+
+describe("closeOpenTurns", () => {
+  test("queues every turn still running as interrupted by the shutdown", async () => {
+    const tracker = createTracker(ids)
+    tracker.apply({ type: "turn.started", sessionID: "ses_1", at: 1 })
+    tracker.apply({ type: "turn.started", sessionID: "ses_2", at: 2 })
+    tracker.apply({ type: "turn.ended", sessionID: "ses_2", at: 3, outcome: "succeeded" })
+    const queued: ReadonlyArray<OtlpSpan>[] = []
+    const exporter = { enqueue: (spans: ReadonlyArray<OtlpSpan>) => Effect.sync(() => void queued.push(spans)) }
+    await Effect.runPromise(closeOpenTurns({ tracker, exporter, context, now: () => 99 }))
+    expect(queued).toHaveLength(1)
+    const root = queued[0]?.[0]
+    expect(root?.endTimeUnixNano).toBe("99000000")
+    expect(root?.attributes.find((item) => item.key === "langfuse.observation.status_message")?.value).toEqual({
+      stringValue: "Interrupted (shutdown)",
+    })
+    expect(tracker.active()).toBe(0)
   })
 })

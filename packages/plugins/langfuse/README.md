@@ -10,8 +10,8 @@ It is built one backlog item at a time. What works today:
 | LF-1  | Plugin skeleton, configurable endpoints, connection check           | Done  |
 | LF-2  | Trace export: turns, model calls, tools                             | Done  |
 | LF-3  | Content capture (opt-in)                                            | Done  |
-| LF-4  | Subagents, compaction, automations                                  | Next  |
-| LF-5  | Live summary over RPC                                               |       |
+| LF-4  | Subagents, compaction, automations                                  | Done  |
+| LF-5  | Live summary over RPC                                               | Next  |
 | LF-6  | Terminal UI view                                                    |       |
 | LF-7  | Desktop app panel                                                   |       |
 | LF-8  | History from Langfuse                                               |       |
@@ -34,6 +34,17 @@ Failed and interrupted work shows with level ERROR or WARNING. Work that was sti
 
 **By default no content is sent:** no prompts, answers, tool input or output, and no error messages, which can echo them. A failure carries only its kind and HTTP status, such as `api (HTTP 429)`. Turn content capture on to send them, see below.
 
+### Subagents, automations and compaction
+
+- **Subagents.** A subagent runs in its own session. Its turns are nested in the parent's trace, under the `subagent` tool call that started it, so one trace shows the whole job, and they use the parent's Langfuse session. The parent's later turns, such as the one that reads the subagent's result, are separate traces in the same Langfuse session. If a subagent can't be matched to a tool call (for example, when two start at once and the first finishes before its tool call is reported), it stays a trace of its own, tagged `child-session` and carrying `parent_session_id`.
+- **Automations.** Runs of an automation carry the tag `automation` and the metadata `automation_id`, `automation_name`, `automation_run` and `automation_late`, so you can filter them. Each run is its own trace, with `parent_session_id` pointing at the session that owns the automation.
+- **Compaction.** Each compaction is a `compaction` generation under the turn it ran in, with the model and tokens that summarising used. Its summary is only sent with content capture.
+- **Metadata on turns:** `session_id` (the OpenCode session), `parent_session_id`, `outcome`, `steps`, `tool_calls`, and `dropped` when a limit left something out.
+
+### When OpenCode stops
+
+A turn that is still running when OpenCode is stopped normally (for example with Ctrl+C or `SIGTERM`) is exported as interrupted: the turn is a warning, and the model call and tool call that were running are marked `incomplete`. A turn that is running when OpenCode is killed or crashes is lost, because it only exists in memory.
+
 Not visible to plugins, so not in the traces: the model calls OpenCode makes for session titles and summaries.
 
 ## Content capture
@@ -46,9 +57,9 @@ Set `captureContent: true` to see what was asked and answered, not only the numb
 | `step N`    | Input: what was new for that model call, as chat messages (the prompt, then the results of the previous step's tools). Output: what the model wrote. |
 | tool name   | Input: the call's input as JSON. Output: its result. Files are named (`[file shot.png (image/png)]`), never copied.                                  |
 
-Error messages are added to the status message of failed work. Background notices OpenCode adds to a session count as prompts. The model's reasoning is not sent.
+Error messages are added to the status message of failed work, and a compaction's summary is added to its observation. Background notices OpenCode adds to a session count as prompts. The model's reasoning is not sent.
 
-**The system prompt is never sent**, and the plugin never reads it. With capture off, the plugin does not even subscribe to the events that carry prompts and answers, and tool events are read without their input and output, so content cannot reach Langfuse by accident.
+**The system prompt is never sent**, and the plugin never reads it. With capture off, the plugin does not subscribe to the events that deliver prompts or carry answers, and tool events are read without their input and output. The one exception is the event that queues a prompt: it is read to find out which automation sent it, and the prompt's text is dropped on arrival, before anything is stored. Tests check this on OpenCode's real event schemas, so content cannot reach Langfuse by accident.
 
 **Secrets are redacted before anything is stored**, then each piece is cut to `contentMaxChars` (default 10,000) with a note of how much was left out. Redaction covers API keys and tokens (OpenAI, Anthropic, Langfuse, GitHub, GitLab, Slack, AWS, Google, npm), JSON web tokens, `Authorization: Bearer` and `Basic` values, passwords in URLs, private key blocks, and values assigned to names such as `password`, `token`, `secret` or `api_key`. It is a safeguard, not a guarantee: a secret in a shape these patterns don't know is not caught, so only turn content capture on for a Langfuse you trust with your code. A turn keeps at most 1,000,000 characters of content; anything beyond is left out and counted in the turn's `dropped` metadata.
 
@@ -59,7 +70,7 @@ Traces are sent in batches every 2 seconds. Your sessions never wait for Langfus
 - While Langfuse is unreachable or answers with a server error or HTTP 429, traces stay queued and are retried with a growing delay, up to one minute. The queue holds about 5,000 spans (roughly a hundred turns); beyond that the oldest turns are dropped.
 - A refusal that retrying can't fix (for example HTTP 400 or 401) drops that batch and logs it once.
 - When OpenCode stops, the plugin makes one last attempt, for up to 5 seconds, to send what is queued.
-- Turns that were running when OpenCode stopped are not exported.
+- Turns that were running when OpenCode stopped normally are exported as interrupted. Turns lost to a crash or a kill are not exported.
 
 ## Install
 
@@ -146,7 +157,8 @@ src/shared/settings.ts              options, environment, endpoint resolution, t
 src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
 src/features/connection/            domain (status text, retry rule), use case (check, monitor)
-src/features/trace-export/          domain (turn tracker), content (redaction, limits), otlp (span mapping),
+src/features/trace-export/          domain (turn tracker, subagent links, automation marks), content (redaction, limits),
+                                    otlp (span mapping),
                                     events (OpenCode events to domain events, the content gate), exporter (queue,
                                     batches, retry, flush), adapters (HTTP sink, ids)
 ```

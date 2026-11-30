@@ -26,6 +26,35 @@ export interface InputItem {
   readonly text: string
 }
 
+/** Where a turn that belongs to another session's trace hangs: the tool call that started it. */
+export interface Link {
+  readonly traceId: string
+  readonly spanId: string
+  /** The session that owns the trace. */
+  readonly sessionID: string
+}
+
+export interface AutomationInfo {
+  readonly id: string
+  readonly name: string
+  readonly run?: number
+  readonly late?: boolean
+}
+
+/** A compaction: the model summarizing the conversation so far, with its own tokens and cost. */
+export interface CompactionSpan {
+  readonly id: string
+  readonly reason: "auto" | "manual"
+  readonly startedAt: number
+  endedAt?: number
+  model?: { readonly provider: string; readonly id: string }
+  usage?: Usage
+  cost?: number
+  error?: ErrorInfo
+  /** The summary. Only with content capture. */
+  output?: string
+}
+
 export interface ToolSpan {
   readonly id: string
   readonly callID: string
@@ -37,6 +66,8 @@ export interface ToolSpan {
   /** The call's input as JSON text, and its result. Only with content capture. */
   input?: string
   output?: string
+  /** The session this call started, for a call that starts a subagent. */
+  child?: string
 }
 
 export interface StepSpan {
@@ -78,6 +109,12 @@ export interface Turn {
   readonly pending: InputItem[]
   /** Characters of content kept so far, against the per-turn budget. */
   contentChars: number
+  readonly compactions: CompactionSpan[]
+  /** The session that started this one, when it has a parent. */
+  readonly parentSessionID?: string
+  /** Set when this turn belongs to another session's trace. */
+  link?: Link
+  automation?: AutomationInfo
 }
 
 export interface FinishedTurn extends Turn {
@@ -105,6 +142,17 @@ export type TraceEvent = {
       /** When the request was sent. */
       readonly startedAt: number
     }
+  | { readonly type: "session.created"; readonly parentID?: string }
+  | { readonly type: "automation.run"; readonly automation: AutomationInfo }
+  | { readonly type: "compaction.started"; readonly reason: "auto" | "manual" }
+  | {
+      readonly type: "compaction.ended"
+      readonly model?: { readonly provider: string; readonly id: string }
+      readonly usage?: Usage
+      readonly cost?: number
+      readonly output?: string
+    }
+  | { readonly type: "compaction.failed"; readonly error: ErrorInfo; readonly usage?: Usage; readonly cost?: number }
   | {
       readonly type: "prompt.enqueued"
       readonly inboxID: string
@@ -132,7 +180,14 @@ export type TraceEvent = {
     }
   | { readonly type: "tool.input"; readonly messageID: string; readonly callID: string; readonly name: string }
   | { readonly type: "tool.called"; readonly messageID: string; readonly callID: string; readonly input?: string }
-  | { readonly type: "tool.succeeded"; readonly messageID: string; readonly callID: string; readonly output?: string }
+  | {
+      readonly type: "tool.succeeded"
+      readonly messageID: string
+      readonly callID: string
+      readonly output?: string
+      /** The session the tool started, when its result says so. */
+      readonly child?: string
+    }
   | {
       readonly type: "tool.failed"
       readonly messageID: string
@@ -151,6 +206,9 @@ export interface Limits {
   readonly maxTurnContentChars: number
   /** Prompts waiting to be delivered that are remembered at once. */
   readonly maxPendingPrompts: number
+  readonly maxCompactionsPerTurn: number
+  /** Parent links, subagent links and automation marks remembered across turns. */
+  readonly maxRememberedSessions: number
 }
 
 export const limits: Limits = {
@@ -161,6 +219,8 @@ export const limits: Limits = {
   maxActiveTurns: 200,
   maxTurnContentChars: 1_000_000,
   maxPendingPrompts: 500,
+  maxCompactionsPerTurn: 20,
+  maxRememberedSessions: 2_000,
 }
 
 export interface Ids {
@@ -178,6 +238,21 @@ export function createTracker(ids: Ids, config: Limits = limits) {
   const prompts = new Map<string, { readonly source: "user" | "synthetic"; readonly text: string }>()
   /** Prompts delivered before their turn was seen to start. */
   const early = new Map<string, InputItem[]>()
+  /** The parent of each session that has one. */
+  const parents = new Map<string, string>()
+  /** Where each subagent session belongs: the tool call that started it. */
+  const links = new Map<string, Link>()
+  const automations = new Map<string, AutomationInfo>()
+
+  /** Adds to a map that forgets its oldest entries, so remembering sessions cannot grow memory without bound. */
+  const remember = <V>(map: Map<string, V>, key: string, value: V) => {
+    map.delete(key)
+    map.set(key, value)
+    while (map.size > config.maxRememberedSessions) {
+      const oldest = map.keys().next()
+      if (!oldest.done) map.delete(oldest.value)
+    }
+  }
 
   const finish = (
     turn: Turn,
@@ -208,10 +283,37 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     turn.pending.push({ ...item, text })
   }
 
+  /**
+   * A subagent that starts before its parent's tool call has reported it can still be placed when exactly one
+   * subagent call is running in the parent, which is the usual case.
+   */
+  const guessLink = (parentID: string | undefined): Link | undefined => {
+    const parent = parentID === undefined ? undefined : turns.get(parentID)
+    if (parent === undefined) return undefined
+    const running = parent.steps.flatMap((step) =>
+      step.tools.filter((tool) => tool.name === "subagent" && tool.status === "running" && tool.child === undefined),
+    )
+    const only = running.length === 1 ? running[0] : undefined
+    return only === undefined ? undefined : { traceId: parent.traceId, spanId: only.id, sessionID: parent.sessionID }
+  }
+
   const apply = (event: TraceEvent): FinishedTurn | undefined => {
     if (event.type === "session.deleted") {
       turns.delete(event.sessionID)
       early.delete(event.sessionID)
+      parents.delete(event.sessionID)
+      links.delete(event.sessionID)
+      automations.delete(event.sessionID)
+      return undefined
+    }
+    if (event.type === "session.created") {
+      if (event.parentID !== undefined) remember(parents, event.sessionID, event.parentID)
+      return undefined
+    }
+    if (event.type === "automation.run") {
+      remember(automations, event.sessionID, event.automation)
+      const active = turns.get(event.sessionID)
+      if (active !== undefined) active.automation = event.automation
       return undefined
     }
     if (event.type === "prompt.enqueued") {
@@ -244,6 +346,9 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         const oldest = turns.keys().next()
         if (!oldest.done) turns.delete(oldest.value)
       }
+      const parentSessionID = parents.get(event.sessionID)
+      const link = links.get(event.sessionID) ?? guessLink(parentSessionID)
+      const automation = automations.get(event.sessionID)
       const turn: Turn = {
         traceId: ids.trace(),
         rootId: ids.span(),
@@ -255,6 +360,10 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         prompts: [],
         pending: [],
         contentChars: 0,
+        compactions: [],
+        ...(parentSessionID === undefined ? {} : { parentSessionID }),
+        ...(link === undefined ? {} : { link }),
+        ...(automation === undefined ? {} : { automation }),
       }
       turns.set(event.sessionID, turn)
       for (const item of early.get(event.sessionID) ?? []) deliver(turn, item)
@@ -270,6 +379,26 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     if (event.type === "turn.ended") {
       turns.delete(event.sessionID)
       return finish(turn, event)
+    }
+
+    if (event.type === "compaction.started") {
+      if (turn.compactions.length >= config.maxCompactionsPerTurn) turn.dropped++
+      else turn.compactions.push({ id: ids.span(), reason: event.reason, startedAt: event.at })
+      return undefined
+    }
+    if (event.type === "compaction.ended" || event.type === "compaction.failed") {
+      const compaction = turn.compactions.findLast((item) => item.endedAt === undefined)
+      if (compaction === undefined) return undefined
+      compaction.endedAt = event.at
+      if (event.usage !== undefined) compaction.usage = event.usage
+      if (event.cost !== undefined) compaction.cost = event.cost
+      if (event.type === "compaction.failed") compaction.error = event.error
+      else {
+        if (event.model !== undefined) compaction.model = event.model
+        const output = keep(turn, event.output)
+        if (output !== undefined) compaction.output = output
+      }
+      return undefined
     }
 
     if (event.type === "step.started") {
@@ -335,6 +464,14 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         tool.endedAt = event.at
         tool.status = event.type === "tool.succeeded" ? "ok" : "error"
         if (event.type === "tool.failed") tool.error = event.error
+        if (event.type === "tool.succeeded" && event.child !== undefined && tool.name === "subagent") {
+          // The result names the session the call started, so that session's turns belong under this call.
+          tool.child = event.child
+          const link: Link = { traceId: turn.traceId, spanId: tool.id, sessionID: turn.sessionID }
+          remember(links, event.child, link)
+          const running = turns.get(event.child)
+          if (running !== undefined && running.link === undefined) running.link = link
+        }
         const output = keep(turn, event.output)
         if (output !== undefined) {
           tool.output = output
@@ -346,7 +483,14 @@ export function createTracker(ids: Ids, config: Limits = limits) {
     return undefined
   }
 
-  return { apply, active: () => turns.size }
+  /** Ends every turn still running, for when the plugin is stopping and their end will never be seen. */
+  const closeAll = (at: number, reason: string): FinishedTurn[] => {
+    const open = [...turns.values()]
+    turns.clear()
+    return open.map((turn) => finish(turn, { at, outcome: "interrupted", reason }))
+  }
+
+  return { apply, closeAll, active: () => turns.size }
 }
 
 export type Tracker = ReturnType<typeof createTracker>

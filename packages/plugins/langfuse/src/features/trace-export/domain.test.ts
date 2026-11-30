@@ -340,3 +340,195 @@ describe("createTracker content", () => {
     expect(turn?.prompts).toEqual(["second", "third"])
   })
 })
+
+describe("createTracker links, automations and compactions", () => {
+  const created = (parentID: string | undefined, sessionID: string): TraceEvent => ({
+    type: "session.created",
+    sessionID,
+    at: 0,
+    ...(parentID === undefined ? {} : { parentID }),
+  })
+  const spawn = (sessionID: string, messageID: string, callID: string, at: number): TraceEvent[] => [
+    { type: "tool.input", sessionID, at, messageID, callID, name: "subagent" },
+    { type: "tool.called", sessionID, at: at + 1, messageID, callID },
+  ]
+
+  test("a subagent's turn joins the parent's trace under the tool call that started it", () => {
+    const tracker = createTracker(counter())
+    const finished = feed(tracker, [
+      created("parent", "child"),
+      turnStart(1, "parent"),
+      stepStart(2, "m1", "parent"),
+      ...spawn("parent", "m1", "c1", 3),
+      { type: "tool.succeeded", sessionID: "parent", at: 4, messageID: "m1", callID: "c1", child: "child" },
+      turnStart(5, "child"),
+      stepStart(6, "cm1", "child"),
+      { type: "turn.ended", sessionID: "child", at: 7, outcome: "succeeded" },
+      { type: "turn.ended", sessionID: "parent", at: 8, outcome: "succeeded" },
+    ])
+    const [child, parent] = finished
+    expect(child?.sessionID).toBe("child")
+    expect(parent?.sessionID).toBe("parent")
+    expect(child?.parentSessionID).toBe("parent")
+    expect(child?.link).toEqual({
+      traceId: parent?.traceId,
+      spanId: parent?.steps[0]?.tools[0]?.id,
+      sessionID: "parent",
+    })
+    expect(parent?.link).toBeUndefined()
+  })
+
+  test("a subagent that starts before its parent's tool call reports is placed under the only running call", () => {
+    const tracker = createTracker(counter())
+    const finished = feed(tracker, [
+      created("parent", "child"),
+      turnStart(1, "parent"),
+      stepStart(2, "m1", "parent"),
+      ...spawn("parent", "m1", "c1", 3),
+      turnStart(4, "child"),
+      { type: "turn.ended", sessionID: "child", at: 5, outcome: "succeeded" },
+    ])
+    expect(finished[0]?.link).toMatchObject({ sessionID: "parent" })
+    expect(finished[0]?.link?.spanId).toBeDefined()
+  })
+
+  test("with two subagent calls running it waits for the result instead of guessing", () => {
+    const tracker = createTracker(counter())
+    const finished = feed(tracker, [
+      created("parent", "child"),
+      turnStart(1, "parent"),
+      stepStart(2, "m1", "parent"),
+      ...spawn("parent", "m1", "c1", 3),
+      ...spawn("parent", "m1", "c2", 5),
+      turnStart(7, "child"),
+      { type: "tool.succeeded", sessionID: "parent", at: 8, messageID: "m1", callID: "c2", child: "child" },
+      { type: "turn.ended", sessionID: "child", at: 9, outcome: "succeeded" },
+    ])
+    const parentTool = finished[0]?.link?.spanId
+    expect(parentTool).toBeDefined()
+    // c2 is the second tool the tracker created for the parent step.
+    expect(parentTool).toBe("span-4")
+  })
+
+  test("a child session that no subagent call started stays on its own, marked with its parent", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      created("owner", "run"),
+      turnStart(1, "run"),
+      { type: "turn.ended", sessionID: "run", at: 2, outcome: "succeeded" },
+    ])
+    expect(turn?.link).toBeUndefined()
+    expect(turn?.parentSessionID).toBe("owner")
+  })
+
+  test("only a subagent call's result links a session, not any tool that mentions one", () => {
+    const tracker = createTracker(counter())
+    const finished = feed(tracker, [
+      created("parent", "other"),
+      turnStart(1, "parent"),
+      stepStart(2, "m1", "parent"),
+      { type: "tool.input", sessionID: "parent", at: 3, messageID: "m1", callID: "c1", name: "read" },
+      { type: "tool.succeeded", sessionID: "parent", at: 4, messageID: "m1", callID: "c1", child: "other" },
+      turnStart(5, "other"),
+      { type: "turn.ended", sessionID: "other", at: 6, outcome: "succeeded" },
+    ])
+    expect(finished[0]?.link).toBeUndefined()
+  })
+
+  test("an automation's prompt marks the session's turns", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      {
+        type: "automation.run",
+        sessionID: "run",
+        at: 0,
+        automation: { id: "auto_1", name: "nightly", run: 3, late: false },
+      },
+      turnStart(1, "run"),
+      { type: "turn.ended", sessionID: "run", at: 2, outcome: "succeeded" },
+    ])
+    expect(turn?.automation).toEqual({ id: "auto_1", name: "nightly", run: 3, late: false })
+  })
+
+  test("a compaction becomes a span with its model, tokens and cost", () => {
+    const tracker = createTracker(counter())
+    const [turn] = feed(tracker, [
+      turnStart(0),
+      { type: "compaction.started", sessionID: "ses_1", at: 1, reason: "auto" },
+      {
+        type: "compaction.ended",
+        sessionID: "ses_1",
+        at: 5,
+        model: { provider: "lmstudio", id: "qwen" },
+        usage,
+        cost: 0.01,
+        output: "Summary",
+      },
+      { type: "compaction.started", sessionID: "ses_1", at: 6, reason: "manual" },
+      { type: "compaction.failed", sessionID: "ses_1", at: 7, error: { type: "api", status: 500 } },
+      { type: "turn.ended", sessionID: "ses_1", at: 8, outcome: "succeeded" },
+    ])
+    expect(turn?.compactions).toMatchObject([
+      {
+        reason: "auto",
+        startedAt: 1,
+        endedAt: 5,
+        model: { provider: "lmstudio", id: "qwen" },
+        usage,
+        cost: 0.01,
+        output: "Summary",
+      },
+      { reason: "manual", startedAt: 6, endedAt: 7, error: { type: "api", status: 500 } },
+    ])
+  })
+
+  test("an unfinished compaction stays open, and compaction events outside a turn are ignored", () => {
+    const tracker = createTracker(counter())
+    expect(feed(tracker, [{ type: "compaction.started", sessionID: "ses_1", at: 0, reason: "auto" }])).toEqual([])
+    const [turn] = feed(tracker, [
+      turnStart(1),
+      { type: "compaction.started", sessionID: "ses_1", at: 2, reason: "auto" },
+      { type: "turn.ended", sessionID: "ses_1", at: 3, outcome: "interrupted", reason: "user" },
+    ])
+    expect(turn?.compactions[0]?.endedAt).toBeUndefined()
+  })
+
+  test("limits compactions per turn and what it remembers about sessions", () => {
+    const tracker = createTracker(counter(), { ...limits, maxCompactionsPerTurn: 1, maxRememberedSessions: 2 })
+    const [turn] = feed(tracker, [
+      created("p1", "c1"),
+      created("p2", "c2"),
+      created("p3", "c3"),
+      turnStart(1),
+      { type: "compaction.started", sessionID: "ses_1", at: 2, reason: "auto" },
+      { type: "compaction.started", sessionID: "ses_1", at: 3, reason: "auto" },
+      { type: "turn.ended", sessionID: "ses_1", at: 4, outcome: "succeeded" },
+    ])
+    expect(turn?.compactions).toHaveLength(1)
+    expect(turn?.dropped).toBe(1)
+    // c1 was forgotten, so its turn no longer knows its parent.
+    const [forgotten] = feed(tracker, [
+      turnStart(5, "c1"),
+      { type: "turn.ended", sessionID: "c1", at: 6, outcome: "succeeded" },
+    ])
+    expect(forgotten?.parentSessionID).toBeUndefined()
+    const [kept] = feed(tracker, [
+      turnStart(7, "c3"),
+      { type: "turn.ended", sessionID: "c3", at: 8, outcome: "succeeded" },
+    ])
+    expect(kept?.parentSessionID).toBe("p3")
+  })
+
+  test("closeAll ends the running turns as interrupted and empties the tracker", () => {
+    const tracker = createTracker(counter())
+    feed(tracker, [turnStart(0, "a"), turnStart(1, "b"), stepStart(2, "m1", "a")])
+    const closed = tracker.closeAll(10, "shutdown")
+    expect(closed.map((turn) => [turn.sessionID, turn.outcome, turn.reason, turn.endedAt])).toEqual([
+      ["a", "interrupted", "shutdown", 10],
+      ["b", "interrupted", "shutdown", 10],
+    ])
+    expect(closed[0]?.steps).toHaveLength(1)
+    expect(tracker.active()).toBe(0)
+    expect(tracker.closeAll(11, "shutdown")).toEqual([])
+  })
+})
