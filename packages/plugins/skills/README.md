@@ -116,6 +116,13 @@ OpenCode tells the model about every skill it may load, with each skill's descri
 
 Uses are counted when the model loads a skill and when you run `/skill-name`, and the counts are kept in the plugin's storage across restarts. A list the plugin can't read, for example after OpenCode changes its format, is left as it is.
 
+## Skills after compaction
+
+When OpenCode summarizes a long conversation, the instructions of skills used earlier are no longer in what the model sees. Before each model call, the plugin checks whether each skill used in the session is still in the conversation; once a summary has replaced it, the skill's text, as the model was given it (arguments and command output included), is added to the system prompt again:
+
+- Most recently used first, up to `keepSkillChars` per skill (20,000, about 5,000 tokens) and `keepSkillsTotalChars` in all (100,000, about 25,000 tokens), Claude Code's limits.
+- Only skills used since OpenCode started are remembered. Set `keepSkillChars` to `0` to turn this off.
+
 ## Options
 
 | Option          | Default | Meaning                                                       |
