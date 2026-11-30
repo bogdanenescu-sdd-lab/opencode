@@ -705,6 +705,22 @@
         "effect": "^4.0.0",
       },
     },
+    "packages/plugins/skills": {
+      "name": "@opencode/plugin-skills",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@opencode/schema": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/protocol": {
       "name": "@opencode/protocol",
       "version": "2.4.3",
@@ -1983,6 +1999,8 @@
     "@opencode/plugin-monitor": ["@opencode/plugin-monitor@workspace:packages/plugins/monitor"],
 
     "@opencode/plugin-plan-mode": ["@opencode/plugin-plan-mode@workspace:packages/plugins/plan-mode"],
+
+    "@opencode/plugin-skills": ["@opencode/plugin-skills@workspace:packages/plugins/skills"],
 
     "@opencode/protocol": ["@opencode/protocol@workspace:packages/protocol"],
 
