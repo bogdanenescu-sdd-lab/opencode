@@ -15,7 +15,7 @@ function fixture(sources: Record<string, ReadonlyArray<SourceSkill>>, existing: 
     cloned: [] as string[],
     cloneOpen: false,
   }
-  const run = createInstaller(
+  const installer = createInstaller(
     {
       isFolder: (target) => Effect.succeed(target in sources),
       fromFolder: (folder) => Effect.succeed(sources[folder] ?? []),
@@ -42,8 +42,9 @@ function fixture(sources: Record<string, ReadonlyArray<SourceSkill>>, existing: 
   )
   return {
     state,
-    run: (text: string) => Effect.runPromise(run(text)).then((reply) => reply.text),
-    summary: (text: string) => Effect.runPromise(run(text)).then((reply) => reply.summary),
+    run: (text: string) => Effect.runPromise(installer.run(text)).then((reply) => reply.text),
+    summary: (text: string) => Effect.runPromise(installer.run(text)).then((reply) => reply.summary),
+    installed: () => Effect.runPromise(installer.installed()),
   }
 }
 
@@ -107,7 +108,7 @@ describe("createInstaller", () => {
       },
       folders,
     )
-    expect((await Effect.runPromise(run("install vendor"))).text).toBe("/skill failed: permission denied")
+    expect((await Effect.runPromise(run.run("install vendor"))).text).toBe("/skill failed: permission denied")
     expect(f.state.placed.size).toBe(0)
   })
 
@@ -125,6 +126,10 @@ describe("createInstaller", () => {
     expect(await f.summary("list")).toBe("none installed")
     expect(await f.summary("install vendor")).toBe("installed deploy, lint")
     expect(await f.summary("list")).toBe("2 installed")
+    expect((await f.installed()).map((entry) => [entry.name, entry.scope, entry.source])).toEqual([
+      ["deploy", "project", "/repo/vendor"],
+      ["lint", "project", "/repo/vendor"],
+    ])
     expect(await f.summary("update lint")).toBe("updated lint")
     expect(await f.summary("remove lint")).toBe("Removed lint (project).")
     expect(await f.summary("zap")).toBe("how to use it")

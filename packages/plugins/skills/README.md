@@ -164,6 +164,16 @@ OpenCode can load skills from a URL in its `skills` config, but refreshes one on
 - whether the model is offered it (no description, `disable-model-invocation`, `paths`), whether it has a `/command` or another command took the name, whether it runs as a subagent, and whether a company-managed skill replaces it;
 - what it costs: its share of the skill list and its size when loaded, in estimated tokens, the list's total against `listBudgetChars`, and which skills lose their description to stay within it.
 
+## The skills page in the terminal UI
+
+`/skill-doctor` (also in the command palette as "Skills doctor") opens a page with the same report, readable in full:
+
+- The totals at the top, then every skill, with `!` before those with something to look at.
+- Under the list, the selected skill's file, description, how it was installed, how it is offered and run, its size, and its problems.
+- `↑`/`↓` (or `k`/`j`) select, `u` updates and `x` removes a skill `/skill` installed (`x` twice, to confirm), `r` reads the report again, and `esc` goes back. The page updates by itself when skills change.
+
+The page reads the server part of the plugin, so it shows the server's skills.
+
 ## Installing skills
 
 The command is `/skill`, not `/skills`, because the terminal UI's own `/skills` opens its skill picker.

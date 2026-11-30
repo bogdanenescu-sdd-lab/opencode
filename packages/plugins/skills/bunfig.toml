@@ -1,0 +1,4 @@
+# The terminal view is written in Solid JSX, which OpenTUI compiles. OpenCode applies the same transform when it loads
+# the plugin, so this only matters for running the tests.
+[test]
+preload = ["@opentui/solid/preload"]

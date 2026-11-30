@@ -1,11 +1,12 @@
 /**
  * The terminal UI's own slash commands and aliases (`slash: { name, aliases }` in packages/tui/src). They run in the
  * terminal and are not in the server's command list, so a skill command with one of these names would be shadowed or
- * confusing, and gets none. Recheck after upgrading OpenCode.
+ * confusing, and gets none. `skill-doctor` is this plugin's own terminal UI command. Recheck after upgrading OpenCode.
  */
 export const tuiCommands: ReadonlySet<string> = new Set([
   "agents",
   "auth",
+  "skill-doctor",
   "btw",
   "cd",
   "clear",

@@ -8,7 +8,8 @@ import { createForkRunner, appliedFields as forkFields } from "./src/features/fo
 import { scanSkillFolder } from "./src/features/folders/adapters.js"
 import { defaultManagedFolders } from "./src/features/folders/domain.js"
 import { createFolderSkills, appliedFields as folderFields, type FoundSkill } from "./src/features/folders/use-case.js"
-import { doctorReport } from "./src/features/doctor/domain.js"
+import { doctor, doctorReport } from "./src/features/doctor/domain.js"
+import { Definition } from "./src/rpc.js"
 import { fileSystemPorts } from "./src/features/install/adapters.js"
 import { createInstaller } from "./src/features/install/use-case.js"
 import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
@@ -299,6 +300,19 @@ export default Plugin.define({
       for (const definition of commands.definitions()) editor.add(definition)
     })
 
+    const doctorInput = () => ({
+      skills: catalog.all().map((skill) => folders.managed(skill.id) ?? skill),
+      applied,
+      budget: {
+        maxDescriptionChars: settings.settings.listMaxDescriptionChars,
+        budgetChars: settings.settings.listBudgetChars,
+      },
+      uses: usage.uses,
+      noCommand: commands.clashing(),
+      managed: new Set(catalog.all().flatMap((skill) => (folders.managed(skill.id) ? [skill.id] : []))),
+      unknownRules: limits.unknownRules,
+    })
+
     // `/skill install|list|update|remove` puts skills where OpenCode reads them, and reports in the session.
     const installer = createInstaller(
       fileSystemPorts({
@@ -316,27 +330,36 @@ export default Plugin.define({
         cwd: ctx.location.directory,
       },
     )
+    // The terminal UI's skills page reads the report and runs `/skill` actions through the plugin's RPC.
+    const rpc = yield* ctx.rpc
+      .register(Definition, {
+        report: () =>
+          Effect.gen(function* () {
+            const report = doctor(doctorInput())
+            const installed = new Map((yield* installer.installed()).map((entry) => [entry.name, entry]))
+            return {
+              ...report,
+              rows: report.rows.map((row) => {
+                const entry = installed.get(row.id)
+                return entry === undefined
+                  ? row
+                  : { ...row, installed: { scope: entry.scope, source: entry.source, installedAt: entry.installedAt } }
+              }),
+            }
+          }),
+        run: (input) => installer.run(input.text),
+      })
+      .pipe(Effect.orDie)
+    const changed = () => rpc.events.emit("changed", {}).pipe(Effect.ignore)
+
     yield* ctx.command.transform((editor) =>
       editor.add({
         name: "skill",
         description: "doctor|install|list|update|remove skills: install <git URL | index URL | folder> [--user]",
         execute: (input) =>
           (/^\s*doctor\b/.test(input.prompt.text)
-            ? Effect.sync(() =>
-                doctorReport({
-                  skills: catalog.all().map((skill) => folders.managed(skill.id) ?? skill),
-                  applied,
-                  budget: {
-                    maxDescriptionChars: settings.settings.listMaxDescriptionChars,
-                    budgetChars: settings.settings.listBudgetChars,
-                  },
-                  uses: usage.uses,
-                  noCommand: commands.clashing(),
-                  managed: new Set(catalog.all().flatMap((skill) => (folders.managed(skill.id) ? [skill.id] : []))),
-                  unknownRules: limits.unknownRules,
-                }),
-              )
-            : installer(input.prompt.text)
+            ? Effect.sync(() => doctorReport(doctorInput()))
+            : installer.run(input.prompt.text)
           ).pipe(
             // The terminal UI shows only the label of a message like this, so the label says what happened.
             Effect.flatMap((reply) =>
@@ -418,6 +441,7 @@ export default Plugin.define({
       }
       yield* commands.update(catalog.all().map((skill) => folders.managed(skill.id) ?? skill))
       yield* ctx.command.reload()
+      yield* changed()
     })
 
     // Skills from config folders load after plugins start, so everything is worked out again whenever they change.

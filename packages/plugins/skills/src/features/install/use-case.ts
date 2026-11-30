@@ -137,9 +137,17 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
       : `Removed ${name} (${removed.join(", ")}).`
   })
 
-  return (text: string) => {
+  const installed = Effect.fn("SkillInstaller.installed")(function* () {
+    return (yield* Effect.forEach(["project", "user"] as const, (scope) =>
+      manifestOf(scope).pipe(
+        Effect.map((manifest) => Object.entries(manifest.skills).map(([name, entry]) => ({ name, scope, ...entry }))),
+      ),
+    )).flat()
+  })
+
+  const run = (text: string) => {
     const request = parseRequest(text)
-    const run: Effect.Effect<string, unknown> =
+    const action: Effect.Effect<string, unknown> =
       request.action === "install"
         ? install(request.source, request.scope, request.only)
         : request.action === "list"
@@ -149,10 +157,17 @@ export function createInstaller(ports: InstallPorts, folders: InstallFolders) {
             : request.action === "remove"
               ? remove(request.name, request.scope)
               : Effect.succeed([request.problem, usage].filter((line) => line !== undefined).join("\n"))
-    return run.pipe(
+    return action.pipe(
       Effect.catch((error) => Effect.succeed(failure(error))),
       Effect.map((reply) => ({ summary: replySummary(request.action, reply), text: reply })),
     )
+  }
+
+  return {
+    /** Runs `/skill ...` and returns the reply and a one-line summary of it. Never fails. */
+    run,
+    /** The skills `/skill` installed, in both scopes. */
+    installed,
   }
 }
 
