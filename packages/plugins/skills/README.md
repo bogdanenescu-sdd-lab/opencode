@@ -7,7 +7,7 @@ Brings Claude Code skill features to OpenCode as a plugin, without changing Open
 | Item  | Feature                                                                | Status  |
 | ----- | ---------------------------------------------------------------------- | ------- |
 | SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md)) | Done    |
-| SK-1  | Reads every skill field and warns about fields it can't apply          | Planned |
+| SK-1  | Reads every skill field and warns about fields it can't apply          | Done    |
 | SK-2  | `/skill-name` commands with arguments                                  | Planned |
 | SK-3  | Shell command output inside skills                                     | Planned |
 | SK-4  | Skills that run in a subagent (`context: fork`)                        | Planned |
@@ -18,3 +18,45 @@ Brings Claude Code skill features to OpenCode as a plugin, without changing Open
 | SK-9  | Web skills that stay fresh, with sha256 checks                         | Planned |
 | SK-10 | `/skills install`                                                      | Planned |
 | SK-11 | `/skills doctor`, and the `skills-pack` content plugin                 | Planned |
+
+## Install
+
+For local development, add the directory to `plugins` in the project's `opencode.jsonc`:
+
+```jsonc
+{
+  "plugins": [{ "package": "./packages/plugins/skills" }],
+}
+```
+
+## Which skills it reads
+
+The plugin does not load skills itself. It reads the list OpenCode already has (built-in skills, the `skill/` and `skills/` folders of each config folder, `.claude/skills`, `.agents/skills`, and the paths and URLs in `skills` in config), and parses each `SKILL.md` on disk for the fields OpenCode drops. Skills that have no file, such as the built-in ones and skills from MCP servers, are left alone. The list is read again whenever OpenCode says its skills changed.
+
+## Warnings
+
+Each skill that sets a field nothing applies yet, or that has a problem such as a value of the wrong kind or an unknown field, is reported once in the server log:
+
+```
+Skill "greet" (.opencode/skills/greet/SKILL.md): OpenCode does not apply arguments, allowed-tools, context.
+```
+
+A skill is reported again only when what's wrong with it changes. The fields Claude Code documents are `name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks`, `paths` and `shell`. `metadata`, `license` and `compatibility` are accepted and not acted on, as in Claude Code.
+
+## Options
+
+| Option          | Default | Meaning                                                       |
+| --------------- | ------- | ------------------------------------------------------------- |
+| `warnUnapplied` | `true`  | Log, once per skill, the fields it sets that are not applied. |
+
+An unknown option turns the plugin off with a warning, so a typo is noticed.
+
+## Development
+
+```sh
+bun test            # unit tests
+bun typecheck       # bun check
+bun run typecheck:tsc
+```
+
+`docs/spike/` holds the SK-0 spike: a probe plugin, a fake model and a driver for checking hooks against a real server.
