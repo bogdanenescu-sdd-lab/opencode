@@ -37,7 +37,8 @@ const status = (state: Status["state"] = "connected"): Status => ({
 })
 
 function fixture() {
-  const calls = { summary: [] as string[], status: 0 }
+  const calls = { summary: [] as string[], status: 0, rate: [] as Array<[string, string, string]> }
+  const rated: { answer: Promise<{ ok: boolean; message?: string }> } = { answer: Promise.resolve({ ok: true }) }
   const answers: Array<{ id: string; resolve: (value: Summary | null) => void; reject: (error: Error) => void }> = []
   const state = { clock: 1_000, status: status() }
   const listeners = { changed: new Set<(id: string) => void>(), reconnect: new Set<() => void>() }
@@ -54,6 +55,10 @@ function fixture() {
     status: async () => {
       calls.status++
       return state.status
+    },
+    rate: (id, traceId, rating) => {
+      calls.rate.push([id, traceId, rating])
+      return rated.answer
     },
     onChanged: (listener) => (listeners.changed.add(listener), () => listeners.changed.delete(listener)),
     onReconnect: (listener) => (listeners.reconnect.add(listener), () => listeners.reconnect.delete(listener)),
@@ -77,7 +82,7 @@ function fixture() {
       return () => void (timer.live = false)
     },
   }
-  return { ports, calls, answers, state, listeners, timers }
+  return { ports, calls, answers, state, listeners, timers, rated }
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -240,5 +245,38 @@ describe("createViewState", () => {
     expect(f.listeners.changed.size).toBe(0)
     expect(f.listeners.reconnect.size).toBe(0)
     expect(f.timers.after.every((timer) => !timer.live)).toBe(true)
+  })
+
+  test("rating a turn sends it for the open session, then reads the figures again", async () => {
+    const f = fixture()
+    const { view, dispose } = mount(f)
+    f.answers[0].resolve(summary("ses_1"))
+    await settle()
+    expect(await view.rate("trace-1", "good")).toBeUndefined()
+    expect(f.calls.rate).toEqual([["ses_1", "trace-1", "good"]])
+    expect(f.calls.summary).toEqual(["ses_1", "ses_1"])
+    dispose()
+  })
+
+  test("a rating that was refused says why and does not read again", async () => {
+    const f = fixture()
+    f.rated.answer = Promise.resolve({ ok: false, message: "Langfuse is not connected." })
+    const { view, dispose } = mount(f)
+    f.answers[0].resolve(summary("ses_1"))
+    await settle()
+    expect(await view.rate("trace-1", "bad")).toBe("Langfuse is not connected.")
+    expect(f.calls.summary).toEqual(["ses_1"])
+    dispose()
+  })
+
+  test("a plugin that does not answer, and no open session, are told apart from success", async () => {
+    const f = fixture()
+    f.rated.answer = Promise.reject(new Error("down"))
+    const { view, dispose } = mount(f)
+    expect(await view.rate("trace-1", "good")).toBe("The Langfuse plugin did not answer.")
+    dispose()
+    const none = mount(fixture(), () => undefined)
+    expect(await none.view.rate("trace-1", "good")).toBe("No session is open.")
+    none.dispose()
   })
 })

@@ -14,6 +14,7 @@ export function contextPorts(context: Plugin.Context): ViewPorts {
   return {
     summary: (sessionID) => rpc.summary({ sessionID }, options(sessionID)),
     status: (sessionID) => rpc.status({}, options(sessionID)),
+    rate: (sessionID, traceId, rating) => rpc.rate({ sessionID, traceId, rating }, options(sessionID)),
     onChanged: (listener) => rpc.events.on("changed", (event) => listener(event.data.sessionID)),
     onReconnect: (listener) => context.data.on("server.connected", listener),
     now: Date.now,

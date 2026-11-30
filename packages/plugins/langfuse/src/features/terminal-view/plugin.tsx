@@ -47,6 +47,21 @@ function TraceContainer(props: {
     toast.show({ message: `Could not open the browser. Copied the ${what} link instead.`, variant: "warning" })
   }
 
+  const rate = async (rating: "good" | "bad") => {
+    const turn = view.summary()?.turns[selected()]
+    if (turn === undefined) return
+    if (turn.outcome === "running") {
+      toast.show({ message: "Rate the turn when it has finished.", variant: "info" })
+      return
+    }
+    const failure = await view.rate(turn.traceId, rating)
+    toast.show(
+      failure === undefined
+        ? { message: `Rated the turn ${rating} in Langfuse.`, variant: "success" }
+        : { message: failure, variant: "warning" },
+    )
+  }
+
   props.context.keymap.layer(() => ({
     commands: [
       { bind: "escape", title: "back", run: props.onClose },
@@ -59,6 +74,8 @@ function TraceContainer(props: {
         group: "Langfuse",
         run: () => void open(link("session"), "session"),
       },
+      { bind: "g", title: "Rate the turn good", group: "Langfuse", run: () => void rate("good") },
+      { bind: "b", title: "Rate the turn bad", group: "Langfuse", run: () => void rate("bad") },
       {
         bind: "y",
         title: "Copy the turn's Langfuse link",

@@ -169,3 +169,48 @@ describe("observations", () => {
     )
   })
 })
+
+describe("score", () => {
+  test("stores a rating as a boolean score on the trace, with one id per trace", async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const headers: Array<string | null> = []
+    const host = serve(async (request) => {
+      if (new URL(request.url).pathname !== "/api/public/scores") return new Response("no", { status: 404 })
+      headers.push(request.headers.get("authorization"))
+      bodies.push((await request.json()) as Record<string, unknown>)
+      return Response.json({ id: "x" })
+    })
+    const client = api({ host, environment: "work" })
+    await Effect.runPromise(client.score({ traceId: "t1", rating: "good" }))
+    await Effect.runPromise(client.score({ traceId: "t1", rating: "bad" }))
+    expect(headers).toEqual([basic, basic])
+    expect(bodies).toEqual([
+      {
+        id: "opencode-feedback-t1",
+        traceId: "t1",
+        name: "user-feedback",
+        dataType: "BOOLEAN",
+        value: 1,
+        environment: "work",
+      },
+      {
+        id: "opencode-feedback-t1",
+        traceId: "t1",
+        name: "user-feedback",
+        dataType: "BOOLEAN",
+        value: 0,
+        environment: "work",
+      },
+    ])
+  })
+
+  test("uses the configured address and fails like the other calls", async () => {
+    const host = serve((request) =>
+      new URL(request.url).pathname === "/lf/rate" ? Response.json({ id: "x" }) : new Response("no", { status: 401 }),
+    )
+    await Effect.runPromise(
+      api({ host: `${host}/lf`, endpoints: { scores: "/rate" } }).score({ traceId: "t", rating: "good" }),
+    )
+    expect(await run(api({ host }).score({ traceId: "t", rating: "good" }))).toMatchObject({ kind: "unauthorized" })
+  })
+})

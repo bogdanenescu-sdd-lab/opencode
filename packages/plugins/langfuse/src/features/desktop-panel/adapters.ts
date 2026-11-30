@@ -24,6 +24,10 @@ export function guiPorts(session: () => Pick<MountedSession, "directory" | "serv
       const { client, options } = rpc()
       return client.status({}, options)
     },
+    rate: async (sessionID, traceId, rating) => {
+      const { client, options } = rpc()
+      return client.rate({ sessionID, traceId, rating }, options)
+    },
     onChanged: (listener) => rpc().client.events.on("changed", (event) => listener(event.data.sessionID)),
     // The window has no event for the server connection, so it relies on the plugin's events and its own retries.
     onReconnect: () => () => {},

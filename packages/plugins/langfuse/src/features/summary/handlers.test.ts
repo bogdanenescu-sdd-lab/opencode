@@ -62,6 +62,8 @@ const ports = (overrides: Partial<HandlerPorts> = {}) => {
     summary: summaries.get,
     active: (sessionID) => active.get(sessionID),
     history: () => Effect.succeed(undefined),
+    rate: () => Effect.succeed(undefined),
+    ratingOf: () => undefined,
     connection: () => connected,
     settings: { host: "http://localhost:3000", environment: "opencode", captureContent: false },
     delivery: () => ({
@@ -152,6 +154,51 @@ describe("summary", () => {
   })
 })
 
+describe("rate", () => {
+  const decode = Schema.decodeUnknownSync(
+    Schema.Struct({ ok: Schema.Boolean, message: Schema.optionalKey(Schema.String) }),
+  )
+
+  test("rates a turn of the session through the port, and the summary then shows the rating", async () => {
+    const rated: Array<[string, string]> = []
+    const ratings = new Map<string, "good" | "bad">()
+    const { handlers } = ports({
+      rate: (traceId, rating) => (
+        rated.push([traceId, rating]),
+        ratings.set(traceId, rating),
+        Effect.succeed(undefined)
+      ),
+      ratingOf: (traceId) => ratings.get(traceId),
+    })
+    const answer = await Effect.runPromise(handlers.rate({ sessionID: "ses_1", traceId: "trace-1", rating: "good" }))
+    expect(decode(answer)).toEqual({ ok: true })
+    expect(rated).toEqual([["trace-1", "good"]])
+    expect(decodeSummary(await Effect.runPromise(handlers.summary({ sessionID: "ses_1" }))).turns[0]?.rating).toBe(
+      "good",
+    )
+  })
+
+  test("says what went wrong when Langfuse did not take it", async () => {
+    const { handlers } = ports({ rate: () => Effect.succeed("Langfuse did not take the rating: refused") })
+    expect(await Effect.runPromise(handlers.rate({ sessionID: "ses_1", traceId: "trace-1", rating: "bad" }))).toEqual({
+      ok: false,
+      message: "Langfuse did not take the rating: refused",
+    })
+  })
+
+  test("only rates a turn the session has, never any trace, and never an unknown session", async () => {
+    const rated: string[] = []
+    const { handlers } = ports({ rate: (traceId) => (rated.push(traceId), Effect.succeed(undefined)) })
+    expect(
+      await Effect.runPromise(handlers.rate({ sessionID: "ses_1", traceId: "someone-elses", rating: "good" })),
+    ).toMatchObject({ ok: false })
+    expect(
+      await Effect.runPromise(handlers.rate({ sessionID: "ses_unknown", traceId: "trace-1", rating: "good" })),
+    ).toMatchObject({ ok: false })
+    expect(rated).toEqual([])
+  })
+})
+
 describe("status", () => {
   const read = (overrides: Partial<HandlerPorts>) =>
     Effect.runPromise(ports(overrides).handlers.status()).then(decodeStatus)
@@ -217,7 +264,7 @@ describe("status", () => {
 describe("the contract", () => {
   test("names the plugin's RPC, its methods and its event", () => {
     expect(Definition.id).toBe("opencode.langfuse")
-    expect(Object.keys(Definition.methods)).toEqual(["summary", "status"])
+    expect(Object.keys(Definition.methods)).toEqual(["summary", "status", "rate"])
     expect(Object.keys(Definition.events)).toEqual(["changed"])
   })
 })

@@ -42,6 +42,16 @@ describe("TracePage", () => {
     expect(text.some((line) => line.startsWith("Counting started"))).toBe(false)
   })
 
+  test("shows how the selected turn was rated, with its link, and tells how to rate", async () => {
+    const turns = turnsAt(2).map((turn, index) => (index === 1 ? { ...turn, rating: "bad" as const } : turn))
+    const { lines } = await draw(page({ summary: summaryOf({ turns }), status: statusOf() }, WIDE, 1), WIDE)
+    const text = nonEmpty(lines).map((line) => line.trim())
+    expect(text).toContain("rated bad · http://lf/traces/trace-1")
+    expect(text.at(-1)).toContain("g good · b bad")
+    const unrated = await draw(page({ summary: summaryOf({ turns: turnsAt(2) }), status: statusOf() }, WIDE, 1), WIDE)
+    expect(nonEmpty(unrated.lines).map((line) => line.trim())).toContain("http://lf/traces/trace-1")
+  })
+
   test("the selected turn is marked and its link is shown", async () => {
     const { lines } = await draw(page({ summary: summaryOf({ turns: turnsAt(3) }), status: statusOf() }, WIDE, 1), WIDE)
     const rows = lines.filter((line) => line.includes("07:05:0"))

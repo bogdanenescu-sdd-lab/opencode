@@ -18,7 +18,7 @@ import { toneColor, type Palette } from "./palette.js"
 import { headerLine, turnLine } from "./rows.js"
 import type { ViewState } from "../../shared/presentation/state.js"
 
-export const pageHelp = "↑↓ select · o open in Langfuse · s open the session · y copy link · esc back"
+export const pageHelp = "↑↓ select · o open in Langfuse · s session · y copy link · g good · b bad · esc back"
 
 /**
  * Lines the page always uses besides the list of turns, with one to spare. Optional lines are added to it as they appear.
@@ -55,6 +55,7 @@ export function TracePage(props: {
     windowRows(props.selected, turns().length, Math.max(3, props.size.height - chromeLines - optionalLines()))
   const shown = () => turns().slice(rows().start, rows().end)
   const link = () => turns()[props.selected]?.url
+  const rating = () => turns()[props.selected]?.rating
   return (
     <box flexDirection="column" paddingX={2} paddingY={1} gap={1} flexGrow={1}>
       <box flexDirection="column" flexShrink={0}>
@@ -175,7 +176,11 @@ export function TracePage(props: {
         <Show when={turns().length > rows().end - rows().start}>
           <text fg={props.palette.muted}>{`${rows().start + 1}–${rows().end} of ${turns().length}`}</text>
         </Show>
-        <Show when={link()}>{(url) => <text fg={props.palette.muted}>{fit(url(), width())}</text>}</Show>
+        <Show when={link() ?? rating()}>
+          <text fg={props.palette.muted}>
+            {fit(`${rating() === undefined ? "" : `rated ${rating()} · `}${link() ?? ""}`, width())}
+          </text>
+        </Show>
         <text fg={props.palette.muted}>{fit(pageHelp, width())}</text>
       </box>
     </box>

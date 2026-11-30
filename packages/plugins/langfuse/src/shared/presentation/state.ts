@@ -8,6 +8,8 @@ export interface ViewState {
   readonly status: Accessor<Status | undefined>
   /** True when the plugin did not answer, for instance while the server is still loading it. */
   readonly unavailable: Accessor<boolean>
+  /** Rates a turn, then reads the figures again so the rating shows. Resolves with what went wrong, if anything. */
+  readonly rate: (traceId: string, rating: "good" | "bad") => Promise<string | undefined>
   /** The current time, kept up to date once a second while a turn is running so its duration counts up. */
   readonly now: Accessor<number>
 }
@@ -90,5 +92,16 @@ export function createViewState(ports: ViewPorts, sessionID: Accessor<string | u
   })
   onCleanup(cancelTimers)
 
-  return { summary, status, unavailable, now }
+  const rate = async (traceId: string, rating: "good" | "bad") => {
+    const id = sessionID()
+    if (id === undefined) return "No session is open."
+    const answer = await ports.rate(id, traceId, rating).catch(() => ({
+      ok: false,
+      message: "The Langfuse plugin did not answer.",
+    }))
+    if (answer.ok) load(id)
+    return answer.ok ? undefined : (answer.message ?? "The rating was not stored.")
+  }
+
+  return { summary, status, unavailable, rate, now }
 }

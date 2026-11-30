@@ -34,6 +34,11 @@ export interface TurnLine {
   readonly facts: string
   readonly models: string
   readonly url?: string
+  readonly traceId: string
+  /** How the turn was rated. Absent when it was not. */
+  readonly rating?: "good" | "bad"
+  /** A turn that is still running cannot be rated yet. */
+  readonly canRate: boolean
 }
 
 export interface PanelModel {
@@ -145,6 +150,9 @@ function turnLine(row: TurnRow, now: number, timeZone: string | undefined): Turn
     ].join(" · "),
     models: `${row.subagent ? "subagent " : ""}${row.models.join(", ")}`.trim(),
     ...(row.url === undefined ? {} : { url: row.url }),
+    traceId: row.traceId,
+    ...(row.rating === undefined ? {} : { rating: row.rating }),
+    canRate: row.outcome !== "running",
   }
 }
 
