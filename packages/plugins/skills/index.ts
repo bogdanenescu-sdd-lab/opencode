@@ -14,6 +14,7 @@ import { fileSystemPorts } from "./src/features/install/adapters.js"
 import { createInstaller } from "./src/features/install/use-case.js"
 import { diskStore, httpFetch } from "./src/features/remote/adapters.js"
 import { createRemoteSkills } from "./src/features/remote/use-case.js"
+import { replaceSkillBlock } from "./src/features/commands/domain.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
 import { budgetSkillLists, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
@@ -41,6 +42,8 @@ const fileTools = new Set(["read", "write", "edit", "glob", "grep"])
 
 /** Marks the prompts this plugin sends for a skill, so they aren't taken for the user's next message. */
 const skillPromptKey = "opencode.skills.skill"
+/** The filled-in skill text a `/skill-name` message carries, for the model in place of OpenCode's raw one. */
+const skillBlockKey = "opencode.skills.block"
 
 /** Text for a one-line label: on one line, and cut to a length a transcript row can show. */
 function oneLine(text: string, max = 120) {
@@ -240,6 +243,18 @@ export default Plugin.define({
           if (text === update.text || message.role !== "system") return
           input.messages[update.index] = { ...message, content: [{ type: "text", text }] }
         })
+        // A `/skill-name` message carries the filled-in skill text; it replaces the raw text OpenCode attached.
+        input.messages.forEach((message, index) => {
+          const block = message.metadata?.[skillBlockKey]
+          if (message.role !== "user" || typeof block !== "string") return
+          const name = /^<skill_content name="([^"]*)">/.exec(block)?.[1] ?? ""
+          const text = message.content.map((part) => (part.type === "text" ? part.text : "")).join("")
+          const media = message.content.filter((part) => part.type !== "text")
+          input.messages[index] = {
+            ...message,
+            content: [{ type: "text", text: replaceSkillBlock(text, name, block) }, ...media],
+          }
+        })
         for (const name of limits.hiddenTools(input.sessionID)) delete input.tools[name]
         const reminder = yield* memory.reminder(input.sessionID, () => JSON.stringify(input.messages))
         if (reminder !== undefined) input.system.push({ type: "text", text: reminder })
@@ -294,14 +309,18 @@ export default Plugin.define({
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
       prompt: (input) => {
         const skill = skillOf(input.skillID)
-        if (skill?.context === "fork") return forkCommand({ sessionID: input.sessionID, skill, text: input.text })
+        if (skill?.context === "fork")
+          return forkCommand({ sessionID: input.sessionID, skill, text: `${input.typed}\n\n${input.block}` })
+        // The transcript shows what was typed, with the skill attached; the filled-in text goes to the model in its
+        // place (see the context hook).
         return ctx.session
           .prompt({
             sessionID: input.sessionID,
-            text: input.text,
-            metadata: { [skillPromptKey]: input.skillID },
+            text: input.typed,
+            skills: [{ id: Skill.ID.make(input.skillID) }],
+            metadata: { [skillPromptKey]: input.skillID, [skillBlockKey]: input.block },
           })
-          .pipe(Effect.tap(() => rememberSkill(input.sessionID, input.text)))
+          .pipe(Effect.tap(() => rememberSkill(input.sessionID, input.block)))
       },
       prepare: (input) =>
         usage.record(input.skill.id).pipe(

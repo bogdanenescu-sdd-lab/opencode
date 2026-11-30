@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { commandDescription, commandPrompt, expandArguments, splitArguments } from "./domain.js"
+import { commandDescription, commandPrompt, expandArguments, replaceSkillBlock, splitArguments } from "./domain.js"
 
 const context = (raw: string, names: ReadonlyArray<string> = []) => ({
   raw,
@@ -86,5 +86,18 @@ describe("commandDescription", () => {
       "[issue] Fixes an issue.",
     )
     expect(commandDescription({})).toBeUndefined()
+  })
+})
+
+describe("replaceSkillBlock", () => {
+  const ours = '<skill_content name="fix">\nFix 42.\n</skill_content>'
+
+  test("puts the filled-in block where OpenCode put the raw one, keeping what was typed", () => {
+    const opencode = '<skill_content name="fix">\nFix $0.\n<skill_files>\n</skill_files>\n</skill_content>/fix 42'
+    expect(replaceSkillBlock(opencode, "fix", ours)).toBe(`${ours}/fix 42`)
+  })
+
+  test("puts it first when OpenCode's block isn't there", () => {
+    expect(replaceSkillBlock("/fix 42", "fix", ours)).toBe(`${ours}\n\n/fix 42`)
   })
 })

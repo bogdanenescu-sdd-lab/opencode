@@ -96,18 +96,14 @@ export function splitArguments(raw: string) {
   return state.items
 }
 
-/** The prompt sent for `/skill-name args`: what the user typed, then the skill's instructions with arguments filled in. */
-export function commandPrompt(input: {
-  readonly id: string
-  readonly name: string
-  readonly raw: string
-  readonly body: string
-  readonly directory: string
-}) {
-  const typed = `/${input.id}${input.raw.trim() === "" ? "" : ` ${input.raw.trim()}`}`
+/** What the user typed: `/skill-name args`. */
+export function typedCommand(id: string, raw: string) {
+  return `/${id}${raw.trim() === "" ? "" : ` ${raw.trim()}`}`
+}
+
+/** The skill's instructions, with arguments filled in, in the block OpenCode uses for a loaded skill. */
+export function skillBlock(input: { readonly name: string; readonly body: string; readonly directory: string }) {
   return [
-    typed,
-    "",
     `<skill_content name="${input.name}">`,
     `# Skill: ${input.name}`,
     "",
@@ -117,6 +113,28 @@ export function commandPrompt(input: {
     "Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.",
     "</skill_content>",
   ].join("\n")
+}
+
+/** The prompt sent for `/skill-name args`: what the user typed, then the skill's instructions with arguments filled in. */
+export function commandPrompt(input: {
+  readonly id: string
+  readonly name: string
+  readonly raw: string
+  readonly body: string
+  readonly directory: string
+}) {
+  return [typedCommand(input.id, input.raw), "", skillBlock(input)].join("\n")
+}
+
+/**
+ * A message's text with OpenCode's own block for an attached skill replaced by `block`, the plugin's filled-in one.
+ * When OpenCode's block isn't there, `block` is put first, so the model always gets the skill.
+ */
+export function replaceSkillBlock(text: string, name: string, block: string) {
+  const start = text.indexOf(`<skill_content name="${name}">`)
+  const end = start === -1 ? -1 : text.indexOf("</skill_content>", start)
+  if (start === -1 || end === -1) return `${block}\n\n${text}`
+  return `${text.slice(0, start)}${block}${text.slice(end + "</skill_content>".length)}`
 }
 
 /** The command's description: the argument hint, then the skill's description. */

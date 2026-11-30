@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import type { SkillSpec } from "../catalog/domain.js"
-import { commandDescription, commandPrompt, expandArguments } from "./domain.js"
+import { commandDescription, expandArguments, skillBlock, typedCommand } from "./domain.js"
 
 /** Skill fields this feature applies. */
 export const appliedFields = ["arguments", "argument-hint", "user-invocable"] as const
@@ -20,11 +20,15 @@ export interface CommandDefinition<SessionID extends string = string> {
 export interface CommandPorts<SessionID extends string> {
   /** Names of every command OpenCode has now, including the ones this feature added. */
   readonly existing: () => Effect.Effect<ReadonlyArray<string>, unknown>
-  /** Sends the skill's instructions as the user's message. */
+  /**
+   * Sends the user's message for the skill: `typed` is what the user typed, `block` the skill's instructions with
+   * arguments and command output filled in.
+   */
   readonly prompt: (input: {
     readonly sessionID: SessionID
     readonly skillID: string
-    readonly text: string
+    readonly typed: string
+    readonly block: string
   }) => Effect.Effect<void, unknown>
   /** Finishes the skill's text after its arguments are filled in, such as running its shell commands. */
   readonly prepare: (input: {
@@ -102,13 +106,8 @@ export function createSkillCommands<SessionID extends string>(
         yield* ports.prompt({
           sessionID: input.sessionID,
           skillID: skill.id,
-          text: commandPrompt({
-            id: skill.id,
-            name: skill.name,
-            raw: input.prompt.text,
-            directory: skill.directory,
-            body,
-          }),
+          typed: typedCommand(skill.id, input.prompt.text),
+          block: skillBlock({ name: skill.name, directory: skill.directory, body }),
         })
       }),
   })
