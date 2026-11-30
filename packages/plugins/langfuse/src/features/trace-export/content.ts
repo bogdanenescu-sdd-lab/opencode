@@ -4,7 +4,7 @@
 
 const redacted = "[REDACTED]"
 
-// Quick, bounded patterns only: none can take quadratic time on long input.
+// Quick patterns only. Each one must stay linear on long input, which `content.test.ts` checks with hostile text.
 const tokens: ReadonlyArray<RegExp> = [
   // OpenAI, Anthropic and Langfuse style keys: sk-..., pk-lf-..., sk-ant-...
   /\b(?:sk|pk)-(?:lf-|ant-|proj-)?[A-Za-z0-9_-]{16,}/g,
@@ -15,13 +15,16 @@ const tokens: ReadonlyArray<RegExp> = [
   /\bAKIA[0-9A-Z]{16}\b/g,
   /\bAIza[0-9A-Za-z_-]{35}/g,
   /\bnpm_[A-Za-z0-9]{30,}/g,
-  // JSON web tokens
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
+  // JSON web tokens. Starting only at the beginning of a run of these characters, not inside one, keeps a long run
+  // that is not a token from being rescanned from every position in it.
+  /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
 ]
 
 const privateKey = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g
 const authorization = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}/gi
-const urlCredentials = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/:@]+:[^\s/@]+@/gi
+// A URL scheme is short, so its length is bounded: unbounded, a long run of letters and dots is rescanned from every
+// position in it, which takes quadratic time.
+const urlCredentials = /\b([a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/:@]+:[^\s/@]+@/gi
 // `password: hunter2`, `OPENAI_API_KEY=...`, `"token": "..."`. The value is only replaced when it looks like a secret,
 // so code such as `const token = await getToken()` is left alone.
 const assignment =
