@@ -16,7 +16,7 @@ It is built one backlog item at a time. What works today:
 | LF-7  | Desktop app panel                                                   | Done  |
 | LF-8  | History from Langfuse                                               | Done  |
 | LF-9  | Feedback scores                                                     | Done  |
-| LF-10 | Hardening and release                                               | Next  |
+| LF-10 | Hardening and release                                               | Done  |
 
 Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), keeps live figures per session that screens can read over RPC, and shows them in the terminal UI.
 
@@ -129,7 +129,7 @@ Links need the connection to Langfuse to have said which project the keys belong
 
 The figures are the same ones `summary` returns, so the sidebar and the page always agree, and both follow the session you have open.
 
-You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` against a running server (see the end-to-end section below).
+You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.ts summary <sessionID>` (and `rate <sessionID> <traceId> good|bad`) against a running server (see the end-to-end section below).
 
 ## In the desktop app
 
@@ -228,6 +228,8 @@ Startup never waits for the network, and error messages never contain the keys.
 ## Documents
 
 - [ADR 0001: send traces with the plugin's own OTLP exporter](docs/adr/0001-own-otlp-exporter.md)
+- [Runbook](docs/runbook.md): set up and check, troubleshooting, outage behaviour and overhead, privacy checklist
+- [Release notes](docs/release-notes.md)
 - [Run Langfuse locally](docs/local-langfuse.md)
 - [`docs/spike/send-test-trace.ts`](docs/spike/send-test-trace.ts): sends a hand-made trace and checks how Langfuse maps it
 
@@ -270,6 +272,8 @@ bun run build:gui   # rebuild the desktop bundle
 The API adapter and the HTTP sink are tested against a real local HTTP server standing in for Langfuse, and the event mapping against OpenCode's own event schemas.
 
 The terminal view is tested two ways: its pure parts and its views (rendered at fixed sizes, wide and narrow, checking the text and the colour of each line) with `bun test`, and the real TUI against a running server, driven through a pseudo-terminal.
+
+`bun docs/e2e/bench.ts` measures what the plugin adds per turn (see the [runbook](docs/runbook.md)).
 
 ### Try a real turn without a real model
 

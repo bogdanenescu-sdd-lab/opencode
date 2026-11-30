@@ -70,12 +70,28 @@ describe("redact", () => {
       expect(redact(text)).toBe(text)
   })
 
-  test("is fast on long input", () => {
-    const started = performance.now()
-    redact("a".repeat(250_000))
-    redact(`password${":".repeat(50_000)}`)
-    redact("token=".repeat(20_000))
-    expect(performance.now() - started).toBeLessThan(2_000)
+  // Each of these made a pattern rescan a long run of characters from every position in it, which takes seconds on
+  // output the size of a minified file. Redaction runs on every prompt, answer and tool result, so it must stay linear.
+  const hostile: Record<string, string> = {
+    letters: "a".repeat(250_000),
+    "a password followed by colons": `password${":".repeat(50_000)}`,
+    assignments: "token=".repeat(40_000),
+    "dotted words, like a URL scheme": "a.".repeat(125_000),
+    "a long run that starts like a token": "eyJ-".repeat(62_500),
+    "a dotted run that starts like a token": `eyJ${".a".repeat(125_000)}`,
+    "authorization words": "Bearer ".repeat(30_000),
+    "URLs without credentials": "http://a:".repeat(25_000),
+  }
+  for (const [name, input] of Object.entries(hostile))
+    test(`is fast on ${name}`, () => {
+      const started = performance.now()
+      redact(input)
+      expect(performance.now() - started).toBeLessThan(250)
+    })
+
+  test("still redacts a token that follows a long run, and one inside a URL", () => {
+    expect(redact(`${"eyJ-".repeat(1_000)} eyJhbGciOiJI.eyJzdWIiOiIx.c2lnbmF0dXJl`)).toEndWith(" [REDACTED]")
+    expect(redact("see https://user:hunter22@example.com/x")).toBe("see https://[REDACTED]@example.com/x")
   })
 })
 
