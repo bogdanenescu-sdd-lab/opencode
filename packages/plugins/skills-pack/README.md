@@ -1,0 +1,48 @@
+# Skills pack
+
+Adds seven skills to OpenCode, which ships only two (`opencode` and `report`). They are original texts written for this pack, they work with any model, and they don't need the `skills` plugin.
+
+| Skill             | What it does                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `code-review`     | Reviews a diff, commit, branch or pull request for bugs, regressions, security problems and missing tests |
+| `security-review` | Looks for exploitable vulnerabilities, tracing each from attacker input to the dangerous use              |
+| `simplify`        | Simplifies recently changed code without changing its behaviour                                           |
+| `debug`           | Reproduces a bug, finds the root cause one hypothesis at a time, fixes it and proves the fix              |
+| `write-tests`     | Writes tests in the project's style and checks that each one can fail                                     |
+| `verify`          | Runs the project's checks and exercises the change before calling it done                                 |
+| `refactor`        | Restructures code in small steps that keep the build and tests passing                                    |
+
+The model sees each skill's short description and loads the full text only when a task matches, or when you attach the skill to a prompt.
+
+## Install
+
+For local development, add the directory to `plugins` in the project's `opencode.jsonc`:
+
+```jsonc
+{
+  "plugins": [{ "package": "./packages/plugins/skills-pack" }],
+}
+```
+
+## Replacing or turning off a skill
+
+- To use your own version of a skill, put a skill with the same ID in `.opencode/skills/<id>/SKILL.md`, `.claude/skills/<id>/SKILL.md` or `.agents/skills/<id>/SKILL.md`. Yours replaces the pack's.
+- To turn skills off, list them in `exclude`:
+
+```jsonc
+{
+  "plugins": [{ "package": "./packages/plugins/skills-pack", "options": { "exclude": ["refactor"] } }],
+}
+```
+
+An unknown option turns the pack off with a warning; an unknown name in `exclude` is reported and ignored.
+
+## Development
+
+The skill texts are in `src/skills/*.md` and their descriptions in `src/catalog.ts`. A test checks that every file is registered, that each description says when to use the skill, and that a skill with the same ID is not replaced.
+
+```sh
+bun test
+bun typecheck
+bun run typecheck:tsc
+```
