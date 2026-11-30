@@ -10,6 +10,9 @@ const Options = Schema.Struct({
   keepSkillChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }))),
   keepSkillsTotalChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 4_000_000 }))),
   managedSkillFolders: Schema.optionalKey(Schema.Array(Schema.String)),
+  remoteSkills: Schema.optionalKey(Schema.Array(Schema.String)),
+  remoteRefreshMinutes: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_080 }))),
+  remoteMaxFileBytes: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 50_000_000 }))),
 })
 
 export interface Settings {
@@ -31,6 +34,11 @@ export interface Settings {
   readonly keepSkillsTotalChars: number
   /** Company-managed skill folders. Undefined means Claude Code's managed folder for the platform. */
   readonly managedSkillFolders?: ReadonlyArray<string>
+  /** Web skill indexes (`<url>/index.json`) to load and keep fresh. */
+  readonly remoteSkills: ReadonlyArray<string>
+  readonly remoteRefreshMinutes: number
+  /** Largest file a web skill may have. */
+  readonly remoteMaxFileBytes: number
 }
 
 export type SettingsResult =
@@ -41,6 +49,9 @@ export type SettingsResult =
 export function readSettings(options: unknown): SettingsResult {
   const decoded = Schema.decodeUnknownResult(Options)(options ?? {}, { onExcessProperty: "error" })
   if (Result.isFailure(decoded)) return { ok: false, errors: [`Invalid plugin options: ${decoded.failure.message}`] }
+  const badUrls = (decoded.success.remoteSkills ?? []).filter((url) => !/^https?:\/\//.test(url) || !URL.canParse(url))
+  if (badUrls.length > 0)
+    return { ok: false, errors: [`remoteSkills must be http:// or https:// URLs, got ${badUrls.join(", ")}`] }
   return {
     ok: true,
     settings: {
@@ -57,6 +68,9 @@ export function readSettings(options: unknown): SettingsResult {
       ...(decoded.success.managedSkillFolders === undefined
         ? {}
         : { managedSkillFolders: decoded.success.managedSkillFolders }),
+      remoteSkills: decoded.success.remoteSkills ?? [],
+      remoteRefreshMinutes: decoded.success.remoteRefreshMinutes ?? 60,
+      remoteMaxFileBytes: decoded.success.remoteMaxFileBytes ?? 1_000_000,
     },
   }
 }
