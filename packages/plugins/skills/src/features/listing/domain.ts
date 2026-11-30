@@ -26,6 +26,33 @@ export function readListing(text: string): ReadonlyArray<ListedEntry> | undefine
   return [...match[1].matchAll(entry)].map((found) => ({ id: found[1], name: found[2], description: found[3] }))
 }
 
+/**
+ * Every skill entry in a text, wherever it is. OpenCode's skill list and the updates it sends later in a session ("New
+ * skills are available...", "The following skills have changed...") use the same entry form.
+ */
+export function readEntries(text: string): ReadonlyArray<ListedEntry> {
+  return [...text.matchAll(entry)].map((found) => ({ id: found[1], name: found[2], description: found[3] }))
+}
+
+/** The text with each skill entry replaced by `replace`'s, or left out when it returns undefined. */
+export function rewriteEntries(text: string, replace: (entry: ListedEntry) => ListedEntry | undefined) {
+  return text.replace(entry, (match, id: string, name: string, description: string) => {
+    const next = replace({ id, name, description })
+    if (next === undefined) return ""
+    return `${renderEntry(next)}${match.endsWith("\n") ? "\n" : ""}`
+  })
+}
+
+function renderEntry(item: ListedEntry) {
+  return [
+    "  <skill>",
+    `    <id>${item.id}</id>`,
+    `    <name>${item.name}</name>`,
+    ...(item.description === "" ? [] : [`    <description>${item.description}</description>`]),
+    "  </skill>",
+  ].join("\n")
+}
+
 /** The text with its `<available_skills>` block rebuilt from `entries`, in OpenCode's format. */
 export function writeListing(text: string, entries: ReadonlyArray<ListedEntry>) {
   const rendered = entries

@@ -135,7 +135,7 @@ Uses are counted when the model loads a skill and when you run `/skill-name`, an
 - **Company-managed skills.** Skills in `managedSkillFolders` (by default Claude Code's managed folder: `/etc/claude-code/.claude/skills` on Linux, `/Library/Application Support/ClaudeCode/.claude/skills` on macOS, `C:\Program Files\ClaudeCode\.claude\skills` on Windows) win over any other skill with the same ID: their text is what the model loads, `/skill-name` runs, and the list shows.
 - **`paths`.** A skill with `paths` (glob patterns relative to the project, such as `src/**/*.ts`) is left out of the model's list of skills until the session has used a matching file. `/skill-name` works at any time.
 
-The list budget and the `paths` filter apply to the list of skills in the system prompt. Skills OpenCode announces later in a session, such as subfolder skills, arrive as an update message that these don't change.
+The list budget, the `paths` filter and managed skills' names and descriptions apply to the skill list in the system prompt and to the updates OpenCode adds when skills appear or change later in a session, such as subfolder skills. The budget counts each skill once across all of them.
 
 ## Web skills
 
