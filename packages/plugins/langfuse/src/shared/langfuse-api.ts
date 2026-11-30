@@ -39,6 +39,8 @@ export interface Observation {
   readonly timeToFirstToken: number | null
 }
 
+export type Rating = "good" | "bad"
+
 /** Port: the parts of the Langfuse API the plugin uses. */
 export interface LangfuseApi {
   /** Needs no credentials. */
@@ -47,7 +49,12 @@ export interface LangfuseApi {
   readonly project: Effect.Effect<Project, LangfuseError>
   /** Every observation Langfuse holds for an OpenCode session, up to a limit, in no particular order. */
   readonly observations: (sessionId: string) => Effect.Effect<ReadonlyArray<Observation>, LangfuseError>
+  /** Rates a trace. Rating it again replaces the earlier rating, because the score has one id per trace. */
+  readonly score: (input: { readonly traceId: string; readonly rating: Rating }) => Effect.Effect<void, LangfuseError>
 }
+
+/** The name of the score a rating is stored under in Langfuse. */
+export const feedbackScoreName = "user-feedback"
 
 // Pages of this size, at most this many: a session's history is bounded, so a huge one is cut rather than slow.
 const observationsPageSize = 1_000
@@ -84,7 +91,7 @@ const defaultTimeoutMs = 10_000
 
 /** Adapter: calls Langfuse over HTTP at the addresses in the settings. */
 export function httpLangfuseApi(input: {
-  readonly settings: Pick<Settings, "endpoints">
+  readonly settings: Pick<Settings, "endpoints" | "environment">
   readonly credentials: Credentials
   readonly timeoutMs?: number
 }): LangfuseApi {
@@ -114,7 +121,23 @@ export function httpLangfuseApi(input: {
       }
       return found
     })
+  const score = (scored: { readonly traceId: string; readonly rating: Rating }) =>
+    request(input.settings.endpoints.scores, {
+      method: "POST",
+      headers: { authorization, "content-type": "application/json" },
+      body: JSON.stringify({
+        // One id per trace, so rating again updates the score instead of adding another.
+        id: `opencode-feedback-${scored.traceId}`,
+        traceId: scored.traceId,
+        name: feedbackScoreName,
+        dataType: "BOOLEAN",
+        value: scored.rating === "good" ? 1 : 0,
+        environment: input.settings.environment,
+      }),
+      timeoutMs,
+    }).pipe(Effect.asVoid)
   return {
+    score,
     observations,
     health: get(input.settings.endpoints.health, HealthBody, {}),
     project: get(input.settings.endpoints.projects, ProjectsBody, { authorization }).pipe(

@@ -95,8 +95,19 @@ describe("panelModel", () => {
         facts: "2 calls · 1 tool · 2.6k tokens",
         models: "qwen3-coder",
         url: "http://localhost:3000/project/p1/traces/t1",
+        traceId: "t1",
+        canRate: true,
       },
     ])
+  })
+
+  test("a rated turn says how, and a running turn cannot be rated", () => {
+    const [rated] = model({ summary: summary({ turns: [row({ rating: "bad" })] }) }).turns
+    expect(rated).toMatchObject({ rating: "bad", canRate: true })
+    const [running] = model({
+      summary: summary({ turns: [row({ outcome: "running", endedAt: undefined, durationMs: 0 })] }),
+    }).turns
+    expect(running?.canRate).toBe(false)
   })
 
   test("a running turn counts up from its start", () => {

@@ -4,6 +4,12 @@ import type { Status, Summary } from "../../rpc.js"
 export interface ViewPorts {
   readonly summary: (sessionID: string) => Promise<Summary | null>
   readonly status: (sessionID: string | undefined) => Promise<Status>
+  /** Rates a turn of the session. `ok` when Langfuse stored it, otherwise `message` says what went wrong. */
+  readonly rate: (
+    sessionID: string,
+    traceId: string,
+    rating: "good" | "bad",
+  ) => Promise<{ readonly ok: boolean; readonly message?: string }>
   /** Calls the listener when the plugin says a session's figures moved. Returns a function that stops listening. */
   readonly onChanged: (listener: (sessionID: string) => void) => () => void
   /** Calls the listener when the connection to the server returns, since changes published meanwhile were missed. */

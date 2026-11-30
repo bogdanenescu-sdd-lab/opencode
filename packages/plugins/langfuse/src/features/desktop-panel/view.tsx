@@ -20,6 +20,9 @@ export function LangfusePanel(props: {
   readonly model: PanelModel
   readonly Button: ButtonComponent
   readonly onOpen: (url: string) => void
+  readonly onRate: (traceId: string, rating: "good" | "bad") => void
+  /** What went wrong with the last rating, if anything. */
+  readonly notice?: string
 }) {
   return (
     <section data-component="langfuse-panel" aria-label="Langfuse">
@@ -53,6 +56,14 @@ export function LangfusePanel(props: {
 
         <Show when={props.model.empty}>{(empty) => <p data-slot="langfuse-notice">{empty()}</p>}</Show>
 
+        <Show when={props.notice}>
+          {(notice) => (
+            <p data-tone="error" role="alert">
+              {notice()}
+            </p>
+          )}
+        </Show>
+
         <Show when={props.model.turns.length > 0}>
           <ul data-slot="langfuse-turns" aria-label="Turns">
             <For each={props.model.turns}>
@@ -65,13 +76,23 @@ export function LangfusePanel(props: {
                     <span>{turn.time}</span>
                     <span data-slot="langfuse-muted">{turn.took}</span>
                   </span>
-                  <Show when={turn.url} fallback={<span />}>
-                    {(url) => (
-                      <props.Button size="small" onClick={() => props.onOpen(url())}>
-                        Open
+                  <span data-slot="langfuse-turn-actions">
+                    <Show when={turn.canRate}>
+                      <props.Button size="small" onClick={() => props.onRate(turn.traceId, "good")}>
+                        {turn.rating === "good" ? "Good ✓" : "Good"}
                       </props.Button>
-                    )}
-                  </Show>
+                      <props.Button size="small" onClick={() => props.onRate(turn.traceId, "bad")}>
+                        {turn.rating === "bad" ? "Bad ✓" : "Bad"}
+                      </props.Button>
+                    </Show>
+                    <Show when={turn.url}>
+                      {(url) => (
+                        <props.Button size="small" onClick={() => props.onOpen(url())}>
+                          Open
+                        </props.Button>
+                      )}
+                    </Show>
+                  </span>
                   <span data-slot="langfuse-turn-detail">
                     {turn.facts}
                     <Show when={turn.models !== ""}>{` · ${turn.models}`}</Show>

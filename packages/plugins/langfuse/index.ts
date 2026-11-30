@@ -3,6 +3,7 @@ import { Effect, Stream } from "effect"
 import { Definition } from "./src/rpc.js"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { summaryHandlers } from "./src/features/summary/handlers.js"
+import { createFeedback, type Feedback } from "./src/features/feedback/use-case.js"
 import { createHistory, type History } from "./src/features/history/use-case.js"
 import { createSummaries } from "./src/features/summary/domain.js"
 import { defaultInterval, startPublisher } from "./src/features/summary/publisher.js"
@@ -33,6 +34,7 @@ export default Plugin.define({
     const summaries = createSummaries(Date.now())
     const delivery: { exporter?: Exporter } = {}
     const past: { read?: History["read"] } = {}
+    const feedback: { current?: Feedback } = {}
 
     // The screens can always ask, so they can say why the plugin is off instead of showing nothing.
     const rpc = yield* ctx.rpc
@@ -57,6 +59,11 @@ export default Plugin.define({
               session: (sessionId) => sessionUrl(settings.settings, { projectId: connection.projectId, sessionId }),
             }
           },
+          rate: (traceId, rating) =>
+            status.current().state === "connected" && feedback.current !== undefined
+              ? feedback.current.rate(traceId, rating)
+              : Effect.succeed("Langfuse is not connected, so the rating was not sent."),
+          ratingOf: (traceId) => feedback.current?.ratingOf(traceId),
           now: Date.now,
         }),
       )
@@ -68,6 +75,7 @@ export default Plugin.define({
     }
 
     const api = httpLangfuseApi({ settings: settings.settings, credentials })
+    feedback.current = createFeedback({ api, maxRatings: 500 })
     past.read = createHistory({ api, now: Date.now, ttlMs: 30_000, maxSessions: 50 }).read
     // Startup must not wait for the network, so the check runs in the plugin's scope. Closing the scope stops it.
     yield* monitorConnection({ api, status, interval: "30 seconds" }).pipe(Effect.forkScoped)

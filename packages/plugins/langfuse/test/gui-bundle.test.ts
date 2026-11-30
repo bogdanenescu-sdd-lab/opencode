@@ -121,11 +121,20 @@ const finished = (overrides: Partial<FinishedTurn> = {}): FinishedTurn => ({
 function host() {
   const summaries = createSummaries(start - 60_000)
   const active = new Map<string, Turn>()
-  const state = { status, links: true }
+  const state = { status, links: true, rateFailure: undefined as string | undefined }
+  const ratings = new Map<string, "good" | "bad">()
+  const rated: Array<[string, string]> = []
   const handlers = summaryHandlers({
     summary: summaries.get,
     active: (id) => active.get(id),
     history: () => Effect.succeed(undefined),
+    rate: (traceId, rating) => {
+      if (state.rateFailure !== undefined) return Effect.succeed(state.rateFailure)
+      rated.push([traceId, rating])
+      ratings.set(traceId, rating)
+      return Effect.succeed(undefined)
+    },
+    ratingOf: (traceId) => ratings.get(traceId),
     connection: () => ({ state: "connected" as const, version: "4.88.0", projectId: "p1", projectName: "OpenCode" }),
     settings: { host: "http://localhost:3000", environment: "opencode", captureContent: false },
     delivery: () => state.status.delivery,
@@ -143,6 +152,8 @@ function host() {
     rpc: () => ({
       summary: (input: { sessionID: string }) => Effect.runPromise(handlers.summary(input)),
       status: () => Effect.runPromise(handlers.status()),
+      rate: (input: { sessionID: string; traceId: string; rating: "good" | "bad" }) =>
+        Effect.runPromise(handlers.rate(input)),
       events: {
         on: (_name: string, listener: (event: { data: { sessionID: string } }) => void) => (
           listeners.add(listener),
@@ -194,7 +205,7 @@ function host() {
     summaries.record(turn)
     listeners.forEach((listener) => listener({ data: { sessionID: turn.sessionID } }))
   }
-  return { ctx, added, opened, record, state, summaries, listeners, server: { id: "local", client } }
+  return { ctx, added, opened, rated, record, state, summaries, listeners, server: { id: "local", client } }
 }
 
 const settle = async (condition: () => boolean) => {
@@ -269,15 +280,40 @@ describe("the panel in the app's window", () => {
   test("the open buttons send the app to the turn and to the session in Langfuse", async () => {
     const view = await mount()
     view.record(finished())
-    await settle(() => view.container.querySelectorAll("button").length === 2)
+    await settle(() => view.container.querySelectorAll("button").length === 4)
     const buttons = [...view.container.querySelectorAll("button")]
-    expect(buttons.map((button) => button.textContent)).toEqual(["Open", "Open session in Langfuse"])
-    buttons[0]?.dispatchEvent(new Event("click"))
-    buttons[1]?.dispatchEvent(new Event("click"))
+    expect(buttons.map((button) => button.textContent)).toEqual(["Good", "Bad", "Open", "Open session in Langfuse"])
+    buttons[2]?.dispatchEvent(new Event("click"))
+    buttons[3]?.dispatchEvent(new Event("click"))
     expect(view.opened).toEqual([
       "http://localhost:3000/project/p1/traces/trace-1",
       "http://localhost:3000/project/p1/sessions/ses_1",
     ])
+    view.dispose()
+  })
+
+  test("rating a turn goes to the plugin on the session's server, and the panel then shows the rating", async () => {
+    const view = await mount()
+    view.record(finished())
+    await settle(() => view.container.querySelectorAll("button").length === 4)
+    view.container.querySelectorAll("button")[0]?.dispatchEvent(new Event("click"))
+    await settle(() => view.container.querySelectorAll("button")[0]?.textContent === "Good ✓")
+    expect(view.rated).toEqual([["trace-1", "good"]])
+    expect(view.container.querySelectorAll("button")[1]?.textContent).toBe("Bad")
+    view.dispose()
+  })
+
+  test("says when a rating did not go through, and a running turn cannot be rated", async () => {
+    const view = await mount()
+    view.record(finished())
+    await settle(() => view.container.querySelectorAll("button").length === 4)
+    view.state.rateFailure = "Langfuse is not connected, so the rating was not sent."
+    view.container.querySelectorAll("button")[1]?.dispatchEvent(new Event("click"))
+    await settle(() => view.container.querySelector('[role="alert"]') !== null)
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toBe(
+      "Langfuse is not connected, so the rating was not sent.",
+    )
+    expect(view.rated).toEqual([])
     view.dispose()
   })
 
@@ -313,7 +349,7 @@ describe("the panel in the app's window", () => {
     view.state.links = false
     view.record(finished())
     await settle(() => view.container.querySelectorAll('[data-slot="langfuse-turn"]').length === 1)
-    expect(view.container.querySelectorAll("button")).toHaveLength(0)
+    expect([...view.container.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Good", "Bad"])
     view.dispose()
   })
 

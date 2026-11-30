@@ -1,5 +1,6 @@
 import { Effect } from "effect"
 import type { Status, Summary } from "../../rpc.js"
+import type { Rating } from "../../shared/langfuse-api.js"
 import type { ConnectionStatus } from "../../shared/status.js"
 import type { Settings } from "../../shared/settings.js"
 import type { Turn } from "../../shared/turns.js"
@@ -22,6 +23,9 @@ export interface HandlerPorts {
   readonly delivery: () => Status["delivery"] | undefined
   /** Absent until the connection to Langfuse has said which project the keys belong to. */
   readonly links: () => Links | undefined
+  /** Stores a rating. Nothing when it was stored, otherwise what went wrong. */
+  readonly rate: (traceId: string, rating: Rating) => Effect.Effect<string | undefined>
+  readonly ratingOf: (traceId: string) => Rating | undefined
   readonly now: () => number
 }
 
@@ -29,22 +33,43 @@ export interface HandlerPorts {
 export function summaryHandlers(ports: HandlerPorts) {
   return {
     summary: (input: { readonly sessionID: string }): Effect.Effect<Summary | null> =>
+      summaryOf(ports, input.sessionID),
+    rate: (input: {
+      readonly sessionID: string
+      readonly traceId: string
+      readonly rating: Rating
+    }): Effect.Effect<{ readonly ok: boolean; readonly message?: string }> =>
       Effect.gen(function* () {
-        const live = ports.summary(input.sessionID, ports.active(input.sessionID), ports.now())
-        const data = live ?? (yield* ports.history(input.sessionID))
-        if (data === undefined) return null
-        const links = ports.links()
-        return {
-          ...data,
-          turns: data.turns.map((turn) => ({
-            ...turn,
-            ...(links === undefined ? {} : { url: links.trace(turn.traceId) }),
-          })),
-          ...(links === undefined ? {} : { url: links.session(input.sessionID) }),
-        }
+        const summary = yield* summaryOf(ports, input.sessionID)
+        // Only a turn the screens were shown can be rated, so this cannot be used to score any trace.
+        if (summary === null || !summary.turns.some((turn) => turn.traceId === input.traceId))
+          return { ok: false, message: "That turn is not in this session." }
+        const failure = yield* ports.rate(input.traceId, input.rating)
+        return failure === undefined ? { ok: true } : { ok: false, message: failure }
       }),
     status: (): Effect.Effect<Status> => Effect.sync(() => status(ports)),
   }
+}
+
+function summaryOf(ports: HandlerPorts, sessionID: string): Effect.Effect<Summary | null> {
+  return Effect.gen(function* () {
+    const live = ports.summary(sessionID, ports.active(sessionID), ports.now())
+    const data = live ?? (yield* ports.history(sessionID))
+    if (data === undefined) return null
+    const links = ports.links()
+    return {
+      ...data,
+      turns: data.turns.map((turn) => {
+        const rating = ports.ratingOf(turn.traceId)
+        return {
+          ...turn,
+          ...(rating === undefined ? {} : { rating }),
+          ...(links === undefined ? {} : { url: links.trace(turn.traceId) }),
+        }
+      }),
+      ...(links === undefined ? {} : { url: links.session(sessionID) }),
+    }
+  })
 }
 
 function status(ports: HandlerPorts): Status {

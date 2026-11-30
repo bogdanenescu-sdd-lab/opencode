@@ -15,8 +15,8 @@ It is built one backlog item at a time. What works today:
 | LF-6  | Terminal UI view                                                    | Done  |
 | LF-7  | Desktop app panel                                                   | Done  |
 | LF-8  | History from Langfuse                                               | Done  |
-| LF-9  | Feedback scores                                                     | Next  |
-| LF-10 | Hardening and release                                               |       |
+| LF-9  | Feedback scores                                                     | Done  |
+| LF-10 | Hardening and release                                               | Next  |
 
 Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), keeps live figures per session that screens can read over RPC, and shows them in the terminal UI.
 
@@ -70,6 +70,7 @@ The plugin keeps live figures for each session and answers screens over RPC. The
 | Name      | Kind   | What it gives                                                                                                                                                                                                                                                                                                                                               |
 | --------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `summary` | method | For a session ID: totals (turns, model calls, tool calls, compactions, failed and interrupted turns, errors, cost, tokens, time), average time to first token and per model call, and the latest 50 turns, newest first, each with its outcome, duration, models, steps, tool calls, errors, cost and tokens. `null` for a session the plugin has not seen. |
+| `rate`    | method | `{ sessionID, traceId, rating: "good" \| "bad" }` rates a turn of that session in Langfuse. `{ ok }`, or `{ ok: false, message }` with what went wrong. Only a turn `summary` returns can be rated.                                                                                                                                                         |
 | `status`  | method | The connection (`disabled`, `connecting`, `connected`, `unreachable`, `unauthorized`, `unexpected`), the Langfuse version and project, and delivery figures: queued, sent, dropped and refused spans, retries, the last error and the time of the last success.                                                                                             |
 | `changed` | event  | `{ sessionID }`, sent when a session's figures moved. Bursts are coalesced to one event per session every 250 ms, so a screen can read `summary` again each time.                                                                                                                                                                                           |
 
@@ -78,6 +79,13 @@ The plugin keeps live figures for each session and answers screens over RPC. The
 - Figures are live: a running turn is counted as it stands, with its elapsed time. Tokens and cost of a model call arrive when the call ends, so they stay at zero while the first call is still running.
 - Figures start when the plugin starts and live in memory, so a session that ran before then is only partly counted (`since` says when counting began), and they are lost when OpenCode stops. For a session the plugin has not seen run at all, see History below. The plugin remembers the latest 200 sessions and 50 turns per session; totals keep counting past the 50.
 - Subagent turns are listed under the session that ran them and marked `subagent`; a parent's totals do not include its subagents'.
+
+### Feedback
+
+A turn can be rated good or bad from either screen (terminal: `g` and `b` on the `/trace` page; desktop: the `Good` and `Bad` buttons on a turn). The rating is stored in Langfuse as a boolean score named `user-feedback` on the turn's trace (good is 1, bad is 0), in the plugin's environment, posted to `endpoints.scores`. Each trace has one score id, so rating again replaces the rating rather than adding another. The rated turns are remembered for the life of the plugin (latest 500) and `summary` returns them as `rating`, so the screens show `rated good` or `Good ✓`.
+
+- A running turn cannot be rated, and only a turn of the session on screen can be, so the RPC cannot score any other trace. A turn of a subagent shares its parent's trace, so rating it rates that trace.
+- When Langfuse is not connected the rating is refused with a message instead of queued. After a restart the screens no longer show earlier ratings (Langfuse still has them); this Langfuse version does not let the plugin read scores back.
 
 ### History
 
@@ -113,6 +121,7 @@ It shows the connection, then what the session has used: turns and model calls, 
 | `↑` `↓` (or `k` `j`) | Select a turn; its Langfuse link is shown under the list |
 | `o`                  | Open the selected turn in your default browser           |
 | `s`                  | Open all the traces of the session in Langfuse           |
+| `g` `b`              | Rate the selected turn good or bad in Langfuse           |
 | `y`                  | Copy the selected turn's link                            |
 | `Esc`                | Back to the session                                      |
 
@@ -126,7 +135,7 @@ You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.
 
 The desktop app loads the plugin's `./gui-experimental` bundle. Nothing needs configuring. (The web app cannot load third-party GUI plugins, so it has no panel.)
 
-- **Langfuse tab.** A pinned tab in the side panel with the same figures as the terminal view: the connection, delivery, the session's totals and the latest turns, newest first, each with a mark for how it ended and an `Open` button that opens the trace in Langfuse. `Open session in Langfuse` opens all the traces of the session. It follows the session you have open and updates when the plugin reports a change.
+- **Langfuse tab.** A pinned tab in the side panel with the same figures as the terminal view: the connection, delivery, the session's totals and the latest turns, newest first, each with a mark for how it ended, `Good` and `Bad` buttons to rate it (the chosen one shows a tick) and an `Open` button that opens the trace in Langfuse. `Open session in Langfuse` opens all the traces of the session. It follows the session you have open and updates when the plugin reports a change.
 - **Settings page.** `Langfuse` shows the connection, the project, the environment, whether content is captured and the delivery figures, with a button to open Langfuse.
 
 It reads the same RPC as the terminal, through the session's own server, so a session on another machine shows that machine's plugin. The colours come from the app's design tokens. The text is English only.

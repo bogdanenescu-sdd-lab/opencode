@@ -20,6 +20,7 @@ describe("readSettings", () => {
         health: "http://localhost:3000/api/public/health",
         projects: "http://localhost:3000/api/public/projects",
         observations: "http://localhost:3000/api/public/v2/observations",
+        scores: "http://localhost:3000/api/public/scores",
         traceUrl: defaultEndpoints.traceUrl,
         sessionUrl: defaultEndpoints.sessionUrl,
       },

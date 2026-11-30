@@ -24,6 +24,7 @@ export const panelCss = `
 [data-slot="langfuse-turns"] { display: flex; flex-direction: column; border-top: 0.5px solid var(--v2-border-border-base); }
 [data-slot="langfuse-turn"] { display: grid; grid-template-columns: 16px 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--v2-border-border-muted); }
 [data-slot="langfuse-turn-main"] { display: flex; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+[data-slot="langfuse-turn-actions"] { display: flex; gap: 4px; align-items: center; }
 [data-slot="langfuse-turn-detail"] { grid-column: 2 / 3; color: var(--v2-text-text-muted); font-size: 12px; overflow-wrap: anywhere; }
 [data-slot="langfuse-actions"] { display: flex; gap: 8px; flex-wrap: wrap; }
 [data-slot="langfuse-notice"] { color: var(--v2-text-text-muted); }

@@ -31,6 +31,8 @@ export const TurnRow = Schema.Struct({
   tokens: Tokens,
   /** True for a turn of a subagent that is part of another session's trace. */
   subagent: Schema.Boolean,
+  /** How the turn was rated from a screen, since the plugin started. Absent when it was not. */
+  rating: Schema.optionalKey(Schema.Literals(["good", "bad"])),
   /** The turn in the Langfuse UI. Absent until the connection to Langfuse is known. */
   url: Schema.optionalKey(Schema.String),
 })
@@ -98,7 +100,7 @@ export const Status = Schema.Struct({
 export type Status = typeof Status.Type
 
 /**
- * What the Langfuse plugin tells the screens. `summary` reads a session's totals and its recent turns, `status` the
+ * What the Langfuse plugin tells the screens. `summary` reads a session's totals and its recent turns, `rate` rates a turn, `status` the
  * connection and delivery, and `changed` says a session's figures moved, so a screen can read them again.
  */
 export const Definition = Rpc.define({
@@ -112,6 +114,20 @@ export const Definition = Rpc.define({
     status: {
       input: Schema.toStandardSchemaV1(Schema.Struct({})),
       output: Schema.toStandardSchemaV1(Status),
+    },
+    rate: {
+      input: Schema.toStandardSchemaV1(
+        Schema.Struct({
+          sessionID: Schema.String,
+          /** A turn of that session, from `summary`. A turn of a subagent rates the trace it is part of. */
+          traceId: Schema.String,
+          rating: Schema.Literals(["good", "bad"]),
+        }),
+      ),
+      /** `ok` when Langfuse stored it, otherwise `message` says what went wrong. Rating again replaces the rating. */
+      output: Schema.toStandardSchemaV1(
+        Schema.Struct({ ok: Schema.Boolean, message: Schema.optionalKey(Schema.String) }),
+      ),
     },
   },
   events: {

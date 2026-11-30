@@ -9,7 +9,7 @@ import {
   type PanelProps,
   type PanelTab,
 } from "@opencode/plugin/gui"
-import { createMemo, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Show } from "solid-js"
 import { createViewState } from "../../shared/presentation/state.js"
 import { guiPorts } from "./adapters.js"
 import { panelModel, settingsRows } from "./model.js"
@@ -25,8 +25,15 @@ function PanelContent(props: { readonly ctx: Context; readonly panel: PanelProps
   const model = createMemo(() =>
     panelModel({ summary: view.summary(), status: view.status(), unavailable: view.unavailable(), now: view.now() }),
   )
+  const [notice, setNotice] = createSignal<string>()
   return (
-    <LangfusePanel model={model()} Button={props.ctx.ui.Button} onOpen={(url) => props.ctx.system.openExternal(url)} />
+    <LangfusePanel
+      model={model()}
+      Button={props.ctx.ui.Button}
+      onOpen={(url) => props.ctx.system.openExternal(url)}
+      onRate={(traceId, rating) => void view.rate(traceId, rating).then(setNotice)}
+      notice={notice()}
+    />
   )
 }
 

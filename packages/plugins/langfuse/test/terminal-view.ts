@@ -77,6 +77,7 @@ export const viewOf = (input: {
   summary: () => input.summary,
   status: () => input.status,
   unavailable: () => input.unavailable ?? false,
+  rate: async () => undefined,
   now: () => input.now ?? 0,
 })
 
