@@ -8,7 +8,7 @@ const skill = (id: string, text: string) => parseSkill({ id, path: `/skills/${id
 function fixture(existing: ReadonlyArray<string>, reserved: ReadonlySet<string> = new Set()) {
   const state = {
     existing: [...existing],
-    prompts: [] as Array<{ sessionID: string; skillID: string; text: string }>,
+    prompts: [] as Array<{ sessionID: string; skillID: string; typed: string; block: string }>,
     warnings: [] as string[],
   }
   const commands = createSkillCommands({
@@ -45,8 +45,9 @@ describe("createSkillCommands", () => {
     expect(f.state.prompts).toHaveLength(1)
     expect(f.state.prompts[0].sessionID).toBe("ses_1")
     expect(f.state.prompts[0].skillID).toBe("fix")
-    expect(f.state.prompts[0].text).toStartWith("/fix 42\n")
-    expect(f.state.prompts[0].text).toContain("Fix issue 42. done")
+    expect(f.state.prompts[0].typed).toBe("/fix 42")
+    expect(f.state.prompts[0].block).toStartWith('<skill_content name="fix">')
+    expect(f.state.prompts[0].block).toContain("Fix issue 42. done")
   })
 
   test("leaves a name another command has to that command, and says so once", async () => {

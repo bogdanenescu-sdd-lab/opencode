@@ -45,7 +45,7 @@ A skill is reported again only when what's wrong with it changes. The fields Cla
 
 ## Skill commands
 
-Every skill you may invoke gets a command with its ID: `.opencode/skills/fix-issue/SKILL.md` becomes `/fix-issue`. Skills without a file, such as the [skills pack](../skills-pack)'s and OpenCode's built-in ones, get one too. The command sends what you typed and the skill's instructions as your message, with the arguments filled in:
+Every skill you may invoke gets a command with its ID: `.opencode/skills/fix-issue/SKILL.md` becomes `/fix-issue`. Skills without a file, such as the [skills pack](../skills-pack)'s and OpenCode's built-in ones, get one too. The command sends what you typed, with the skill attached, so the transcript shows `/fix-issue 42` and the skill as a chip. The model gets the skill's instructions with the arguments filled in, in place of the raw text OpenCode would attach:
 
 | Placeholder                               | Replaced with                                                              |
 | ----------------------------------------- | -------------------------------------------------------------------------- |
