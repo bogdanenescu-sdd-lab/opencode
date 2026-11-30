@@ -77,7 +77,7 @@ git log -5 --oneline
 
 - `` !`command` `` is replaced by the command's output, and a block opened with ` ```! ` by the output of its lines. Ordinary code blocks are examples and are left alone.
 - This happens both when you run `/skill-name` and when the model loads the skill itself. Arguments are filled in first, so `` !`git show $0` `` works.
-- Each command needs the same permission as OpenCode's shell tool (`shell`), so your `permissions` rules apply and OpenCode asks you when they say to ask.
+- Each command needs the same permission as OpenCode's shell tool (`shell`), so your `permissions` rules apply and OpenCode asks you when they say to ask. A command line is checked as its separate commands: `git status && rm -rf build` is checked as `git status` and `rm -rf build`, so an allow rule for `git *` does not let the `rm` through, and a deny rule for `rm *` still stops it. Commands inside `$(...)` and backticks are checked too, and a wrapped command such as `sudo rm x` is checked at every word, so a deny rule still matches and anything unclear is asked about. Commands passed as text to `bash -c` or `eval`, and redirection targets, are not looked into: allow those only if you trust every skill that may use them.
 - Commands run one after another in the project folder, with `bash` (or `pwsh` when the skill sets `shell: powershell`), no input, and a time limit.
 - A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
 - Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
