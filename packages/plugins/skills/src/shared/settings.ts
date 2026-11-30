@@ -5,6 +5,8 @@ const Options = Schema.Struct({
   shellCommands: Schema.optionalKey(Schema.Boolean),
   shellTimeoutMs: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 600_000 }))),
   shellMaxOutputChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 200_000 }))),
+  listMaxDescriptionChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 50, maximum: 10_000 }))),
+  listBudgetChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 500, maximum: 1_000_000 }))),
 })
 
 export interface Settings {
@@ -16,6 +18,10 @@ export interface Settings {
   readonly shellTimeoutMs: number
   /** Longest output kept from one skill command. */
   readonly shellMaxOutputChars: number
+  /** Longest description one skill has in the model's list of skills, `when_to_use` included. */
+  readonly listMaxDescriptionChars: number
+  /** Most characters the descriptions in the model's list of skills may take together. */
+  readonly listBudgetChars: number
 }
 
 export type SettingsResult =
@@ -33,6 +39,9 @@ export function readSettings(options: unknown): SettingsResult {
       shellCommands: decoded.success.shellCommands ?? true,
       shellTimeoutMs: decoded.success.shellTimeoutMs ?? 30_000,
       shellMaxOutputChars: decoded.success.shellMaxOutputChars ?? 10_000,
+      // Claude Code's defaults: 1,536 characters per skill, and about 1% of a 200k-token context for the list.
+      listMaxDescriptionChars: decoded.success.listMaxDescriptionChars ?? 1_536,
+      listBudgetChars: decoded.success.listBudgetChars ?? 8_000,
     },
   }
 }

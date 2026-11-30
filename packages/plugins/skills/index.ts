@@ -2,13 +2,14 @@ import { Plugin } from "@opencode/plugin/effect"
 import { Effect, Stream } from "effect"
 import { createCatalog } from "./src/features/catalog/use-case.js"
 import { appliedFields as commandFields, createSkillCommands } from "./src/features/commands/use-case.js"
+import { budgetSystemPrompt, createUsage, appliedFields as listingFields } from "./src/features/listing/use-case.js"
 import { spawnRunner } from "./src/features/shell/adapters.js"
 import { expandToolContent } from "./src/features/shell/tool-result.js"
 import { appliedFields as shellFields, runSkillCommands } from "./src/features/shell/use-case.js"
 import { readSettings } from "./src/shared/settings.js"
 
 /** Skill fields this plugin applies. Each feature adds the fields it handles. */
-const applied = new Set<string>([...commandFields, ...shellFields])
+const applied = new Set<string>([...commandFields, ...shellFields, ...listingFields])
 
 export default Plugin.define({
   id: "opencode.skills",
@@ -59,11 +60,35 @@ export default Plugin.define({
       { enabled: settings.settings.shellCommands, maxOutputChars: settings.settings.shellMaxOutputChars },
     )
 
+    const usage = yield* createUsage({
+      load: () => ctx.storage.get("usage"),
+      save: (counts) => ctx.storage.set("usage", counts),
+    })
+
+    // Keeps the list of skills in the system prompt within budget, before every model call.
+    yield* ctx.session.hook("context", (input) =>
+      Effect.sync(() =>
+        budgetSystemPrompt(input.system, {
+          whenToUse: (id) => catalog.get(id)?.whenToUse,
+          uses: usage.uses,
+          options: {
+            maxDescriptionChars: settings.settings.listMaxDescriptionChars,
+            budgetChars: settings.settings.listBudgetChars,
+          },
+        }),
+      ),
+    )
+
     const commands = createSkillCommands<SessionID>({
       existing: () =>
         ctx.command.list({ location }).pipe(Effect.map((result) => result.data.map((command) => command.name))),
       prompt: (input) => ctx.session.prompt({ sessionID: input.sessionID, text: input.text }),
-      prepare: (input) => runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell }),
+      prepare: (input) =>
+        usage
+          .record(input.skill.id)
+          .pipe(
+            Effect.andThen(runCommands({ text: input.text, sessionID: input.sessionID, shell: input.skill.shell })),
+          ),
       warn: Effect.logWarning,
       projectDirectory: ctx.location.directory,
     })
@@ -79,6 +104,7 @@ export default Plugin.define({
         const id =
           typeof input.input === "object" && input.input !== null && "id" in input.input ? input.input.id : undefined
         const skill = typeof id === "string" ? catalog.get(id) : undefined
+        if (typeof id === "string") yield* usage.record(id)
         const content = yield* expandToolContent(
           input.result.content,
           (text) => runCommands({ text, sessionID: input.sessionID, shell: skill?.shell }),
