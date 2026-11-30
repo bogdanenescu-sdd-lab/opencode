@@ -43,6 +43,25 @@ Skill "greet" (.opencode/skills/greet/SKILL.md): OpenCode does not apply argumen
 
 A skill is reported again only when what's wrong with it changes. The fields Claude Code documents are `name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks`, `paths` and `shell`. `metadata`, `license` and `compatibility` are accepted and not acted on, as in Claude Code.
 
+## Skill commands
+
+Every skill you may invoke gets a command with its ID: `.opencode/skills/fix-issue/SKILL.md` becomes `/fix-issue`. Skills without a file, such as the [skills pack](../skills-pack)'s and OpenCode's built-in ones, get one too. The command sends what you typed and the skill's instructions as your message, with the arguments filled in:
+
+| Placeholder                               | Replaced with                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| `$ARGUMENTS`                              | Everything typed after the command                                         |
+| `$ARGUMENTS[0]`, `$0`, `$1`, ...          | One argument, counting from 0. Quotes group words: `/fix "two words" next` |
+| `$name`                                   | The argument at that position in the skill's `arguments` list              |
+| `${SKILL_DIR}`, `${CLAUDE_SKILL_DIR}`     | The skill's folder                                                         |
+| `${PROJECT_DIR}`, `${CLAUDE_PROJECT_DIR}` | The project folder                                                         |
+| `${SESSION_ID}`, `${CLAUDE_SESSION_ID}`   | The session's ID                                                           |
+
+- `\$` keeps a literal dollar sign. Any other `$word`, such as `$HOME` in a shell example, is left as it is.
+- If a skill has no argument placeholder and you typed arguments, they are added at the end as `ARGUMENTS: ...`.
+- `argument-hint` is shown before the description in the command list.
+- `user-invocable: false` gives the skill no command; the model can still load it.
+- If another command already has the name, such as OpenCode's `/init` and `/review` or a command from config, that command keeps it and the skill gets none. This is reported once in the log.
+
 ## Options
 
 | Option          | Default | Meaning                                                       |

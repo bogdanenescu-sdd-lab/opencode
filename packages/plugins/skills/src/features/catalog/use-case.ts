@@ -1,10 +1,16 @@
 import { Effect } from "effect"
 import { parseSkill, unappliedFields, type SkillSpec } from "./domain.js"
 
-/** A skill as OpenCode lists it. A `skill://` path has no file on disk, such as a built-in or an MCP skill. */
+/**
+ * A skill as OpenCode lists it. A `skill://` path has no file on disk, such as a built-in skill, one a plugin added
+ * or one from an MCP server; its text is `content`, which is empty while it hasn't been loaded.
+ */
 export interface ListedSkill {
   readonly id: string
   readonly path: string
+  readonly name: string
+  readonly description?: string
+  readonly content: string
 }
 
 export interface CatalogPorts {
@@ -34,22 +40,23 @@ export function createCatalog(ports: CatalogPorts, applied: ReadonlySet<string>)
   const refresh = Effect.fn("SkillsCatalog.refresh")(function* () {
     const listed = yield* ports.list().pipe(Effect.option)
     if (listed._tag === "None") return
-    const files = listed.value.filter((skill) => !skill.path.startsWith("skill://"))
-    const specs = yield* Effect.forEach(
-      files,
-      (skill) =>
-        ports
-          .read(skill.path)
-          .pipe(
-            Effect.map((text) =>
-              text === undefined ? undefined : parseSkill({ id: skill.id, path: skill.path, text }),
-            ),
-          ),
-      { concurrency: 8 },
-    )
+    const specs = yield* Effect.forEach(listed.value, (skill) => readSkill(skill), { concurrency: 8 })
     state.skills = new Map(specs.flatMap((spec) => (spec === undefined ? [] : [[spec.id, spec] as const])))
     yield* Effect.forEach(state.skills.values(), (spec) => report(spec), { discard: true })
   })
+
+  // A skill without a file has no frontmatter to read, so its name and description come from OpenCode's list.
+  const readSkill = (skill: ListedSkill) => {
+    if (!skill.path.startsWith("skill://"))
+      return ports
+        .read(skill.path)
+        .pipe(
+          Effect.map((text) => (text === undefined ? undefined : parseSkill({ id: skill.id, path: skill.path, text }))),
+        )
+    if (skill.content.trim() === "") return Effect.succeed(undefined)
+    const spec = parseSkill({ id: skill.id, path: skill.path, text: skill.content })
+    return Effect.succeed({ ...spec, name: skill.name, description: skill.description ?? spec.description })
+  }
 
   const report = (spec: SkillSpec) => {
     const message = describeProblems(spec, applied)
