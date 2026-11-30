@@ -1,6 +1,7 @@
 // Sends prompts and commands to a running OpenCode server, one session, waiting for each to finish.
 // Each argument is a prompt, or a command when it starts with "/": "/greet Ada" runs command "greet" with "Ada".
-// "!compact" compacts the session. Set OPENCODE_SESSION to continue an existing session instead of starting one.
+// "!compact" compacts the session. Set OPENCODE_SESSION to continue an existing session instead of starting one, and
+// OPENCODE_MODEL (provider/model) to use another model than the fake one.
 // Usage: OPENCODE_URL=http://127.0.0.1:47911 OPENCODE_PASSWORD=e2e bun docs/e2e/turns.ts "[skill:debug]" "/greet Ada"
 // Prints the session ID, then the session's messages as JSON lines when every step is done.
 
@@ -11,6 +12,12 @@ const headers = {
   ...(password === undefined
     ? {}
     : { authorization: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}` }),
+}
+
+/** `provider/model` as OpenCode's model reference. */
+function modelRef(text: string) {
+  const slash = text.indexOf("/")
+  return { providerID: text.slice(0, slash), id: text.slice(slash + 1) }
 }
 
 const request = async (method: string, path: string, body?: object) => {
@@ -29,7 +36,7 @@ const request = async (method: string, path: string, body?: object) => {
 
 const session = (
   process.env.OPENCODE_SESSION === undefined
-    ? await request("POST", "/api/session", { model: { providerID: "lmstudio", id: "fake-model" } })
+    ? await request("POST", "/api/session", { model: modelRef(process.env.OPENCODE_MODEL ?? "lmstudio/fake-model") })
     : { id: process.env.OPENCODE_SESSION }
 ) as { id: string }
 console.log(`session ${session.id}`)
