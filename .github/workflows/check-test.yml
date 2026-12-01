@@ -52,7 +52,8 @@ jobs:
   affected:
     name: affected packages
     if: ${{ !github.event.pull_request.draft && github.event_name != 'pull_request' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Forks have no Blacksmith runners, so a job asking for one waits until GitHub cancels it.
+    runs-on: ${{ github.event.repository.fork && 'ubuntu-24.04' || 'blacksmith-4vcpu-ubuntu-2404' }}
     outputs:
       e2e: ${{ steps.packages.outputs.app }}
     steps:
@@ -88,7 +89,8 @@ jobs:
         # The release gate skips Windows while Bun crashes in the file watcher on Windows runners in about one run
         # in five.
         settings: ${{ fromJSON((github.event_name == 'pull_request' || inputs.release_gate) && '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"}]' || '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"},{"name":"windows","host":"blacksmith-4vcpu-windows-2025"}]') }}
-    runs-on: ${{ matrix.settings.host }}
+    # Forks have no Blacksmith runners; GitHub's hosted ones also have four vCPUs on public repositories.
+    runs-on: ${{ github.event.repository.fork && (matrix.settings.name == 'windows' && 'windows-2025' || 'ubuntu-24.04') || matrix.settings.host }}
     defaults:
       run:
         shell: bash
