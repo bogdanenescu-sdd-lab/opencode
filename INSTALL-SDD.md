@@ -38,7 +38,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 3. Check it:
 
    ```sh
-   opencode --version     # ends in -sdd, such as v1.1.0-sdd
+   opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
    opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
    ```
 
@@ -60,7 +60,7 @@ The same command works on Linux.
 3. Check it:
 
    ```powershell
-   opencode --version     # ends in -sdd, such as v1.1.0-sdd
+   opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
    opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
    ```
 
@@ -180,5 +180,7 @@ This stops the background server, then removes the binary, the plugin folders (a
 ## Publishing a release
 
 Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all of them, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
+
+The binaries report the upstream version they are built from, with the release added after a `+`: tag `sdd-v1.2.1` on upstream 2.4.3 gives `2.4.3+sdd.1.2.1`. opencode.ai reads that version and refuses versions it considers too old; `sdd-v1.0.0` to `sdd-v1.2.0` reported `1.x.y-sdd` and could not use the free tier.
 
 A plugin's `.ts` file must not import `solid-js` or `@opentui/*`: the released plugins have no `node_modules`, and the terminal UI supplies those packages only to `.tsx` files. The release workflow fails if one does.
