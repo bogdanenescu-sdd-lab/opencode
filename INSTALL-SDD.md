@@ -213,7 +213,19 @@ This stops the background server, then removes the binary, the plugin folders (a
 
 ## Publishing a release
 
-Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all of them, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
+Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all of them, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows. Its macOS job runs on GitHub's Intel runners, because jobs waiting for an Apple silicon runner were often cancelled for lack of capacity; check an Apple silicon install by hand, in a separate `HOME`:
+
+```sh
+HOME=$(mktemp -d) bash -c 'curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --version sdd-v1.5.0 && ~/.opencode/bin/opencode --version'
+```
+
+If the release build fails with `Failed to resolve Bun release ...: 403`, GitHub's API refused the request for a while; run the failed job again (`gh run rerun <run> --failed`).
+
+## Checks on pull requests
+
+The upstream `check-test` workflow runs on this fork's pull requests too: the unit tests of the affected packages and the lint checks, on Linux. Upstream runs it on its own Blacksmith runners, which a fork does not have, so on a fork it uses GitHub's hosted runners instead, installs the ripgrep version OpenCode uses (the hosted image has none, and tests may not download it), and starts PowerShell once before the tests (its first start can outlast a test's 15-second limit). Upstream's runs are unchanged.
+
+The fork's plugins are checked with the rest, so they must pass `bun run lint:effect-simplifications` from the repository root; for example, recover from a failure with a fixed value through `Effect.orElseSucceed`, not `Effect.catch(() => Effect.succeed(...))`.
 
 The binaries report the upstream version they are built from, with the release added after a `+`: tag `sdd-v1.2.1` on upstream 2.4.3 gives `2.4.3+sdd.1.2.1`. opencode.ai reads that version and refuses versions it considers too old; `sdd-v1.0.0` to `sdd-v1.2.0` reported `1.x.y-sdd` and could not use the free tier.
 
