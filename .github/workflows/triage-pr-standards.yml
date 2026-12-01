@@ -6,6 +6,9 @@ on:
 
 jobs:
   check-standards:
+    # Upstream's contributor triage. A fork has no dev branch to read TEAM_MEMBERS from, and labelling its own PRs
+    # needs:compliance would let triage-compliance-close close them.
+    if: github.event.repository.fork == false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -174,6 +177,9 @@ jobs:
             console.log('PR meets all standards');
 
   check-compliance:
+    # Upstream's contributor triage. A fork has no dev branch to read TEAM_MEMBERS from, and labelling its own PRs
+    # needs:compliance would let triage-compliance-close close them.
+    if: github.event.repository.fork == false
     runs-on: ubuntu-latest
     permissions:
       contents: read
