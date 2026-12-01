@@ -23,7 +23,7 @@ export function createHistory(ports: HistoryPorts) {
       const value = yield* ports.api.observations(sessionID).pipe(
         Effect.map((observations) => summaryFromObservations(sessionID, observations)),
         // A failure reads as "no history"; the connection status already says when Langfuse cannot be reached.
-        Effect.catch(() => Effect.succeed(undefined)),
+        Effect.orElseSucceed(() => undefined),
       )
       cache.delete(sessionID)
       cache.set(sessionID, { at: ports.now(), value })
