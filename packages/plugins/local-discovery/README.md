@@ -13,6 +13,7 @@ It reads the server's `/v1/models` and, where the server has one, llama.cpp's `/
   - `max_context_length`.
   - `meta.n_ctx_train` (llama.cpp's training size).
 - **Output**, the whole context window. Prompt and reply share the window, and OpenCode fits each request's output limit to the room the prompt leaves. A long reasoning reply can therefore finish instead of stopping with "Response still truncated after two output token limit continuations".
+- **Input**, lowered so compaction starts with 30% of the window free instead of OpenCode's 15%; see [Compaction](#compaction). Replies still get the whole window.
 - **Images**, accepted only when `/props` says the model takes them.
 - **Tools**, assumed, because servers do not report tool support and an agent without tools can do nothing.
 
@@ -38,18 +39,18 @@ It is included in this fork's [releases](../../INSTALL-SDD.md). It does nothing 
 
 These are read by OpenCode's server process when it starts, so pass them with `--standalone`, which starts a private server from this terminal's environment. The shared background server keeps the environment it started with; run `opencode service stop` after changing variables it should see.
 
-| Variable                     | Meaning                                                       |
-| ---------------------------- | ------------------------------------------------------------- |
-| `OPENCODE_DISCOVER_URL`      | The OpenAI-compatible base, such as `http://host:8888/v1`     |
-| `OPENCODE_DISCOVER_API_KEY`  | Sent as `Authorization: Bearer <key>`, if set                 |
-| `OPENCODE_DISCOVER_NAME`     | The provider's name in the model list. Default `Local models` |
-| `OPENCODE_DISCOVER_PROVIDER` | The provider ID in model references. Default `local`          |
+| Variable                              | Meaning                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `OPENCODE_DISCOVER_URL`               | The OpenAI-compatible base, such as `http://host:8888/v1`                   |
+| `OPENCODE_DISCOVER_API_KEY`           | Sent as `Authorization: Bearer <key>`, if set                               |
+| `OPENCODE_DISCOVER_NAME`              | The provider's name in the model list. Default `Local models`               |
+| `OPENCODE_DISCOVER_PROVIDER`          | The provider ID in model references. Default `local`                        |
+| `OPENCODE_DISCOVER_COMPACTION_BUFFER` | Window left free when compaction starts, `"0%"` to `"90%"`. Default `"30%"` |
 
 ```sh
 OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
 OPENCODE_DISCOVER_API_KEY=sk-... \
 OPENCODE_DISCOVER_NAME="Unsloth Studio" \
-OPENCODE_CONFIG_CONTENT='{"compaction":{"buffer":"30%"}}' \
 opencode --standalone
 ```
 
@@ -59,11 +60,10 @@ On Windows (PowerShell):
 $env:OPENCODE_DISCOVER_URL = "http://192.168.1.20:8888/v1"
 $env:OPENCODE_DISCOVER_API_KEY = "sk-..."
 $env:OPENCODE_DISCOVER_NAME = "Unsloth Studio"
-$env:OPENCODE_CONFIG_CONTENT = '{"compaction":{"buffer":"30%"}}'
 opencode --standalone
 ```
 
-`OPENCODE_CONFIG_CONTENT` is optional. It sets the compaction buffer, explained in [Compaction](#compaction); sampling settings go in the same JSON, as [Sampling settings and overrides](#sampling-settings-and-overrides) shows.
+Sampling settings go in `OPENCODE_CONFIG_CONTENT`, as [Sampling settings and overrides](#sampling-settings-and-overrides) shows.
 
 Pick a model with `/models`. Models are listed as `local/<the server's model ID>`. Discovery runs in the background, so a one-shot `opencode run -m local/...` started at the same moment as its server can fail with "Model unavailable"; start it against a server that is already running.
 
@@ -86,6 +86,7 @@ For several servers, or a key kept in another variable, name the plugin's folder
           "vllm-gpu": { "baseURL": "http://gpu-box:8000/v1" },
         },
         "refreshSeconds": 30,
+        "compactionBuffer": "30%",
       },
     },
   ],
@@ -99,6 +100,7 @@ For several servers, or a key kept in another variable, name the plugin's folder
 | `providers.<id>.apiKeyEnv`       | The environment variable holding the key. Keys are never options, since config files are often committed |
 | `providers.<id>.includeUnloaded` | Also list models the server has but has not loaded. Default `false`                                      |
 | `refreshSeconds`                 | How often each server is asked, 5 to 3600. Default `30`                                                  |
+| `compactionBuffer`               | Window left free when compaction starts, `"0%"` to `"90%"`. Default `"30%"`, or the environment variable |
 
 Invalid options turn the plugin off with a warning in the server log rather than guessing which server was meant.
 
@@ -118,20 +120,15 @@ A model's own block overrides one value, for instance a context the server does 
 
 ## Compaction
 
-When a session nears the end of the context window, OpenCode summarizes its history (compaction). It compacts when 15% of the window is left by default, and the summary has only that room. A model that reasons at length before writing can run out of it, which fails with "Compaction summary reached the output token limit". Start compaction earlier to give the summary more room:
+When a session nears the end of the context window, OpenCode summarizes its history (compaction). It compacts when 15% of the window is left by default, and the summary has only that room. A model that reasons at length before writing can run out of it, which fails with "Compaction summary reached the output token limit".
 
-```json
-{ "compaction": { "buffer": "30%" } }
+The plugin therefore starts compaction earlier for the models it finds, when 30% of the window is still free. With a 216,832-token window, that is at about 152k tokens, which leaves about 65k for the summary. Raise it to `"40%"` if a summary still runs out of room, or turn it off with `"0%"`:
+
+```sh
+OPENCODE_DISCOVER_COMPACTION_BUFFER="40%" opencode --standalone
 ```
 
-With a 216,832-token window, 30% compacts at about 152k tokens and leaves about 65k for the summary. Raise it to `"40%"` if a summary still runs out of room. It can share one JSON with the sampling settings:
-
-```json
-{
-  "compaction": { "buffer": "30%" },
-  "providers": { "local": { "body": { "temperature": 0.6, "top_p": 0.95, "top_k": 20 } } }
-}
-```
+Plugins cannot set OpenCode's `compaction.buffer`, so the plugin registers a smaller input limit instead, at which OpenCode's default 15% reserve starts compaction in the same place. The limit only moves compaction: each reply is still fitted to the room the whole window leaves. For the same reason, a `compaction.buffer` in your config applies on top of the plugin's. Leave it out, or set the plugin's to `"0%"`: with both at 30%, compaction would start at about 58% of the window.
 
 Leave out any per-model `limit` block for discovered models unless the server reports no context. Config is applied after discovery, so an old block such as `{"context":32768,"output":8192}` overrides the discovered window: compaction then runs every ~20k tokens, and its summary stops at 8,192 tokens with the same error.
 

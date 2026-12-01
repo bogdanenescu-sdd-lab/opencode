@@ -100,7 +100,7 @@ Windows runs the script as a script block:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
 ```
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, and `sdd-v1.4.0` adds session-cost.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, and in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free.
 
 ## Configuring the plugins
 
@@ -151,7 +151,7 @@ To turn a plugin off, add a minus sign and its ID to `plugins`. This lasts acros
 
 The local-discovery plugin asks an OpenAI-compatible server which models it has loaded and how large a context each one holds, so you never type a context or output limit. It is idle until you point it at a server.
 
-The server is read when OpenCode's server process starts, so pass the variables with `--standalone`, which starts a private server from this terminal's environment. Your sampling settings go in `OPENCODE_CONFIG_CONTENT`, applied to every model of the provider, and so does the compaction buffer.
+The server is read when OpenCode's server process starts, so pass the variables with `--standalone`, which starts a private server from this terminal's environment. Your sampling settings go in `OPENCODE_CONFIG_CONTENT`, applied to every model of the provider.
 
 macOS and Linux:
 
@@ -159,7 +159,7 @@ macOS and Linux:
 OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
 OPENCODE_DISCOVER_API_KEY=sk-... \
 OPENCODE_DISCOVER_NAME="Unsloth Studio" \
-OPENCODE_CONFIG_CONTENT='{"compaction":{"buffer":"30%"},"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}' \
+OPENCODE_CONFIG_CONTENT='{"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}' \
 opencode --standalone
 ```
 
@@ -169,13 +169,13 @@ Windows (PowerShell):
 $env:OPENCODE_DISCOVER_URL = "http://192.168.1.20:8888/v1"
 $env:OPENCODE_DISCOVER_API_KEY = "sk-..."
 $env:OPENCODE_DISCOVER_NAME = "Unsloth Studio"
-$env:OPENCODE_CONFIG_CONTENT = '{"compaction":{"buffer":"30%"},"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}'
+$env:OPENCODE_CONFIG_CONTENT = '{"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}'
 opencode --standalone
 ```
 
 The models appear as `local/<model ID>` within a few seconds; pick one with `/models`. Several servers, a refresh interval and unloaded models are set in the plugin's options; see [its README](packages/plugins/local-discovery/README.md).
 
-`"compaction":{"buffer":"30%"}` starts compaction when 30% of the context window is still free, instead of the default 15%. A compaction summary has only the room left in the window, and a model that reasons at length before writing can run out of it, which fails with "Compaction summary reached the output token limit". With a 216,832-token window, 30% compacts at about 152k tokens and leaves about 65k for the summary. Raise it to `"40%"` if a summary still runs out of room.
+The plugin starts compaction for these models when 30% of the context window is still free, instead of OpenCode's default 15%. A compaction summary has only the room left in the window, and a model that reasons at length before writing can run out of it, which fails with "Compaction summary reached the output token limit". With a 216,832-token window, 30% compacts at about 152k tokens and leaves about 65k for the summary. If a summary still runs out of room, raise it with `OPENCODE_DISCOVER_COMPACTION_BUFFER="40%"`; `"0%"` turns it off. Remove any `compaction.buffer` you set for these models before: it now applies on top of the plugin's, and `"30%"` would start compaction at about 58% of the window.
 
 Leave out any per-model `limit` block for these models. Your config is applied after discovery, so an old `limit` such as `{"context":32768,"output":8192}` would override the discovered window and bring back both the frequent compactions and this error.
 

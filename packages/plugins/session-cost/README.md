@@ -44,13 +44,13 @@ A figure is only as good as what the server reports. A llama.cpp-based server su
 
 ## Context now and compaction
 
-"Context now" shows how close the session is to compaction. OpenCode compacts, summarizing the history, once less than the compaction buffer of the window is free: 15% by default, so at about 85% here. The summary has only that free room. A model that reasons at length before writing can run out of it and fail with "Compaction summary reached the output token limit". A larger buffer compacts earlier and leaves the summary more room:
+"Context now" shows how close the session is to compaction. OpenCode compacts, summarizing the history, once less than the compaction buffer of the window is free: 15% by default, so at about 85% here. The summary has only that free room. A model that reasons at length before writing can run out of it and fail with "Compaction summary reached the output token limit". A larger buffer compacts earlier and leaves the summary more room.
+
+For models found by the [local-discovery plugin](../local-discovery/README.md#compaction), the buffer is 30% by default, so compaction starts when "Context now" reaches about 70%. On a 216,832-token window, that is about 152k tokens, which leaves about 65k for the summary. For other models, set it in `~/.config/opencode/opencode.json`, or in `OPENCODE_CONFIG_CONTENT` when launching. It then also applies to discovered models, on top of the plugin's 30%, so leave it out if you only use those:
 
 ```json
 { "compaction": { "buffer": "30%" } }
 ```
-
-With `"30%"`, compaction starts when "Context now" reaches about 70%. On a 216,832-token window, that is about 152k tokens, which leaves about 65k for the summary. Put it in `~/.config/opencode/opencode.json`, or in `OPENCODE_CONFIG_CONTENT` when launching. The [local-discovery README](../local-discovery/README.md#compaction) explains it in full.
 
 If "Context now" shows a much smaller window than your server holds, for instance 32.8k, an old per-model `limit` block in your config is overriding the real window, and compaction runs far too often.
 

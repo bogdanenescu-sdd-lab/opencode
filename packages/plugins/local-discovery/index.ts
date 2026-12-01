@@ -20,7 +20,12 @@ export default Plugin.define({
     const inventories = new Map<string, readonly DiscoveredModel[]>()
     yield* ctx.provider.transform((providers) => {
       for (const endpoint of settings.settings.endpoints)
-        applyInventory(providers, endpoint, inventories.get(endpoint.providerID) ?? [])
+        applyInventory(
+          providers,
+          endpoint,
+          inventories.get(endpoint.providerID) ?? [],
+          settings.settings.compactionBuffer,
+        )
     })
 
     const ports = httpDiscovery({ timeoutMs: 15_000 })
