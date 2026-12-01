@@ -70,6 +70,17 @@ On Windows (PowerShell):
 irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 ```
 
+To use a local model server such as Unsloth Studio, point the local-discovery plugin at it when you launch. On macOS or Linux:
+
+```bash
+OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
+OPENCODE_DISCOVER_API_KEY=sk-... \
+OPENCODE_CONFIG_CONTENT='{"compaction":{"buffer":"30%"}}' \
+opencode --standalone
+```
+
+The plugin finds the model's real context window. The compaction buffer starts compaction when 30% of the window is still free instead of 15%, which leaves a reasoning model room to finish its summary rather than fail with "Compaction summary reached the output token limit". [INSTALL-SDD.md](INSTALL-SDD.md#connecting-a-local-model-server) has the Windows command and sampling settings.
+
 [INSTALL-SDD.md](INSTALL-SDD.md) covers the options, uninstalling, configuring the plugins and publishing a release. The rest of this README is upstream OpenCode's.
 
 ---
