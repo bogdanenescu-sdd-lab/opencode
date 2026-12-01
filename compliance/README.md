@@ -1,0 +1,107 @@
+# EU compliance
+
+Settings and plugins that help an organisation run OpenCode under the GDPR and the EU AI Act. They keep AI processing with providers and regions the organisation approved, limit what OpenCode sends to outside services, and record what happened.
+
+They are technical controls. They do not make an organisation compliant by themselves: the data processing agreements with providers, the record of processing, the data protection impact assessment and the AI Act risk classification remain the organisation's work.
+
+## The EU profile
+
+[`eu-profile.jsonc`](eu-profile.jsonc) is an OpenCode configuration for an organisation's administrators to install as the **system configuration**. OpenCode loads it last, and its policies are evaluated first, so users and projects cannot override it.
+
+| Setting                                              | Effect                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `"update": "disable"`                                | No update checks against opencode.ai; updates come from your release process.                                                                                                                    |
+| `"share": "disabled"`                                | No session sharing.                                                                                                                                                                              |
+| `"websearch": false`, `websearch.use` denied         | No web search, which would send queries to search providers outside the EU.                                                                                                                      |
+| `provider.use` `*` denied, then allowed per provider | Only providers named in the profile can be used. Local and self-hosted servers (`local`, `ollama`, `lmstudio`, `vllm`) are allowed. Cloud providers are listed but commented out until approved. |
+| `integration.connect` denied                         | No new integration connections, such as the OpenCode Console. Providers configured with keys or environment variables still work.                                                                |
+| `webfetch` permission `ask`                          | A person approves each URL the model wants to read.                                                                                                                                              |
+
+The free OpenCode models are denied with every other provider not on the list, since they run outside your organisation's agreements.
+
+### Installing it
+
+With the installer, on a release from `sdd-v1.6.0` on:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --eu-profile
+```
+
+```powershell
+# From an Administrator PowerShell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
+```
+
+The installer downloads `opencode-eu-profile.jsonc` from the release, checks it against `checksums.txt`, and writes it to:
+
+| System  | Path                                                   |
+| ------- | ------------------------------------------------------ |
+| macOS   | `/Library/Application Support/opencode/opencode.jsonc` |
+| Linux   | `/etc/opencode/opencode.jsonc`                         |
+| Windows | `%ProgramData%\opencode\opencode.jsonc`                |
+
+On macOS and Linux it asks for an administrator password with `sudo` when that folder isn't writable. On Windows it needs an Administrator PowerShell.
+
+The installer protects an organisation's own settings:
+
+- **Your own system configuration:** if that folder already holds an `opencode.json` or `opencode.jsonc` it didn't write, it stops. Merge the profile's settings into that file by hand.
+- **Running it again:** an EU profile it installed before is kept as it is, because it may list the providers you approved since.
+- **Uninstalling:** the profile is kept. Delete it by hand.
+
+To deploy it without the installer, copy `eu-profile.jsonc` to the path above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
+
+### Approving a provider
+
+Allow a provider only after your organisation has:
+
+1. signed its data processing agreement, with the EU or EEA as the processing location; and
+2. configured it so that prompts are processed in the EU.
+
+Then remove the leading `//` from its line in the system configuration. The profile notes what "processed in the EU" means for each one:
+
+| Provider                                                             | Keep processing in the EU by                                                                                                       |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `azure`                                                              | Data Zone EU deployments, or Standard / Regional deployments in an EU region. Global deployment types may process anywhere.        |
+| `amazon-bedrock`                                                     | `AWS_REGION` in an `eu-*` region, with regional model IDs or `eu.` inference profiles. Without a region OpenCode uses `us-east-1`. |
+| `google-vertex`                                                      | A `europe-*` location or the `eu` multi-region. `global` may process anywhere.                                                     |
+| `sap-ai-core`                                                        | A subaccount in an EU region.                                                                                                      |
+| `mistral`, `scaleway`, `ovhcloud`, `stackit`, `infomaniak`, `berget` | Providers based and hosting in the EU; check the contract and the models you use.                                                  |
+
+Being listed is not a statement that a provider is compliant. Contracts, regions and model availability change; check them when you approve a provider and when you review the list.
+
+The `eu-residency` plugin, which comes next, will check the region and deployment type of each allowed provider and hide models that would process outside the EU.
+
+### Requests OpenCode still makes
+
+With the profile installed, OpenCode still contacts:
+
+| Destination                                             | What is sent                                                            | How to stop it                                                                          |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The providers you allowed                               | Prompts, files and tool output in the conversation                      | Your provider choice and its region                                                     |
+| `models.opencode.ai`                                    | A request for the public model catalog: no prompts, but your IP address | Set `OPENCODE_DISABLE_MODELS_FETCH=1`; OpenCode then uses the catalog it ships with     |
+| URLs the model fetches with `webfetch`                  | The URL                                                                 | Each one is approved by a person; deny `webfetch` in `permissions` to remove it         |
+| MCP servers you configure                               | What their tools receive                                                | Only configure servers your organisation approved, or deny them with `mcp.use` policies |
+| A Langfuse server, if the langfuse plugin is configured | Traces; prompts and answers only with `captureContent`                  | Point it at a Langfuse instance hosted in the EU                                        |
+
+OpenCode has no product analytics or error reporting. OpenTelemetry export is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+
+## What comes next
+
+These follow, one at a time:
+
+| Area                                | Controls                                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
+| Audit (`audit-trail`)               | A local, tamper-evident record of model calls, tool calls and permission decisions, kept 6 months by default, with export through OpenTelemetry.                                                                    |
+| Data protection (`data-protection`) | Masking personal data before it reaches a model, prompt-injection screening, session retention, and export and erasure of sessions.                                                                                 |
+| AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
+
+## Known limits
+
+- **No mid-request block.** OpenCode's plugin interface cannot stop a model request once it has started. These controls therefore keep non-compliant providers and models from being registered at all, and record anything unexpected. A hook that can refuse a request would need a change to OpenCode itself, which is proposed upstream rather than made in this fork.
+- **Erasure.** Deleting a session removes its messages, but not:
+  - the snapshot history OpenCode keeps for undo;
+  - lines in OpenCode's log file;
+  - free space inside its database file.
+
+  Those belong to OpenCode itself and aren't changed here.

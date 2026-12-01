@@ -96,6 +96,8 @@ jobs:
           fi
           tar -czf release/opencode-plugins.tar.gz -C "$out" .
           (cd "$out" && zip -qr "$GITHUB_WORKSPACE/release/opencode-plugins.zip" .)
+          # The EU profile, installed as the system configuration by install-sdd.sh --eu-profile.
+          cp compliance/eu-profile.jsonc release/opencode-eu-profile.jsonc
           (cd release && sha256sum opencode-* > checksums.txt && cat checksums.txt)
 
       - name: Check a binary starts and loads the plugins

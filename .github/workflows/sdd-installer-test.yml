@@ -56,6 +56,37 @@ jobs:
           printf '%s\n' "$list"
           [ "$(loaded)" = 7 ]
           printf '%s\n' "$list" | grep -F "/sdd-session-cost"
+      # Runs the installer again with --eu-profile, which writes the system configuration with sudo. Releases before
+      # sdd-v1.6.0 have no EU profile, and the installer then says so and fails; that is skipped.
+      - name: Install the EU profile
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$VERSION" ] && args=(--version "$VERSION")
+          if ! out=$(bash install-sdd.sh "${args[@]}" --eu-profile 2>&1); then
+            printf '%s\n' "$out"
+            printf '%s\n' "$out" | grep -F "doesn't include the EU profile"
+            echo "skip=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          printf '%s\n' "$out"
+      - name: Check the EU profile
+        if: env.skip != 'true'
+        run: |
+          set -euo pipefail
+          dir=/etc/opencode
+          [ "$RUNNER_OS" = macOS ] && dir="/Library/Application Support/opencode"
+          head -1 "$dir/opencode.jsonc" | grep -F "OpenCode EU profile (sdd)"
+          bin="$HOME/.opencode/bin/opencode"
+          "$bin" service start
+          # The system configuration loads with the rest; its websearch setting shows that OpenCode read it.
+          for attempt in $(seq 1 20); do
+            config=$("$bin" api GET /api/config 2>&1 || true)
+            printf '%s' "$config" | grep -F "$dir/opencode.jsonc" | grep -qF '"websearch":false' && break
+            sleep 3
+          done
+          printf '%s\n' "$config" | grep -F "$dir/opencode.jsonc" | grep -F '"websearch":false'
+          "$bin" service stop || true
       - name: Uninstall
         run: bash install-sdd.sh --uninstall
       - name: Check the uninstall
@@ -106,6 +137,33 @@ jobs:
           if (-not $list.Contains("sdd-session-cost")) { throw "OpenCode did not find the session-cost plugin" }
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if (-not $userPath.Contains(".opencode\bin")) { throw "Not on the user PATH" }
+      # Runs the installer again with -EuProfile; the runner's PowerShell is elevated, so it can write in ProgramData.
+      # Releases before sdd-v1.6.0 have no EU profile, and the installer then says so and fails; that is skipped.
+      - name: Install the EU profile
+        shell: pwsh
+        run: |
+          try { ./install-sdd.ps1 -EuProfile }
+          catch {
+            if (-not $_.Exception.Message.Contains("doesn't include the EU profile")) { throw }
+            Write-Host $_.Exception.Message
+            "skip=true" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          }
+      - name: Check the EU profile
+        if: env.skip != 'true'
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:ProgramData "opencode\opencode.jsonc"
+          if (-not (Get-Content -LiteralPath $file -TotalCount 1).Contains("OpenCode EU profile (sdd)")) { throw "The EU profile is not installed" }
+          $exe = Join-Path $HOME ".opencode\bin\opencode.exe"
+          & $exe service start
+          for ($attempt = 1; $attempt -le 20; $attempt++) {
+            $config = (& $exe api GET /api/config 2>&1) -join "`n"
+            if ($config.Contains('"websearch":false')) { break }
+            Start-Sleep -Seconds 3
+          }
+          Write-Host $config
+          if (-not $config.Contains('"websearch":false')) { throw "OpenCode did not load the EU profile" }
+          & $exe service stop
       - name: Uninstall
         shell: pwsh
         run: ./install-sdd.ps1 -Uninstall

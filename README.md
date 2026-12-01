@@ -80,6 +80,8 @@ opencode --standalone
 
 The plugin finds the model's real context window, and starts compaction when 30% of it is still free instead of 15%. That leaves a reasoning model room to finish its summary rather than fail with "Compaction summary reached the output token limit". [INSTALL-SDD.md](INSTALL-SDD.md#connecting-a-local-model-server) has the Windows command and sampling settings.
 
+For organisations under the GDPR and the EU AI Act, `--eu-profile` also installs an administrator-managed configuration that allows only approved providers and limits what OpenCode sends elsewhere; see [compliance/README.md](compliance/README.md).
+
 [INSTALL-SDD.md](INSTALL-SDD.md) covers the options, uninstalling, configuring the plugins and publishing a release. The rest of this README is upstream OpenCode's.
 
 ---

@@ -1,0 +1,50 @@
+// OpenCode EU profile (sdd). Admin-managed configuration for organisations that must keep AI processing in the EU
+// and limit what OpenCode sends to outside services. Install it as the system configuration, which loads last and
+// outranks user and project settings:
+//   macOS    /Library/Application Support/opencode/opencode.jsonc
+//   Linux    /etc/opencode/opencode.jsonc
+//   Windows  %ProgramData%\opencode\opencode.jsonc
+// install-sdd.sh --eu-profile and install-sdd.ps1 -EuProfile do this. See compliance/README.md.
+{
+  // Updates come from your organisation's release process, not opencode.ai.
+  "update": "disable",
+  // No session sharing service.
+  "share": "disabled",
+  // Web search sends queries to US search providers; it stays off until a provider is approved.
+  "websearch": false,
+  "policies": [
+    // Every provider is denied unless allowed below. The last matching statement wins.
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+
+    // Local and self-hosted servers: prompts stay on your machines or network.
+    { "action": "provider.use", "resource": "local", "effect": "allow" },
+    { "action": "provider.use", "resource": "ollama", "effect": "allow" },
+    { "action": "provider.use", "resource": "lmstudio", "effect": "allow" },
+    { "action": "provider.use", "resource": "vllm", "effect": "allow" },
+
+    // Cloud providers, allowed only after your organisation has signed the provider's data processing agreement and
+    // configured an EU region. Remove the leading // of each one you approve. Being listed here is not a statement
+    // that a provider is compliant; check its contract and region yourself.
+    //   Azure: Data Zone EU or a regional deployment in an EU region; never Global deployment types.
+    // { "action": "provider.use", "resource": "azure", "effect": "allow" },
+    //   Amazon Bedrock: AWS_REGION in eu-*, regional models or eu. inference profiles; never global. or us. ones.
+    // { "action": "provider.use", "resource": "amazon-bedrock", "effect": "allow" },
+    //   Google Vertex AI: location europe-* or eu; never global.
+    // { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
+    //   SAP AI Core: an EU region of your SAP BTP subaccount.
+    // { "action": "provider.use", "resource": "sap-ai-core", "effect": "allow" },
+    //   Providers headquartered and hosting in the EU.
+    // { "action": "provider.use", "resource": "mistral", "effect": "allow" },
+    // { "action": "provider.use", "resource": "scaleway", "effect": "allow" },
+    // { "action": "provider.use", "resource": "ovhcloud", "effect": "allow" },
+    // { "action": "provider.use", "resource": "stackit", "effect": "allow" },
+    // { "action": "provider.use", "resource": "infomaniak", "effect": "allow" },
+    // { "action": "provider.use", "resource": "berget", "effect": "allow" },
+
+    // No web search provider, and no new integration connections such as the OpenCode Console.
+    { "action": "websearch.use", "resource": "*", "effect": "deny" },
+    { "action": "integration.connect", "resource": "*", "effect": "deny" },
+  ],
+  // The model chooses which URLs webfetch reads, so each fetch is approved by a person.
+  "permissions": [{ "action": "webfetch", "resource": "*", "effect": "ask" }],
+}
