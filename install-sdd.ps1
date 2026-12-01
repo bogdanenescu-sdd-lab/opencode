@@ -197,7 +197,17 @@ function Install-OpenCode {
     # A running background server holds the old binary; stop it so the new one can replace it.
     if (Test-Path -LiteralPath $Exe) { & $Exe service stop *> $null }
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    Copy-Item -Force (Join-Path $work "opencode.exe") $Exe
+    # The stopped server's process can hold opencode.exe for a moment after the stop returns.
+    for ($attempt = 1; ; $attempt++) {
+      try {
+        Copy-Item -Force (Join-Path $work "opencode.exe") $Exe
+        break
+      }
+      catch [IO.IOException] {
+        if ($attempt -eq 10) { throw "Could not replace $Exe; close OpenCode and run the installer again." }
+        Start-Sleep -Seconds 1
+      }
+    }
     Write-Host "Installed $(& $Exe --version) in $InstallDir"
     if (-not $NoPlugins) { Install-Plugins $work $base $tag }
     if ($EuProfile) { Install-EuProfile $work $base $tag }
