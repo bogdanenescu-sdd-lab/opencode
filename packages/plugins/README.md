@@ -14,4 +14,4 @@ These packages are not bundled with OpenCode or loaded automatically. Do not add
 | [Monitor](monitor/README.md)         | `packages/plugins/monitor`     |
 | [LSP](lsp/README.md)                 | `packages/plugins/lsp`         |
 
-In this fork, skills, skills-pack and langfuse are also included in the `sdd-release` releases; see [INSTALL-SDD.md](../../INSTALL-SDD.md). The others are installed from this fork's Git URL, as each README shows.
+In this fork, all of these except Figma are also included in the `sdd-release` releases; see [INSTALL-SDD.md](../../INSTALL-SDD.md).

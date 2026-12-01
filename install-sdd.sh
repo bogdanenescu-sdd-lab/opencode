@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its skills, skills-pack and langfuse
-# plugins. Windows: install-sdd.ps1.
+# Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
+# skills-pack, langfuse, plan-mode, monitor and lsp). Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
@@ -9,7 +9,7 @@ set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
-PLUGINS="skills skills-pack langfuse"
+PLUGINS="skills skills-pack langfuse plan-mode monitor lsp"
 MARKER="// added by install-sdd"
 
 usage() {
@@ -20,7 +20,7 @@ Usage: install-sdd.sh [options]
 
   -v, --version <tag>   Install this release, such as sdd-v1.0.0 (default: the latest)
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
-      --no-plugins      Install OpenCode without the skills, skills-pack and langfuse plugins
+      --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
   -h, --help            Show this help
 EOF
@@ -134,12 +134,16 @@ install_plugins() {
   mkdir -p "$work/plugins" && tar -xzf "$work/plugins.tar.gz" -C "$work/plugins"
   remove_git_plugins "$INSTALL_DIR/opencode"
   mkdir -p "$plugins_dir"
+  local added=""
   for plugin in $PLUGINS; do
     # Replaced whole, so no file of an older version is left behind.
     rm -rf "${plugins_dir:?}/sdd-$plugin"
+    # Older releases have fewer plugins.
+    [ -d "$work/plugins/sdd-$plugin" ] || continue
     mv "$work/plugins/sdd-$plugin" "$plugins_dir/sdd-$plugin"
+    added="$added $plugin"
   done
-  say "Added the skills, skills-pack and langfuse plugins in $plugins_dir"
+  say "Added the plugins:$added, in $plugins_dir"
 }
 
 add_to_path() {
