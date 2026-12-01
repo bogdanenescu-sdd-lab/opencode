@@ -42,6 +42,18 @@ A figure is only as good as what the server reports. A llama.cpp-based server su
 - **Subagent sessions** started from this one, and theirs, are added in.
 - **Compactions** are counted under the model that ran them, or under "compaction" when the model wasn't recorded.
 
+## Context now and compaction
+
+"Context now" shows how close the session is to compaction. OpenCode compacts, summarizing the history, once less than the compaction buffer of the window is free: 15% by default, so at about 85% here. The summary has only that free room. A model that reasons at length before writing can run out of it and fail with "Compaction summary reached the output token limit". A larger buffer compacts earlier and leaves the summary more room:
+
+```json
+{ "compaction": { "buffer": "30%" } }
+```
+
+With `"30%"`, compaction starts when "Context now" reaches about 70%. On a 216,832-token window, that is about 152k tokens, which leaves about 65k for the summary. Put it in `~/.config/opencode/opencode.json`, or in `OPENCODE_CONFIG_CONTENT` when launching. The [local-discovery README](../local-discovery/README.md#compaction) explains it in full.
+
+If "Context now" shows a much smaller window than your server holds, for instance 32.8k, an old per-model `limit` block in your config is overriding the real window, and compaction runs far too often.
+
 ## How it works
 
 `/cost` reads the session's whole history from the server when you open it, rather than what the terminal UI has in memory, so long sessions are counted in full. It never calls a model, and nothing it shows enters the conversation.
