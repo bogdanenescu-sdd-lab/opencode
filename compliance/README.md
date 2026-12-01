@@ -69,7 +69,7 @@ Then remove the leading `//` from its line in both files: the system configurati
 
 Being listed is not a statement that a provider is compliant. Contracts, regions and model availability change; check them when you approve a provider and when you review the list.
 
-The [`eu-residency` plugin](../packages/plugins/eu-residency/README.md) adds a second check at the model level. It hides the models of every provider its policy doesn't name, including providers that plugins add, which `provider.use` policies can miss when the plugin loads after them. For Amazon Bedrock it also checks the region and hides inference profiles that route outside the EU. Region and deployment checks for Google Vertex AI and Azure follow.
+The [`eu-residency` plugin](../packages/plugins/eu-residency/README.md) adds a second check at the model level. It hides the models of every provider its policy doesn't name, including providers that plugins add, which `provider.use` policies can miss when the plugin loads after them. For Amazon Bedrock it also checks the region and hides inference profiles that route outside the EU. For Google Vertex AI it checks the location, so `global` is hidden. Deployment checks for Azure follow.
 
 ### Requests OpenCode still makes
 

@@ -105,6 +105,7 @@ describe("the policy this fork ships", () => {
       "infomaniak",
       "berget",
       "amazon-bedrock",
+      "google-vertex",
       "sap-ai-core",
     ])
   })

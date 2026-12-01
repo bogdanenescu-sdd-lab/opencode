@@ -10,12 +10,18 @@ const evidence = Schema.optionalKey(Schema.String)
  *   in the EU or a server it runs.
  * - `amazon-bedrock`: requests must go to one of `regions` (by default the regions of EU member states), and models
  *   must be regional or use `eu.` inference profiles.
+ * - `google-vertex`: requests must go to one of `locations` (by default `eu` and the locations in EU member states).
  */
 const ProviderRule = Schema.Union([
   Schema.Struct({ rule: Schema.Literal("trusted"), evidence }),
   Schema.Struct({
     rule: Schema.Literal("amazon-bedrock"),
     regions: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMinLength(1))),
+    evidence,
+  }),
+  Schema.Struct({
+    rule: Schema.Literal("google-vertex"),
+    locations: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMinLength(1))),
     evidence,
   }),
 ])

@@ -60,6 +60,23 @@ group("evaluate", () => {
   })
 })
 
+group("google-vertex", () => {
+  const policy: Policy = { providers: { "google-vertex": { rule: "google-vertex" } } }
+
+  test("keeps a provider in an EU location and hides one that may process anywhere", () => {
+    expect(evaluate(policy, [provider("google-vertex", { location: "europe-west4" })]).hidden).toEqual([])
+    expect(evaluate(policy, [provider("google-vertex", { location: "global" })]).hidden).toEqual([
+      { providerID: "google-vertex", reason: "location global is not an approved EU location" },
+    ])
+  })
+
+  test("uses the policy's own locations when it lists them", () => {
+    const london: Policy = { providers: { "google-vertex": { rule: "google-vertex", locations: ["europe-west2"] } } }
+    expect(evaluate(london, [provider("google-vertex", { location: "europe-west2" })]).hidden).toEqual([])
+    expect(evaluate(london, [provider("google-vertex", { location: "eu" })]).hidden).toHaveLength(1)
+  })
+})
+
 group("describe", () => {
   test("lists each hidden provider or model with its reason", () => {
     expect(
