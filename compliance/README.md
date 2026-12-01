@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-r
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
 ```
 
-The installer downloads `opencode-eu-profile.jsonc` from the release, checks it against `checksums.txt`, and writes it to:
+The installer downloads `opencode-eu-profile.jsonc` and `opencode-eu-residency.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration, and the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` in the same folder:
 
 | System  | Path                                                   |
 | ------- | ------------------------------------------------------ |
@@ -40,7 +40,7 @@ The installer downloads `opencode-eu-profile.jsonc` from the release, checks it 
 | Linux   | `/etc/opencode/opencode.jsonc`                         |
 | Windows | `%ProgramData%\opencode\opencode.jsonc`                |
 
-On macOS and Linux it asks for an administrator password with `sudo` when that folder isn't writable. On Windows it needs an Administrator PowerShell.
+An existing `eu-residency.jsonc` is always kept, whoever wrote it. On macOS and Linux the installer asks for an administrator password with `sudo` when that folder isn't writable. On Windows it needs an Administrator PowerShell.
 
 The installer protects an organisation's own settings:
 
@@ -48,7 +48,7 @@ The installer protects an organisation's own settings:
 - **Running it again:** an EU profile it installed before is kept as it is, because it may list the providers you approved since.
 - **Uninstalling:** the profile is kept. Delete it by hand.
 
-To deploy it without the installer, copy `eu-profile.jsonc` to the path above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
+To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, and `eu-residency.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
 
 ### Approving a provider
 
@@ -57,7 +57,7 @@ Allow a provider only after your organisation has:
 1. signed its data processing agreement, with the EU or EEA as the processing location; and
 2. configured it so that prompts are processed in the EU.
 
-Then remove the leading `//` from its line in the system configuration. The profile notes what "processed in the EU" means for each one:
+Then remove the leading `//` from its line in both files: the system configuration and `eu-residency.jsonc`. In the residency policy, also replace the `evidence` placeholder with where the decision is recorded. The profile notes what "processed in the EU" means for each one:
 
 | Provider                                                             | Keep processing in the EU by                                                                                                       |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

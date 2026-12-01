@@ -1,0 +1,29 @@
+// OpenCode EU residency policy (sdd). Read by the eu-residency plugin, which hides the models of every provider this
+// file doesn't name. Install it next to the EU profile:
+//   macOS    /Library/Application Support/opencode/eu-residency.jsonc
+//   Linux    /etc/opencode/eu-residency.jsonc
+//   Windows  %ProgramData%\opencode\eu-residency.jsonc
+// install-sdd.sh --eu-profile and install-sdd.ps1 -EuProfile do this. Allow the same providers here and in the EU
+// profile's provider.use policies. See packages/plugins/eu-residency/README.md.
+{
+  "providers": {
+    // Local and self-hosted servers: prompts stay on your machines or network.
+    "local": { "rule": "trusted" },
+    "ollama": { "rule": "trusted" },
+    "lmstudio": { "rule": "trusted" },
+    "vllm": { "rule": "trusted" },
+
+    // Providers based and hosting in the EU. Allow one only after your organisation has signed its data processing
+    // agreement: remove the leading //, and replace the evidence with where that decision is recorded. Being listed
+    // here is not a statement that a provider is compliant; check its contract and the models you use.
+    // "mistral": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+    // "scaleway": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+    // "ovhcloud": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+    // "stackit": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+    // "infomaniak": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+    // "berget": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
+
+    // SAP AI Core processes in the region of your SAP BTP subaccount; allow it when that region is in the EU.
+    // "sap-ai-core": { "rule": "trusted", "evidence": "<subaccount and region, and your agreement with SAP>" },
+  },
+}

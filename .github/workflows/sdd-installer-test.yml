@@ -77,6 +77,7 @@ jobs:
           dir=/etc/opencode
           [ "$RUNNER_OS" = macOS ] && dir="/Library/Application Support/opencode"
           head -1 "$dir/opencode.jsonc" | grep -F "OpenCode EU profile (sdd)"
+          head -1 "$dir/eu-residency.jsonc" | grep -F "OpenCode EU residency policy (sdd)"
           bin="$HOME/.opencode/bin/opencode"
           "$bin" service start
           # The system configuration loads with the rest; its websearch setting shows that OpenCode read it.
@@ -154,6 +155,8 @@ jobs:
         run: |
           $file = Join-Path $env:ProgramData "opencode\opencode.jsonc"
           if (-not (Get-Content -LiteralPath $file -TotalCount 1).Contains("OpenCode EU profile (sdd)")) { throw "The EU profile is not installed" }
+          $policy = Join-Path $env:ProgramData "opencode\eu-residency.jsonc"
+          if (-not (Get-Content -LiteralPath $policy -TotalCount 1).Contains("OpenCode EU residency policy (sdd)")) { throw "The EU residency policy is not installed" }
           $exe = Join-Path $HOME ".opencode\bin\opencode.exe"
           & $exe service start
           for ($attempt = 1; $attempt -le 20; $attempt++) {
