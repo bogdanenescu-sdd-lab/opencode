@@ -5,12 +5,15 @@
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
 #   curl -fsSL .../install-sdd.sh | bash -s -- --uninstall
+#   curl -fsSL .../install-sdd.sh | bash -s -- --eu-profile
 set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
 PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost"
 MARKER="// added by install-sdd"
+# The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
+PROFILE_MARKER="OpenCode EU profile (sdd)"
 
 usage() {
   cat <<EOF
@@ -22,6 +25,8 @@ Usage: install-sdd.sh [options]
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
+      --eu-profile      Also install the EU profile as the system configuration, which users can't override
+                        (asks for an administrator password); see compliance/README.md
   -h, --help            Show this help
 EOF
 }
@@ -36,6 +41,7 @@ version=""
 uninstall=false
 plugins=true
 modify_path=true
+eu_profile=false
 while [ $# -gt 0 ]; do
   case "$1" in
     -v | --version)
@@ -46,6 +52,7 @@ while [ $# -gt 0 ]; do
     --uninstall) uninstall=true && shift ;;
     --no-plugins) plugins=false && shift ;;
     --no-modify-path) modify_path=false && shift ;;
+    --eu-profile) eu_profile=true && shift ;;
     -h | --help) usage && exit 0 ;;
     *) fail "unknown option $1 (see --help)" ;;
   esac
@@ -78,6 +85,58 @@ disable_updates() {
   # JSONC allows a trailing comma, so the line goes right after the opening brace, on a line of its own so the comment
   # doesn't swallow what followed the brace.
   awk -v entry="$entry" '!done && /\{/ { sub(/\{/, "{\n" entry "\n"); done = 1 } { print }' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+}
+
+# OpenCode's system configuration folder, which loads last and outranks user and project settings.
+# OPENCODE_SDD_SYSTEM_CONFIG_DIR writes it elsewhere, for testing; OpenCode itself still reads the real one.
+system_config_dir() {
+  if [ -n "${OPENCODE_SDD_SYSTEM_CONFIG_DIR:-}" ]; then
+    printf '%s' "$OPENCODE_SDD_SYSTEM_CONFIG_DIR"
+    return
+  fi
+  case "$(uname -s)" in
+    Darwin) printf '%s' "/Library/Application Support/opencode" ;;
+    *) printf '%s' "/etc/opencode" ;;
+  esac
+}
+
+# Runs a command that writes in a system folder, with sudo only when that folder isn't writable as this user.
+as_admin() {
+  local dir="$1"
+  shift
+  local probe="$dir"
+  while [ ! -e "$probe" ]; do probe=$(dirname "$probe"); done
+  if [ -w "$probe" ]; then
+    "$@"
+    return
+  fi
+  command -v sudo >/dev/null 2>&1 || fail "writing in $dir needs administrator rights; run the installer as root"
+  say "Writing in $dir needs administrator rights."
+  sudo "$@"
+}
+
+install_eu_profile() {
+  local work="$1" base="$2" tag="$3" expected dir name target
+  expected=$(listed_checksum "$work/checksums.txt" opencode-eu-profile.jsonc)
+  [ -n "$expected" ] || fail "release $tag doesn't include the EU profile; install sdd-v1.6.0 or later"
+  download "$base/opencode-eu-profile.jsonc" "$work/eu-profile.jsonc" || fail "could not download the EU profile from release $tag"
+  [ "$expected" = "$(sha256 "$work/eu-profile.jsonc")" ] || fail "opencode-eu-profile.jsonc does not match its checksum"
+  dir=$(system_config_dir)
+  for name in opencode.json opencode.jsonc; do
+    target="$dir/$name"
+    [ -f "$target" ] || continue
+    if grep -Fq "$PROFILE_MARKER" "$target"; then
+      say "Keeping the EU profile in $target, which may list the providers you approved."
+      return 0
+    fi
+    fail "$target already holds your organisation's settings; merge compliance/eu-profile.jsonc into it by hand"
+  done
+  target="$dir/opencode.jsonc"
+  as_admin "$dir" mkdir -p "$dir"
+  as_admin "$dir" cp "$work/eu-profile.jsonc" "$target"
+  as_admin "$dir" chmod 644 "$target"
+  say "Installed the EU profile in $target. Every provider is denied except local ones until you allow the ones"
+  say "your organisation approved there; see compliance/README.md."
 }
 
 platform() {
@@ -200,6 +259,7 @@ install_opencode() {
   say "Installed $("$INSTALL_DIR/opencode" --version 2>/dev/null || echo opencode) in $INSTALL_DIR"
 
   if [ "$plugins" = true ]; then install_plugins "$work" "$base" "$tag"; fi
+  if [ "$eu_profile" = true ]; then install_eu_profile "$work" "$base" "$tag"; fi
   disable_updates
   add_to_path
   say "Done. Run: opencode"
@@ -222,6 +282,12 @@ uninstall_opencode() {
   rm -f "$INSTALL_DIR/opencode"
   rmdir "$INSTALL_DIR" 2>/dev/null || true
   say "OpenCode is uninstalled. Sessions and settings are kept in ${XDG_DATA_HOME:-$HOME/.local/share}/opencode and $config_dir."
+  # The EU profile is the organisation's policy, so it is only ever removed by hand.
+  for name in opencode.json opencode.jsonc; do
+    if grep -Fqs "$PROFILE_MARKER" "$(system_config_dir)/$name"; then
+      say "The EU profile in $(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
+    fi
+  done
 }
 
 if [ "$uninstall" = true ]; then uninstall_opencode; else install_opencode; fi

@@ -6,6 +6,7 @@
 # With options, run it as a script block:
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.0.0
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Uninstall
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
 param(
   # A release such as sdd-v1.0.0; the latest when empty.
   [string]$Version = $env:OPENCODE_SDD_VERSION,
@@ -14,7 +15,10 @@ param(
   # Install OpenCode without its plugins.
   [switch]$NoPlugins,
   # Don't add OpenCode to the user's PATH.
-  [switch]$NoModifyPath
+  [switch]$NoModifyPath,
+  # Also install the EU profile as the system configuration, which users can't override. Needs an Administrator
+  # PowerShell. See compliance/README.md.
+  [switch]$EuProfile
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,6 +30,11 @@ $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
 $Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost")
 $Marker = "// added by install-sdd"
+# The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
+$ProfileMarker = "OpenCode EU profile (sdd)"
+# OpenCode's system configuration folder, which loads last and outranks user and project settings.
+# OPENCODE_SDD_SYSTEM_CONFIG_DIR writes it elsewhere, for testing; OpenCode itself still reads the real one.
+$SystemConfigDir = if ($env:OPENCODE_SDD_SYSTEM_CONFIG_DIR) { $env:OPENCODE_SDD_SYSTEM_CONFIG_DIR } else { Join-Path $(if ($env:ProgramData) { $env:ProgramData } else { "C:\ProgramData" }) "opencode" }
 $ConfigHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
 $ConfigDir = Join-Path $ConfigHome "opencode"
 # OpenCode loads every folder in its global plugins folder; the installed plugins are the sdd-* ones.
@@ -118,6 +127,33 @@ function Install-Plugins([string]$Work, [string]$Base, [string]$Tag) {
   Write-Host "Added the plugins ($($added -join ', ')) in $PluginsDir"
 }
 
+function Install-EuProfile([string]$Work, [string]$Base, [string]$Tag) {
+  $expected = Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-eu-profile.jsonc"
+  if (-not $expected) { throw "Release $Tag doesn't include the EU profile; install sdd-v1.6.0 or later." }
+  $downloaded = Join-Path $Work "eu-profile.jsonc"
+  Get-File "$Base/opencode-eu-profile.jsonc" $downloaded
+  if ($expected.ToLowerInvariant() -ne (Get-FileHash -Algorithm SHA256 $downloaded).Hash.ToLowerInvariant()) {
+    throw "opencode-eu-profile.jsonc does not match its checksum."
+  }
+  foreach ($name in @("opencode.json", "opencode.jsonc")) {
+    $existing = Join-Path $SystemConfigDir $name
+    if (-not (Test-Path -LiteralPath $existing -PathType Leaf)) { continue }
+    if ((Get-Content -LiteralPath $existing -Raw).Contains($ProfileMarker)) {
+      Write-Host "Keeping the EU profile in $existing, which may list the providers you approved."
+      return
+    }
+    throw "$existing already holds your organisation's settings; merge compliance/eu-profile.jsonc into it by hand."
+  }
+  try {
+    New-Item -ItemType Directory -Force -Path $SystemConfigDir | Out-Null
+    Copy-Item -Force $downloaded (Join-Path $SystemConfigDir "opencode.jsonc")
+  }
+  catch [UnauthorizedAccessException] {
+    throw "Writing in $SystemConfigDir needs administrator rights; run the installer from an Administrator PowerShell."
+  }
+  Write-Host "Installed the EU profile in $(Join-Path $SystemConfigDir 'opencode.jsonc'). Every provider is denied except local ones until you allow the ones your organisation approved there; see compliance/README.md."
+}
+
 function Add-ToPath {
   if ($NoModifyPath) { return }
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -161,9 +197,20 @@ function Install-OpenCode {
     # A running background server holds the old binary; stop it so the new one can replace it.
     if (Test-Path -LiteralPath $Exe) { & $Exe service stop *> $null }
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-    Copy-Item -Force (Join-Path $work "opencode.exe") $Exe
+    # The stopped server's process can hold opencode.exe for a moment after the stop returns.
+    for ($attempt = 1; ; $attempt++) {
+      try {
+        Copy-Item -Force (Join-Path $work "opencode.exe") $Exe
+        break
+      }
+      catch [IO.IOException] {
+        if ($attempt -eq 10) { throw "Could not replace $Exe; close OpenCode and run the installer again." }
+        Start-Sleep -Seconds 1
+      }
+    }
     Write-Host "Installed $(& $Exe --version) in $InstallDir"
     if (-not $NoPlugins) { Install-Plugins $work $base $tag }
+    if ($EuProfile) { Install-EuProfile $work $base $tag }
   }
   finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
@@ -192,6 +239,13 @@ function Uninstall-OpenCode {
   Remove-Item -Force -LiteralPath $Exe -ErrorAction SilentlyContinue
   Remove-FromPath
   Write-Host "OpenCode is uninstalled. Sessions and settings are kept in your OpenCode data and config folders."
+  # The EU profile is the organisation's policy, so it is only ever removed by hand.
+  foreach ($name in @("opencode.json", "opencode.jsonc")) {
+    $existing = Join-Path $SystemConfigDir $name
+    if ((Test-Path -LiteralPath $existing -PathType Leaf) -and (Get-Content -LiteralPath $existing -Raw).Contains($ProfileMarker)) {
+      Write-Host "The EU profile in $existing is kept; delete it by hand if it is no longer needed."
+    }
+  }
 }
 
 if ($Uninstall -or $env:OPENCODE_SDD_UNINSTALL -eq "1") { Uninstall-OpenCode } else { Install-OpenCode }

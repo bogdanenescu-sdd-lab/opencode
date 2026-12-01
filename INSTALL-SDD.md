@@ -81,12 +81,13 @@ Running it again updates to the latest release.
 
 ## Options
 
-| macOS and Linux        | Windows               | Meaning                                    |
-| ---------------------- | --------------------- | ------------------------------------------ |
-| `--version sdd-v1.1.0` | `-Version sdd-v1.1.0` | Install that release instead of the latest |
-| `--no-plugins`         | `-NoPlugins`          | OpenCode only                              |
-| `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                          |
-| `--uninstall`          | `-Uninstall`          | Remove it again                            |
+| macOS and Linux        | Windows               | Meaning                                                                                           |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| `--version sdd-v1.1.0` | `-Version sdd-v1.1.0` | Install that release instead of the latest                                                        |
+| `--no-plugins`         | `-NoPlugins`          | OpenCode only                                                                                     |
+| `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                                                                                 |
+| `--uninstall`          | `-Uninstall`          | Remove it again                                                                                   |
+| `--eu-profile`         | `-EuProfile`          | Also install the EU profile as the system configuration (administrator rights; from `sdd-v1.6.0`) |
 
 With options, macOS and Linux add `bash -s --`:
 
@@ -99,6 +100,8 @@ Windows runs the script as a script block:
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
 ```
+
+`--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch. Users can't override it. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
 `sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, and in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free.
 
