@@ -49,8 +49,21 @@ These are read by OpenCode's server process when it starts, so pass them with `-
 OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
 OPENCODE_DISCOVER_API_KEY=sk-... \
 OPENCODE_DISCOVER_NAME="Unsloth Studio" \
+OPENCODE_CONFIG_CONTENT='{"compaction":{"buffer":"30%"}}' \
 opencode --standalone
 ```
+
+On Windows (PowerShell):
+
+```powershell
+$env:OPENCODE_DISCOVER_URL = "http://192.168.1.20:8888/v1"
+$env:OPENCODE_DISCOVER_API_KEY = "sk-..."
+$env:OPENCODE_DISCOVER_NAME = "Unsloth Studio"
+$env:OPENCODE_CONFIG_CONTENT = '{"compaction":{"buffer":"30%"}}'
+opencode --standalone
+```
+
+`OPENCODE_CONFIG_CONTENT` is optional. It sets the compaction buffer, explained in [Compaction](#compaction); sampling settings go in the same JSON, as [Sampling settings and overrides](#sampling-settings-and-overrides) shows.
 
 Pick a model with `/models`. Models are listed as `local/<the server's model ID>`. Discovery runs in the background, so a one-shot `opencode run -m local/...` started at the same moment as its server can fail with "Model unavailable"; start it against a server that is already running.
 
@@ -102,6 +115,25 @@ A model's own block overrides one value, for instance a context the server does 
 ```json
 { "providers": { "local": { "models": { "qwen3:8b": { "limit": { "context": 40960 } } } } } }
 ```
+
+## Compaction
+
+When a session nears the end of the context window, OpenCode summarizes its history (compaction). It compacts when 15% of the window is left by default, and the summary has only that room. A model that reasons at length before writing can run out of it, which fails with "Compaction summary reached the output token limit". Start compaction earlier to give the summary more room:
+
+```json
+{ "compaction": { "buffer": "30%" } }
+```
+
+With a 216,832-token window, 30% compacts at about 152k tokens and leaves about 65k for the summary. Raise it to `"40%"` if a summary still runs out of room. It can share one JSON with the sampling settings:
+
+```json
+{
+  "compaction": { "buffer": "30%" },
+  "providers": { "local": { "body": { "temperature": 0.6, "top_p": 0.95, "top_k": 20 } } }
+}
+```
+
+Leave out any per-model `limit` block for discovered models unless the server reports no context. Config is applied after discovery, so an old block such as `{"context":32768,"output":8192}` overrides the discovered window: compaction then runs every ~20k tokens, and its summary stops at 8,192 tokens with the same error.
 
 ## Turn it off
 
