@@ -22,7 +22,7 @@ OpenCode's `shell` tool can run a command in the background, but it only reports
 ## Install
 
 ```sh
-opencode plugin add 'git+https://github.com/anomalyco/opencode.git#path:packages/plugins/monitor'
+opencode plugin add 'git+https://github.com/bogdanenescu-sdd-lab/opencode.git#path:packages/plugins/monitor'
 ```
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`:

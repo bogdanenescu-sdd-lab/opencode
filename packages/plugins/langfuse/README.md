@@ -155,8 +155,12 @@ Traces are sent in batches every 2 seconds. Your sessions never wait for Langfus
 
 ## Install
 
+This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-langfuse`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins).
+
+Without the release, add it from Git:
+
 ```sh
-opencode plugin add 'git+https://github.com/anomalyco/opencode.git#path:packages/plugins/langfuse'
+opencode plugin add 'git+https://github.com/bogdanenescu-sdd-lab/opencode.git#sdd-release::path:packages/plugins/langfuse'
 ```
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`, with options if you need them:

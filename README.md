@@ -43,6 +43,35 @@
 
 ---
 
+### This fork (sdd-release)
+
+This branch is OpenCode with extra plugins. Its releases are OpenCode builds for macOS, Linux and Windows that include the first three plugins below.
+
+| Plugin                                                | What it adds                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [skills](packages/plugins/skills/README.md)           | Claude Code skill features: `/skill-name` commands with arguments, shell output in skills, skills run as subagents (`context: fork`), per-skill tool limits, hooks and effort, a size budget for the skill list, skills kept after compaction, web skills, `/skill install`, and `/skill-doctor`, a skills page in the terminal UI |
+| [skills-pack](packages/plugins/skills-pack/README.md) | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                                                                                                                                                                                                |
+| [langfuse](packages/plugins/langfuse/README.md)       | Traces each turn to a self-hosted Langfuse, and shows the session's cost, tokens and latency in the terminal UI and desktop app                                                                                                                                                                                                    |
+| [plan-mode](packages/plugins/plan-mode/README.md)     | Lets the model enter Plan mode and leave it once you approve the plan (not in the release; add it yourself)                                                                                                                                                                                                                        |
+| [monitor](packages/plugins/monitor/README.md)         | Watches a background command's output and wakes the session when matching lines appear (not in the release; add it yourself)                                                                                                                                                                                                       |
+| [lsp](packages/plugins/lsp/README.md)                 | Reports language server errors after each edit (not in the release; add it yourself)                                                                                                                                                                                                                                               |
+
+Install it on macOS or Linux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
+```
+
+On Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
+```
+
+[INSTALL-SDD.md](INSTALL-SDD.md) covers the options, uninstalling, configuring the plugins and publishing a release. The rest of this README is upstream OpenCode's.
+
+---
+
 ### Installation
 
 ```bash
@@ -66,12 +95,12 @@ nix run github:anomalyco/opencode  # Nix
 
 OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
 
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
+| Platform              | Download                         |
+| --------------------- | -------------------------------- |
+| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg` |
+| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`   |
+| Windows               | `opencode-desktop-win-x64.exe`   |
+| Linux                 | `.deb`, `.rpm`, or `.AppImage`   |
 
 ```bash
 # macOS (Homebrew)

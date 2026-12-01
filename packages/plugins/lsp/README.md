@@ -31,7 +31,7 @@ A server whose command isn't on `PATH` is skipped with one warning in the log; i
 ## Install the plugin
 
 ```sh
-opencode plugin add 'git+https://github.com/anomalyco/opencode.git#path:packages/plugins/lsp'
+opencode plugin add 'git+https://github.com/bogdanenescu-sdd-lab/opencode.git#path:packages/plugins/lsp'
 ```
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`.

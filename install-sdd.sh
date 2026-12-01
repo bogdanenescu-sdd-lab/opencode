@@ -52,6 +52,8 @@ while [ $# -gt 0 ]; do
 done
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+# OpenCode loads every folder in its global plugins folder; the installed plugins are the sdd-* ones.
+plugins_dir="$config_dir/plugins"
 
 # The global config file OpenCode reads, as `opencode plugin add` picks it.
 config_file() {
@@ -73,8 +75,9 @@ disable_updates() {
     return
   fi
   local entry="  \"update\": \"disable\", $MARKER"
-  # JSONC allows a trailing comma, so the line goes right after the opening brace.
-  awk -v entry="$entry" '!done && /\{/ { sub(/\{/, "{\n" entry); done = 1 } { print }' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+  # JSONC allows a trailing comma, so the line goes right after the opening brace, on a line of its own so the comment
+  # doesn't swallow what followed the brace.
+  awk -v entry="$entry" '!done && /\{/ { sub(/\{/, "{\n" entry "\n"); done = 1 } { print }' "$file" >"$file.tmp" && mv "$file.tmp" "$file"
 }
 
 platform() {
@@ -102,6 +105,41 @@ download() {
 
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# The checksum checksums.txt lists for a release file, or nothing when the release doesn't have it.
+listed_checksum() {
+  awk -v name="$2" '$2 == name || $2 == "*" name { print $1 }' "$1"
+}
+
+# Removes this fork's plugins that earlier releases added from Git, by the exact text they were added with.
+remove_git_plugins() {
+  local bin="$1" file
+  file=$(config_file)
+  [ -f "$file" ] || return 0
+  { grep -o "\"git+https://github.com/$REPO\.git#[^\"]*\"" "$file" || true; } | tr -d '"' | while read -r spec; do
+    "$bin" plugin remove "$spec" >/dev/null && say "Removed plugin $spec"
+  done
+}
+
+install_plugins() {
+  local work="$1" base="$2" tag="$3" expected
+  expected=$(listed_checksum "$work/checksums.txt" opencode-plugins.tar.gz)
+  if [ -z "$expected" ]; then
+    say "Release $tag doesn't include the plugins; install sdd-v1.1.0 or later to get them."
+    return 0
+  fi
+  download "$base/opencode-plugins.tar.gz" "$work/plugins.tar.gz" || fail "could not download the plugins from release $tag"
+  [ "$expected" = "$(sha256 "$work/plugins.tar.gz")" ] || fail "opencode-plugins.tar.gz does not match its checksum"
+  mkdir -p "$work/plugins" && tar -xzf "$work/plugins.tar.gz" -C "$work/plugins"
+  remove_git_plugins "$INSTALL_DIR/opencode"
+  mkdir -p "$plugins_dir"
+  for plugin in $PLUGINS; do
+    # Replaced whole, so no file of an older version is left behind.
+    rm -rf "${plugins_dir:?}/sdd-$plugin"
+    mv "$work/plugins/sdd-$plugin" "$plugins_dir/sdd-$plugin"
+  done
+  say "Added the skills, skills-pack and langfuse plugins in $plugins_dir"
 }
 
 add_to_path() {
@@ -145,7 +183,7 @@ install_opencode() {
   # Large downloads can be cut off; curl retries them, resuming where it stopped.
   download "$base/$archive" "$work/$archive" || fail "could not download $archive from release $tag (check the tag and your connection)"
   download "$base/checksums.txt" "$work/checksums.txt" || fail "could not download checksums.txt from release $tag"
-  expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$work/checksums.txt")
+  expected=$(listed_checksum "$work/checksums.txt" "$archive")
   actual=$(sha256 "$work/$archive")
   [ -n "$expected" ] && [ "$expected" = "$actual" ] || fail "$archive does not match its checksum; nothing was installed"
 
@@ -157,15 +195,7 @@ install_opencode() {
   chmod 755 "$INSTALL_DIR/opencode"
   say "Installed $("$INSTALL_DIR/opencode" --version 2>/dev/null || echo opencode) in $INSTALL_DIR"
 
-  if [ "$plugins" = true ] && ! command -v git >/dev/null 2>&1; then
-    say "git is not installed, so the plugins were not added. Install git and run this again to add them."
-  elif [ "$plugins" = true ]; then
-    for plugin in $PLUGINS; do
-      say "Adding the $plugin plugin..."
-      "$INSTALL_DIR/opencode" plugin add "git+https://github.com/$REPO.git#$tag::path:packages/plugins/$plugin" ||
-        say "Could not add the $plugin plugin; OpenCode works without it."
-    done
-  fi
+  if [ "$plugins" = true ]; then install_plugins "$work" "$base" "$tag"; fi
   disable_updates
   add_to_path
   say "Done. Run: opencode"
@@ -175,12 +205,11 @@ uninstall_opencode() {
   local bin="$INSTALL_DIR/opencode" file
   [ -x "$bin" ] || bin=$(command -v opencode || true)
   file=$(config_file)
-  if [ -n "$bin" ] && [ -f "$file" ]; then
-    # Only this fork's plugin entries, by the exact text they were added with.
-    { grep -o "\"git+https://github.com/$REPO\.git#[^\"]*\"" "$file" || true; } | tr -d '"' | while read -r spec; do
-      "$bin" plugin remove "$spec" >/dev/null && say "Removed plugin $spec"
-    done
-  fi
+  # Stops the background server first, so it isn't using the plugins while they are removed.
+  if [ -n "$bin" ]; then "$bin" service stop >/dev/null 2>&1 || true; fi
+  if [ -n "$bin" ]; then remove_git_plugins "$bin"; fi
+  for plugin in $PLUGINS; do rm -rf "${plugins_dir:?}/sdd-$plugin"; done
+  rmdir "$plugins_dir" 2>/dev/null || true
   if [ -f "$file" ]; then
     { grep -Fv "$MARKER" "$file" || true; } >"$file.tmp" && mv "$file.tmp" "$file"
   fi

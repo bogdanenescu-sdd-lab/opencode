@@ -1,3 +1,5 @@
+// A .tsx file although it has no JSX: the terminal UI supplies solid-js only to .tsx files, and the released plugin has
+// no node_modules to find it in.
 import { createEffect, createSignal, on, onCleanup, type Accessor } from "solid-js"
 import type { Status, Summary } from "../../rpc.js"
 import type { ViewPorts } from "./ports.js"
