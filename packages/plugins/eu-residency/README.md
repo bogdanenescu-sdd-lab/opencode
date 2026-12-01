@@ -32,7 +32,24 @@ Each key is a provider ID, as model references show it (`mistral/mistral-large-l
 
 `evidence` is optional: where the decision is documented, such as the data processing agreement.
 
-Rules that check a provider's region and deployment type for Amazon Bedrock, Google Vertex AI and Azure, and the address of self-hosted servers, come in the next releases.
+Rules that check Google Vertex AI and Azure, and the address of self-hosted servers, come in the next releases.
+
+### Amazon Bedrock
+
+```jsonc
+"amazon-bedrock": { "rule": "amazon-bedrock", "evidence": "https://legal.example.com/dpa/aws" }
+```
+
+- **The region requests go to must be approved.** That is the region of a custom or VPC endpoint (`baseURL` or `endpoint`), or else `AWS_REGION` / `AWS_DEFAULT_REGION`. Without either, OpenCode uses `us-east-1`, and every Bedrock model is hidden.
+- **Approved regions by default** are those of EU member states: `eu-central-1` (Frankfurt), `eu-west-1` (Ireland), `eu-west-3` (Paris), `eu-north-1` (Stockholm), `eu-south-1` (Milan) and `eu-south-2` (Spain). London (`eu-west-2`) and Zurich (`eu-central-2`) are in Europe but outside the EU. List `regions` to accept them, or any other set:
+
+  ```jsonc
+  "amazon-bedrock": { "rule": "amazon-bedrock", "regions": ["eu-central-1", "eu-west-2"] }
+  ```
+
+- **Models must stay in those regions.** Regional model IDs and `eu.` cross-region inference profiles are offered. `global.`, `us.`, `us-gov.`, `apac.`, `jp.`, `au.` and `ca.` profiles may process elsewhere and are hidden. An application inference profile (`arn:aws:bedrock:<region>:…`) is offered only when its region is approved.
+
+AWS decides which regions an `eu.` profile routes between. Check that list against your approved regions in the AWS documentation.
 
 To try a policy before deploying the system copy, name it in `OPENCODE_EU_RESIDENCY_POLICY`:
 

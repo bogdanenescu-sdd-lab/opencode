@@ -23,6 +23,11 @@
     // "infomaniak": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
     // "berget": { "rule": "trusted", "evidence": "<link to your signed data processing agreement>" },
 
+    // Amazon Bedrock: requests must go to an EU member state's region (AWS_REGION, or the region of a custom or VPC
+    // endpoint), and only regional models and eu. inference profiles are offered. Add "regions" to change the list,
+    // for example ["eu-central-1", "eu-west-2"] to accept London.
+    // "amazon-bedrock": { "rule": "amazon-bedrock", "evidence": "<link to your agreement with AWS>" },
+
     // SAP AI Core processes in the region of your SAP BTP subaccount; allow it when that region is in the EU.
     // "sap-ai-core": { "rule": "trusted", "evidence": "<subaccount and region, and your agreement with SAP>" },
   },

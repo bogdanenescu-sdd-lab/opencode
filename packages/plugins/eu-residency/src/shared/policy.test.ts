@@ -104,7 +104,26 @@ describe("the policy this fork ships", () => {
       "stackit",
       "infomaniak",
       "berget",
+      "amazon-bedrock",
       "sap-ai-core",
     ])
+  })
+})
+
+describe("amazon-bedrock rule", () => {
+  test("reads its optional regions", () => {
+    expect(
+      parsePolicy("p", `{ "providers": { "amazon-bedrock": { "rule": "amazon-bedrock", "regions": ["eu-west-2"] } } }`),
+    ).toEqual({
+      status: "on",
+      path: "p",
+      policy: { providers: { "amazon-bedrock": { rule: "amazon-bedrock", regions: ["eu-west-2"] } } },
+    })
+  })
+
+  test("refuses an empty region list, which would hide every model without saying why", () => {
+    expect(parsePolicy("p", `{ "providers": { "b": { "rule": "amazon-bedrock", "regions": [] } } }`).status).toBe(
+      "invalid",
+    )
   })
 })
