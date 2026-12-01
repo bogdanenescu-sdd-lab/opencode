@@ -658,6 +658,22 @@
         "solid-js": ">=1.9.0",
       },
     },
+    "packages/plugins/local-discovery": {
+      "name": "@opencode/plugin-local-discovery",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@opencode/schema": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/plugins/lsp": {
       "name": "@opencode/plugin-lsp",
       "version": "2.4.3",
@@ -2014,6 +2030,8 @@
     "@opencode/plugin-figma": ["@opencode/plugin-figma@workspace:packages/plugins/figma"],
 
     "@opencode/plugin-langfuse": ["@opencode/plugin-langfuse@workspace:packages/plugins/langfuse"],
+
+    "@opencode/plugin-local-discovery": ["@opencode/plugin-local-discovery@workspace:packages/plugins/local-discovery"],
 
     "@opencode/plugin-lsp": ["@opencode/plugin-lsp@workspace:packages/plugins/lsp"],
 

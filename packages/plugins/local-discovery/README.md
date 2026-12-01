@@ -1,0 +1,110 @@
+# Local discovery
+
+Lists the models an OpenAI-compatible server has loaded, with the context window it actually holds, so OpenCode works with whatever model the server runs without a per-model block in your config.
+
+It reads the server's `/v1/models` and, where the server has one, llama.cpp's `/props`. For each loaded model it sets:
+
+- **Context**, from the first figure the server reports. In order:
+  - `/props` `n_ctx` (llama.cpp and Unsloth Studio: what each request slot holds).
+  - `context_length` (Unsloth Studio, LM Studio).
+  - `loaded_context_length`.
+  - `max_model_len` (vLLM).
+  - `context_window`.
+  - `max_context_length`.
+  - `meta.n_ctx_train` (llama.cpp's training size).
+- **Output**, the whole context window. Prompt and reply share the window, and OpenCode fits each request's output limit to the room the prompt leaves. A long reasoning reply can therefore finish instead of stopping with "Response still truncated after two output token limit continuations".
+- **Images**, accepted only when `/props` says the model takes them.
+- **Tools**, assumed, because servers do not report tool support and an agent without tools can do nothing.
+
+The server is asked again every 30 seconds. Loading another model makes it appear without restarting OpenCode, and a model the server stops running disappears. A server that stops answering keeps its last models, and the outage is logged once.
+
+| Server                     | Context found                                   |
+| -------------------------- | ----------------------------------------------- |
+| Unsloth Studio             | Yes, the loaded context (`/props`)              |
+| llama.cpp `llama-server`   | Yes, the slot context (`/props`)                |
+| vLLM                       | Yes, `max_model_len`                            |
+| LM Studio (`/v1` endpoint) | No; OpenCode's built-in LM Studio provider does |
+| Ollama (`/v1` endpoint)    | No; OpenCode's built-in Ollama provider does    |
+
+When the server does not report a context, OpenCode's default of 200,000 tokens applies. Set the real one in config, as shown at the end of this page.
+
+## Install
+
+It is included in this fork's [releases](../../INSTALL-SDD.md). It does nothing until a server is set.
+
+## Point it at a server
+
+### With environment variables
+
+These are read by OpenCode's server process when it starts, so pass them with `--standalone`, which starts a private server from this terminal's environment. The shared background server keeps the environment it started with; run `opencode service stop` after changing variables it should see.
+
+| Variable                     | Meaning                                                       |
+| ---------------------------- | ------------------------------------------------------------- |
+| `OPENCODE_DISCOVER_URL`      | The OpenAI-compatible base, such as `http://host:8888/v1`     |
+| `OPENCODE_DISCOVER_API_KEY`  | Sent as `Authorization: Bearer <key>`, if set                 |
+| `OPENCODE_DISCOVER_NAME`     | The provider's name in the model list. Default `Local models` |
+| `OPENCODE_DISCOVER_PROVIDER` | The provider ID in model references. Default `local`          |
+
+```sh
+OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
+OPENCODE_DISCOVER_API_KEY=sk-... \
+OPENCODE_DISCOVER_NAME="Unsloth Studio" \
+opencode --standalone
+```
+
+Pick a model with `/models`. Models are listed as `local/<the server's model ID>`. Discovery runs in the background, so a one-shot `opencode run -m local/...` started at the same moment as its server can fail with "Model unavailable"; start it against a server that is already running.
+
+### With plugin options
+
+For several servers, or a key kept in another variable, name the plugin's folder in `plugins` in `~/.config/opencode/opencode.json`:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "/Users/you/.config/opencode/plugins/sdd-local-discovery", // C:/Users/you/... on Windows
+      "options": {
+        "providers": {
+          "unsloth": {
+            "name": "Unsloth Studio",
+            "baseURL": "http://192.168.1.20:8888/v1",
+            "apiKeyEnv": "UNSLOTH_API_KEY",
+          },
+          "vllm-gpu": { "baseURL": "http://gpu-box:8000/v1" },
+        },
+        "refreshSeconds": 30,
+      },
+    },
+  ],
+}
+```
+
+| Option                           | Meaning                                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `providers.<id>.baseURL`         | Required. The OpenAI-compatible base                                                                     |
+| `providers.<id>.name`            | The provider's name in the model list. Default: the ID                                                   |
+| `providers.<id>.apiKeyEnv`       | The environment variable holding the key. Keys are never options, since config files are often committed |
+| `providers.<id>.includeUnloaded` | Also list models the server has but has not loaded. Default `false`                                      |
+| `refreshSeconds`                 | How often each server is asked, 5 to 3600. Default `30`                                                  |
+
+Invalid options turn the plugin off with a warning in the server log rather than guessing which server was meant.
+
+## Sampling settings and overrides
+
+Your config is applied after discovery, so anything set there wins. A provider-level `body` sends the same sampling settings to every model of that server:
+
+```json
+{ "providers": { "local": { "body": { "temperature": 0.6, "top_p": 0.95, "top_k": 20, "presence_penalty": 1.5 } } } }
+```
+
+A model's own block overrides one value, for instance a context the server does not report:
+
+```json
+{ "providers": { "local": { "models": { "qwen3:8b": { "limit": { "context": 40960 } } } } } }
+```
+
+## Turn it off
+
+```jsonc
+{ "plugins": ["-opencode.local-discovery"] }
+```
