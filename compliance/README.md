@@ -69,7 +69,7 @@ Then remove the leading `//` from its line in the system configuration. The prof
 
 Being listed is not a statement that a provider is compliant. Contracts, regions and model availability change; check them when you approve a provider and when you review the list.
 
-The `eu-residency` plugin, which comes next, will check the region and deployment type of each allowed provider and hide models that would process outside the EU.
+The [`eu-residency` plugin](../packages/plugins/eu-residency/README.md) adds a second check at the model level. It hides the models of every provider its policy doesn't name, including providers that plugins add, which `provider.use` policies can miss when the plugin loads after them. Region and deployment-type checks for Azure, Amazon Bedrock and Google Vertex AI follow.
 
 ### Requests OpenCode still makes
 
@@ -98,6 +98,7 @@ These follow, one at a time:
 
 ## Known limits
 
+- **Plugin load order.** OpenCode applies `provider.use` policies when providers are listed, in the order plugins load. A provider added by a plugin that loads later, such as the local servers local-discovery finds, can escape them. The `eu-residency` plugin closes this by working on the finished model list. It loads a few seconds after start-up; until then only the profile's own policies apply.
 - **No mid-request block.** OpenCode's plugin interface cannot stop a model request once it has started. These controls therefore keep non-compliant providers and models from being registered at all, and record anything unexpected. A hook that can refuse a request would need a change to OpenCode itself, which is proposed upstream rather than made in this fork.
 - **Erasure.** Deleting a session removes its messages, but not:
   - the snapshot history OpenCode keeps for undo;
