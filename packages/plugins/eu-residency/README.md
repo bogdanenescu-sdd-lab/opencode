@@ -32,7 +32,7 @@ Each key is a provider ID, as model references show it (`mistral/mistral-large-l
 
 `evidence` is optional: where the decision is documented, such as the data processing agreement.
 
-Rules that check Google Vertex AI and Azure, and the address of self-hosted servers, come in the next releases.
+Rules that check Azure, and the address of self-hosted servers, come in the next releases.
 
 ### Amazon Bedrock
 
@@ -50,6 +50,23 @@ Rules that check Google Vertex AI and Azure, and the address of self-hosted serv
 - **Models must stay in those regions.** Regional model IDs and `eu.` cross-region inference profiles are offered. `global.`, `us.`, `us-gov.`, `apac.`, `jp.`, `au.` and `ca.` profiles may process elsewhere and are hidden. An application inference profile (`arn:aws:bedrock:<region>:…`) is offered only when its region is approved.
 
 AWS decides which regions an `eu.` profile routes between. Check that list against your approved regions in the AWS documentation.
+
+### Google Vertex AI
+
+```jsonc
+"google-vertex": { "rule": "google-vertex", "evidence": "https://legal.example.com/dpa/google-cloud" }
+```
+
+- **The location requests go to must be approved.** That is the location of a custom endpoint (`baseURL`), or else `GOOGLE_VERTEX_LOCATION`, `GOOGLE_CLOUD_LOCATION` or `VERTEX_LOCATION`. Without either, OpenCode uses `global`, which may process anywhere, and every Vertex model is hidden.
+- **Approved locations by default** are:
+  - the `eu` multi-region;
+  - the locations in EU member states: `europe-west1` (Belgium), `europe-west3` (Frankfurt), `europe-west4` (Netherlands), `europe-west8` (Milan), `europe-west9` (Paris), `europe-west10` (Berlin), `europe-west12` (Turin), `europe-north1` (Finland), `europe-north2` (Stockholm), `europe-central2` (Warsaw) and `europe-southwest1` (Madrid).
+
+  London (`europe-west2`) and Zurich (`europe-west6`) are outside the EU. List `locations` to accept them, or any other set.
+
+- **Location covers every model.** Vertex AI serves every model of the provider from the location requests go to, so the location decides for all of them.
+
+Partner models served through their own Vertex provider entry need their own line in the policy.
 
 To try a policy before deploying the system copy, name it in `OPENCODE_EU_RESIDENCY_POLICY`:
 

@@ -28,6 +28,11 @@
     // for example ["eu-central-1", "eu-west-2"] to accept London.
     // "amazon-bedrock": { "rule": "amazon-bedrock", "evidence": "<link to your agreement with AWS>" },
 
+    // Google Vertex AI: requests must go to the eu multi-region or a location in an EU member state
+    // (GOOGLE_VERTEX_LOCATION, or the location of a custom endpoint). global is hidden. Add "locations" to change the
+    // list, for example ["eu", "europe-west2"] to accept London.
+    // "google-vertex": { "rule": "google-vertex", "evidence": "<link to your agreement with Google Cloud>" },
+
     // SAP AI Core processes in the region of your SAP BTP subaccount; allow it when that region is in the EU.
     // "sap-ai-core": { "rule": "trusted", "evidence": "<subaccount and region, and your agreement with SAP>" },
   },

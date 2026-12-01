@@ -1,5 +1,6 @@
 import type { Policy, ProviderRule } from "../../shared/policy.js"
 import { bedrockModelProblem, bedrockRegion, defaultBedrockRegions } from "./bedrock.js"
+import { defaultVertexLocations, vertexLocation } from "./vertex.js"
 
 /** A provider as the guard sees it: its settings, and its models with the ID each sends to the provider's API. */
 export interface ProviderInput {
@@ -37,6 +38,11 @@ export function describe(hidden: readonly Hidden[]) {
 
 function checkRule(rule: ProviderRule, provider: ProviderInput): Hidden[] {
   if (rule.rule === "trusted") return []
+  if (rule.rule === "google-vertex") {
+    const location = vertexLocation(provider.settings)
+    if ((rule.locations ?? defaultVertexLocations).includes(location)) return []
+    return [{ providerID: provider.id, reason: `location ${location} is not an approved EU location` }]
+  }
   const regions = rule.regions ?? defaultBedrockRegions
   const region = bedrockRegion(provider.settings)
   if (!regions.includes(region))
