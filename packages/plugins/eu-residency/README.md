@@ -6,7 +6,7 @@ It does nothing until an administrator writes a policy.
 
 ## The policy
 
-An administrator writes `eu-residency.jsonc` next to OpenCode's system configuration, where the [EU profile](../../../compliance/eu-profile.jsonc) is installed:
+An administrator keeps `eu-residency.jsonc` next to OpenCode's system configuration, where the [EU profile](../../../compliance/eu-profile.jsonc) is installed. `install-sdd.sh --eu-profile` and `install-sdd.ps1 -EuProfile` install the [policy this fork ships](../../../compliance/eu-residency.jsonc), which allows local and self-hosted servers and lists the EU-based providers commented out, for an administrator to approve:
 
 | System  | Path                                                       |
 | ------- | ---------------------------------------------------------- |

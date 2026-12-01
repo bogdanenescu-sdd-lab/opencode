@@ -16,8 +16,8 @@ param(
   [switch]$NoPlugins,
   # Don't add OpenCode to the user's PATH.
   [switch]$NoModifyPath,
-  # Also install the EU profile as the system configuration, which users can't override. Needs an Administrator
-  # PowerShell. See compliance/README.md.
+  # Also install the EU profile as the system configuration, which users can't override, and the EU residency policy
+  # beside it. Needs an Administrator PowerShell. See compliance/README.md.
   [switch]$EuProfile
 )
 
@@ -127,31 +127,58 @@ function Install-Plugins([string]$Work, [string]$Base, [string]$Tag) {
   Write-Host "Added the plugins ($($added -join ', ')) in $PluginsDir"
 }
 
-function Install-EuProfile([string]$Work, [string]$Base, [string]$Tag) {
-  $expected = Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-eu-profile.jsonc"
+# Downloads a release file into the work folder and checks it against checksums.txt.
+function Get-CheckedFile([string]$Work, [string]$Base, [string]$Tag, [string]$Name) {
+  $expected = Get-ListedChecksum (Join-Path $Work "checksums.txt") $Name
   if (-not $expected) { throw "Release $Tag doesn't include the EU profile; install sdd-v1.6.0 or later." }
-  $downloaded = Join-Path $Work "eu-profile.jsonc"
-  Get-File "$Base/opencode-eu-profile.jsonc" $downloaded
-  if ($expected.ToLowerInvariant() -ne (Get-FileHash -Algorithm SHA256 $downloaded).Hash.ToLowerInvariant()) {
-    throw "opencode-eu-profile.jsonc does not match its checksum."
+  $file = Join-Path $Work $Name
+  Get-File "$Base/$Name" $file
+  if ($expected.ToLowerInvariant() -ne (Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant()) {
+    throw "$Name does not match its checksum."
   }
-  foreach ($name in @("opencode.json", "opencode.jsonc")) {
-    $existing = Join-Path $SystemConfigDir $name
-    if (-not (Test-Path -LiteralPath $existing -PathType Leaf)) { continue }
-    if ((Get-Content -LiteralPath $existing -Raw).Contains($ProfileMarker)) {
-      Write-Host "Keeping the EU profile in $existing, which may list the providers you approved."
-      return
-    }
-    throw "$existing already holds your organisation's settings; merge compliance/eu-profile.jsonc into it by hand."
-  }
+  return $file
+}
+
+function Install-EuProfile([string]$Work, [string]$Base, [string]$Tag) {
+  $profileFile = Get-CheckedFile $Work $Base $Tag "opencode-eu-profile.jsonc"
+  $policyFile = Get-CheckedFile $Work $Base $Tag "opencode-eu-residency.jsonc"
   try {
-    New-Item -ItemType Directory -Force -Path $SystemConfigDir | Out-Null
-    Copy-Item -Force $downloaded (Join-Path $SystemConfigDir "opencode.jsonc")
+    Install-ProfileFile $profileFile
+    Install-ResidencyPolicy $policyFile
   }
   catch [UnauthorizedAccessException] {
     throw "Writing in $SystemConfigDir needs administrator rights; run the installer from an Administrator PowerShell."
   }
-  Write-Host "Installed the EU profile in $(Join-Path $SystemConfigDir 'opencode.jsonc'). Every provider is denied except local ones until you allow the ones your organisation approved there; see compliance/README.md."
+  Write-Host "Every provider is denied except local ones until you allow the ones your organisation approved in both files; see compliance/README.md."
+}
+
+# The EU profile as the system configuration. One it installed before is kept, since it may list the providers an
+# admin approved since; a system configuration it didn't write stops the installer.
+function Install-ProfileFile([string]$Source) {
+  foreach ($name in @("opencode.json", "opencode.jsonc")) {
+    $existing = Join-Path $SystemConfigDir $name
+    if (-not (Test-Path -LiteralPath $existing -PathType Leaf)) { continue }
+    if ((Get-Content -LiteralPath $existing -Raw).Contains($ProfileMarker)) {
+      Write-Host "Keeping the EU profile in $existing."
+      return
+    }
+    throw "$existing already holds your organisation's settings; merge compliance/eu-profile.jsonc into it by hand."
+  }
+  New-Item -ItemType Directory -Force -Path $SystemConfigDir | Out-Null
+  Copy-Item -Force $Source (Join-Path $SystemConfigDir "opencode.jsonc")
+  Write-Host "Installed the EU profile in $(Join-Path $SystemConfigDir 'opencode.jsonc')."
+}
+
+# The eu-residency plugin's policy. An existing one is the organisation's, whoever wrote it, so it is kept.
+function Install-ResidencyPolicy([string]$Source) {
+  $target = Join-Path $SystemConfigDir "eu-residency.jsonc"
+  if (Test-Path -LiteralPath $target -PathType Leaf) {
+    Write-Host "Keeping the EU residency policy in $target."
+    return
+  }
+  New-Item -ItemType Directory -Force -Path $SystemConfigDir | Out-Null
+  Copy-Item -Force $Source $target
+  Write-Host "Installed the EU residency policy in $target."
 }
 
 function Add-ToPath {
@@ -239,12 +266,16 @@ function Uninstall-OpenCode {
   Remove-Item -Force -LiteralPath $Exe -ErrorAction SilentlyContinue
   Remove-FromPath
   Write-Host "OpenCode is uninstalled. Sessions and settings are kept in your OpenCode data and config folders."
-  # The EU profile is the organisation's policy, so it is only ever removed by hand.
+  # The EU profile and residency policy are the organisation's, so they are only ever removed by hand.
   foreach ($name in @("opencode.json", "opencode.jsonc")) {
     $existing = Join-Path $SystemConfigDir $name
     if ((Test-Path -LiteralPath $existing -PathType Leaf) -and (Get-Content -LiteralPath $existing -Raw).Contains($ProfileMarker)) {
       Write-Host "The EU profile in $existing is kept; delete it by hand if it is no longer needed."
     }
+  }
+  $policy = Join-Path $SystemConfigDir "eu-residency.jsonc"
+  if (Test-Path -LiteralPath $policy -PathType Leaf) {
+    Write-Host "The EU residency policy in $policy is kept; delete it by hand if it is no longer needed."
   }
 }
 

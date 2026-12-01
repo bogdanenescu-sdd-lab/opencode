@@ -76,3 +76,35 @@ describe("readPolicy", () => {
     })
   })
 })
+
+describe("the policy this fork ships", () => {
+  test("is a valid policy that allows only local and self-hosted servers until an admin approves more", async () => {
+    const file = new URL("../../../../../compliance/eu-residency.jsonc", import.meta.url).pathname
+    const result = parsePolicy(file, await Bun.file(file).text())
+    expect(result.status === "on" && Object.keys(result.policy.providers)).toEqual([
+      "local",
+      "ollama",
+      "lmstudio",
+      "vllm",
+    ])
+  })
+
+  test("is still valid with every listed provider approved", async () => {
+    const file = new URL("../../../../../compliance/eu-residency.jsonc", import.meta.url).pathname
+    const approved = (await Bun.file(file).text()).replace(/^(\s*)\/\/ (".*": \{ "rule")/gm, "$1$2")
+    const result = parsePolicy(file, approved)
+    expect(result.status === "on" && Object.keys(result.policy.providers)).toEqual([
+      "local",
+      "ollama",
+      "lmstudio",
+      "vllm",
+      "mistral",
+      "scaleway",
+      "ovhcloud",
+      "stackit",
+      "infomaniak",
+      "berget",
+      "sap-ai-core",
+    ])
+  })
+})

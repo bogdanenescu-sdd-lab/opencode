@@ -25,8 +25,9 @@ Usage: install-sdd.sh [options]
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
-      --eu-profile      Also install the EU profile as the system configuration, which users can't override
-                        (asks for an administrator password); see compliance/README.md
+      --eu-profile      Also install the EU profile as the system configuration, which users can't override,
+                        and the EU residency policy beside it (asks for an administrator password); see
+                        compliance/README.md
   -h, --help            Show this help
 EOF
 }
@@ -115,28 +116,57 @@ as_admin() {
   sudo "$@"
 }
 
-install_eu_profile() {
-  local work="$1" base="$2" tag="$3" expected dir name target
-  expected=$(listed_checksum "$work/checksums.txt" opencode-eu-profile.jsonc)
+# Downloads a release file into the work folder and checks it against checksums.txt.
+download_checked() {
+  local work="$1" base="$2" tag="$3" name="$4" expected
+  expected=$(listed_checksum "$work/checksums.txt" "$name")
   [ -n "$expected" ] || fail "release $tag doesn't include the EU profile; install sdd-v1.6.0 or later"
-  download "$base/opencode-eu-profile.jsonc" "$work/eu-profile.jsonc" || fail "could not download the EU profile from release $tag"
-  [ "$expected" = "$(sha256 "$work/eu-profile.jsonc")" ] || fail "opencode-eu-profile.jsonc does not match its checksum"
+  download "$base/$name" "$work/$name" || fail "could not download $name from release $tag"
+  [ "$expected" = "$(sha256 "$work/$name")" ] || fail "$name does not match its checksum"
+}
+
+install_eu_profile() {
+  local work="$1" base="$2" tag="$3" dir
+  download_checked "$work" "$base" "$tag" opencode-eu-profile.jsonc
+  download_checked "$work" "$base" "$tag" opencode-eu-residency.jsonc
   dir=$(system_config_dir)
+  install_profile "$work" "$dir"
+  install_residency_policy "$work" "$dir"
+  say "Every provider is denied except local ones until you allow the ones your organisation approved in both files;"
+  say "see compliance/README.md."
+}
+
+# The EU profile as the system configuration. One it installed before is kept, since it may list the providers an
+# admin approved since; a system configuration it didn't write stops the installer.
+install_profile() {
+  local work="$1" dir="$2" name target
   for name in opencode.json opencode.jsonc; do
     target="$dir/$name"
     [ -f "$target" ] || continue
     if grep -Fq "$PROFILE_MARKER" "$target"; then
-      say "Keeping the EU profile in $target, which may list the providers you approved."
+      say "Keeping the EU profile in $target."
       return 0
     fi
     fail "$target already holds your organisation's settings; merge compliance/eu-profile.jsonc into it by hand"
   done
   target="$dir/opencode.jsonc"
   as_admin "$dir" mkdir -p "$dir"
-  as_admin "$dir" cp "$work/eu-profile.jsonc" "$target"
+  as_admin "$dir" cp "$work/opencode-eu-profile.jsonc" "$target"
   as_admin "$dir" chmod 644 "$target"
-  say "Installed the EU profile in $target. Every provider is denied except local ones until you allow the ones"
-  say "your organisation approved there; see compliance/README.md."
+  say "Installed the EU profile in $target."
+}
+
+# The eu-residency plugin's policy. An existing one is the organisation's, whoever wrote it, so it is kept.
+install_residency_policy() {
+  local work="$1" dir="$2" target="$2/eu-residency.jsonc"
+  if [ -f "$target" ]; then
+    say "Keeping the EU residency policy in $target."
+    return 0
+  fi
+  as_admin "$dir" mkdir -p "$dir"
+  as_admin "$dir" cp "$work/opencode-eu-residency.jsonc" "$target"
+  as_admin "$dir" chmod 644 "$target"
+  say "Installed the EU residency policy in $target."
 }
 
 platform() {
@@ -282,12 +312,15 @@ uninstall_opencode() {
   rm -f "$INSTALL_DIR/opencode"
   rmdir "$INSTALL_DIR" 2>/dev/null || true
   say "OpenCode is uninstalled. Sessions and settings are kept in ${XDG_DATA_HOME:-$HOME/.local/share}/opencode and $config_dir."
-  # The EU profile is the organisation's policy, so it is only ever removed by hand.
+  # The EU profile and residency policy are the organisation's, so they are only ever removed by hand.
   for name in opencode.json opencode.jsonc; do
     if grep -Fqs "$PROFILE_MARKER" "$(system_config_dir)/$name"; then
       say "The EU profile in $(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
     fi
   done
+  if [ -f "$(system_config_dir)/eu-residency.jsonc" ]; then
+    say "The EU residency policy in $(system_config_dir)/eu-residency.jsonc is kept; delete it by hand if it is no longer needed."
+  fi
 }
 
 if [ "$uninstall" = true ]; then uninstall_opencode; else install_opencode; fi
