@@ -52,7 +52,8 @@ jobs:
   affected:
     name: affected packages
     if: ${{ !github.event.pull_request.draft && github.event_name != 'pull_request' }}
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Forks have no Blacksmith runners, so a job asking for one waits until GitHub cancels it.
+    runs-on: ${{ github.event.repository.fork && 'ubuntu-24.04' || 'blacksmith-4vcpu-ubuntu-2404' }}
     outputs:
       e2e: ${{ steps.packages.outputs.app }}
     steps:
@@ -88,7 +89,8 @@ jobs:
         # The release gate skips Windows while Bun crashes in the file watcher on Windows runners in about one run
         # in five.
         settings: ${{ fromJSON((github.event_name == 'pull_request' || inputs.release_gate) && '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"}]' || '[{"name":"linux","host":"blacksmith-4vcpu-ubuntu-2404"},{"name":"windows","host":"blacksmith-4vcpu-windows-2025"}]') }}
-    runs-on: ${{ matrix.settings.host }}
+    # Forks have no Blacksmith runners; GitHub's hosted ones also have four vCPUs on public repositories.
+    runs-on: ${{ github.event.repository.fork && (matrix.settings.name == 'windows' && 'windows-2025' || 'ubuntu-24.04') || matrix.settings.host }}
     defaults:
       run:
         shell: bash
@@ -115,6 +117,19 @@ jobs:
       - name: Check Effect simplifications
         if: runner.os == 'Linux'
         run: bun run lint:effect-simplifications
+
+      # GitHub's hosted Ubuntu image, used on forks, has no ripgrep, and tests may not download it. Same version as
+      # packages/core/src/ripgrep/binary.ts. It does have PowerShell, whose first start can outlast a test's 15 s
+      # limit, so it is started once here.
+      - name: Prepare the hosted runner
+        if: github.event.repository.fork && runner.os == 'Linux'
+        run: |
+          pwsh -NoProfile -Command 'Write-Output ready'
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz \
+            | tar -xz --strip-components=1 -C "$HOME/.local/bin" ripgrep-15.1.0-x86_64-unknown-linux-musl/rg
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/rg" --version
 
       - name: Configure git identity
         run: |

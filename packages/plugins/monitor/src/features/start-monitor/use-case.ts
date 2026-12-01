@@ -68,7 +68,7 @@ const watch = Effect.fnUntraced(function* (ports: MonitorPorts, id: string, requ
 
   const result = yield* loop(initial, 0).pipe(
     Effect.timeoutOption(Duration.seconds(rules.timeoutSeconds)),
-    Effect.catch(() => Effect.succeed(Option.some<StopReason>("unreadable"))),
+    Effect.orElseSucceed(() => Option.some<StopReason>("unreadable")),
   )
   // A timeout or an unreadable file is not urgent, so it waits for the session's next wake instead of starting one.
   // An exit needs no notice of its own: the background shell already reports it.

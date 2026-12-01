@@ -22,7 +22,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
+        # GitHub's macOS arm64 runners are often short of capacity, and a job none picks up is cancelled, failing the
+        # run. The Intel pool is picked up, and the installer and plugins are the same on both; check arm64 by hand.
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
