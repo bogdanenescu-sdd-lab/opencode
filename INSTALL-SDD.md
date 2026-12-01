@@ -1,6 +1,6 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with seven plugins included:
+This fork (`sdd-release`) ships its own OpenCode build with eight plugins included:
 
 | Plugin                                                        | What it adds                                                                                                                                               |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,6 +11,7 @@ This fork (`sdd-release`) ships its own OpenCode build with seven plugins includ
 | [monitor](packages/plugins/monitor/README.md)                 | Watches a background command's output and wakes the session when matching lines appear                                                                     |
 | [lsp](packages/plugins/lsp/README.md)                         | Reports language server errors after each edit, for the language servers you have installed                                                                |
 | [local-discovery](packages/plugins/local-discovery/README.md) | Lists the models a local server (Unsloth Studio, llama.cpp, vLLM, LM Studio, Ollama) has loaded, with its real context window                              |
+| [session-cost](packages/plugins/session-cost/README.md)       | `/cost`: the session's tokens by model (input, output, reasoning, cache read and write), with cost and time, like Claude Code                              |
 
 Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
@@ -21,7 +22,7 @@ Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://gi
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The seven plugins, for macOS and Linux              |
+| `opencode-plugins.tar.gz`      | The eight plugins, for macOS and Linux              |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 
@@ -40,7 +41,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 
    ```sh
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, and sdd-session-cost listed by its folder
    ```
 
    The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
@@ -62,7 +63,7 @@ The same command works on Linux.
 
    ```powershell
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, and sdd-session-cost listed by its folder
    ```
 
 4. Start it in a project folder with `opencode`.
@@ -99,7 +100,7 @@ Windows runs the script as a script block:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
 ```
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, and releases before the one that added it have no local-discovery.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, and `sdd-v1.4.0` adds session-cost.
 
 ## Configuring the plugins
 

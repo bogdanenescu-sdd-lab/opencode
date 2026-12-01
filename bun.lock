@@ -721,6 +721,26 @@
         "effect": "^4.0.0",
       },
     },
+    "packages/plugins/session-cost": {
+      "name": "@opencode/plugin-session-cost",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/client": "workspace:*",
+        "@opencode/plugin": "workspace:*",
+        "@opentui/core": "catalog:",
+        "@opentui/solid": "catalog:",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "solid-js": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "@opentui/core": ">=0.8.0",
+        "@opentui/solid": ">=0.8.0",
+        "solid-js": ">=1.9.0",
+      },
+    },
     "packages/plugins/skills": {
       "name": "@opencode/plugin-skills",
       "version": "2.4.3",
@@ -2038,6 +2058,8 @@
     "@opencode/plugin-monitor": ["@opencode/plugin-monitor@workspace:packages/plugins/monitor"],
 
     "@opencode/plugin-plan-mode": ["@opencode/plugin-plan-mode@workspace:packages/plugins/plan-mode"],
+
+    "@opencode/plugin-session-cost": ["@opencode/plugin-session-cost@workspace:packages/plugins/session-cost"],
 
     "@opencode/plugin-skills": ["@opencode/plugin-skills@workspace:packages/plugins/skills"],
 
