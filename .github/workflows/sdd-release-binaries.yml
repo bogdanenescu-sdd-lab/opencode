@@ -37,8 +37,10 @@ jobs:
             echo "The tag must look like sdd-v1.2.3, got: $TAG" >&2
             exit 1
           fi
-          # sdd-v1.2.3 -> 1.2.3-sdd: OpenCode shows this as its version.
-          echo "VERSION=${TAG#sdd-v}-sdd" >> "$GITHUB_ENV"
+          # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
+          # 2.4.3+sdd.1.2.3. opencode.ai reads the version from the user agent and turns away versions it considers too
+          # old (the free tier needs 1.18.0 or newer), and comparisons ignore what follows "+".
+          echo "VERSION=$(jq -r .version packages/cli/package.json)+sdd.${TAG#sdd-v}" >> "$GITHUB_ENV"
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun

@@ -37,7 +37,7 @@ jobs:
       - name: Check the install
         run: |
           set -euo pipefail
-          "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "-sdd"
+          "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "+sdd."
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
           for plugin in skills skills-pack langfuse plan-mode monitor lsp; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
@@ -81,7 +81,7 @@ jobs:
           $exe = Join-Path $HOME ".opencode\bin\opencode.exe"
           $version = & $exe --version
           Write-Host $version
-          if ($version -notmatch "-sdd") { throw "Unexpected version: $version" }
+          if (-not $version.Contains("+sdd.")) { throw "Unexpected version: $version" }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
           Write-Host $config
           foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp")) {
