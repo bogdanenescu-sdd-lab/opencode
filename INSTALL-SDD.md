@@ -1,6 +1,17 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with three plugins included: `skills`, `skills-pack` and `langfuse`. Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
+This fork (`sdd-release`) ships its own OpenCode build with six plugins included:
+
+| Plugin                                                | What it adds                                                                                                                                               |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [skills](packages/plugins/skills/README.md)           | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor` |
+| [skills-pack](packages/plugins/skills-pack/README.md) | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                        |
+| [langfuse](packages/plugins/langfuse/README.md)       | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI                                                                         |
+| [plan-mode](packages/plugins/plan-mode/README.md)     | Lets the model enter Plan mode and leave it once you approve the plan                                                                                      |
+| [monitor](packages/plugins/monitor/README.md)         | Watches a background command's output and wakes the session when matching lines appear                                                                     |
+| [lsp](packages/plugins/lsp/README.md)                 | Reports language server errors after each edit, for the language servers you have installed                                                                |
+
+Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
 | File                           | What it is                                          |
 | ------------------------------ | --------------------------------------------------- |
@@ -9,7 +20,7 @@ This fork (`sdd-release`) ships its own OpenCode build with three plugins includ
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The three plugins, for macOS and Linux              |
+| `opencode-plugins.tar.gz`      | The six plugins, for macOS and Linux                |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 
@@ -28,7 +39,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 
    ```sh
    opencode --version     # ends in -sdd, such as v1.1.0-sdd
-   opencode plugin list   # opencode.skills, opencode.skills-pack and opencode.langfuse
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
    ```
 
    The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
@@ -50,7 +61,7 @@ The same command works on Linux.
 
    ```powershell
    opencode --version     # ends in -sdd, such as v1.1.0-sdd
-   opencode plugin list   # opencode.skills, opencode.skills-pack and opencode.langfuse
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
    ```
 
 4. Start it in a project folder with `opencode`.
@@ -59,7 +70,7 @@ The same command works on Linux.
 
 - Downloads the release for your system and its plugins, and checks both against `checksums.txt`. Nothing is installed if a check fails.
 - Installs `opencode` in `~/.opencode/bin` (`%USERPROFILE%\.opencode\bin` on Windows), replacing the public OpenCode if it is there, after stopping OpenCode's background server.
-- Puts the plugins in OpenCode's global plugins folder, `~/.config/opencode/plugins/` (`%USERPROFILE%\.config\opencode\plugins\` on Windows), as `sdd-skills`, `sdd-skills-pack` and `sdd-langfuse`. OpenCode loads every folder there. An earlier version of these folders is replaced whole.
+- Puts the plugins in OpenCode's global plugins folder, `~/.config/opencode/plugins/` (`%USERPROFILE%\.config\opencode\plugins\` on Windows), as `sdd-<plugin>`, such as `sdd-skills`. OpenCode loads every folder there. An earlier version of these folders is replaced whole.
 - Removes the Git plugin entries that `sdd-v1.0.0` added to your config, so the plugins aren't loaded twice.
 - Turns off updates from opencode.ai by adding `"update": "disable", // added by install-sdd` to `~/.config/opencode/opencode.json`, so the public release doesn't replace this one. If you already have an `update` setting, it is left as it is.
 - Adds `~/.opencode/bin` to PATH: a line in `~/.zshrc`, `~/.bashrc`, fish's `config.fish` or `~/.profile` on macOS and Linux, or your user PATH on Windows.
@@ -87,11 +98,11 @@ Windows runs the script as a script block:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
 ```
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse.
 
 ## Configuring the plugins
 
-They work without configuration. Langfuse needs its keys before it sends anything, and these come only from environment variables:
+They work without configuration. The lsp plugin checks only languages whose servers you have installed (see [its README](packages/plugins/lsp/README.md#install-language-servers)). Langfuse needs its keys before it sends anything, and these come only from environment variables:
 
 macOS (add to `~/.zshrc`, then open a new terminal):
 
@@ -124,7 +135,15 @@ To give a plugin options, name its folder in `plugins` in `~/.config/opencode/op
 }
 ```
 
-Each plugin's options are in its README: [skills](packages/plugins/skills/README.md), [skills-pack](packages/plugins/skills-pack/README.md), [langfuse](packages/plugins/langfuse/README.md).
+Each plugin's options are in its README, linked in the table at the top.
+
+To turn a plugin off, add a minus sign and its ID to `plugins`. This lasts across reinstalls, which put its folder back:
+
+```jsonc
+{
+  "plugins": ["-opencode.lsp"],
+}
+```
 
 ## Installing by hand
 
@@ -156,10 +175,10 @@ Windows:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Uninstall
 ```
 
-This stops the background server, then removes the binary, the three plugin folders (and Git plugin entries from `sdd-v1.0.0`), the update setting it added, the PATH entry and OpenCode's cache. Sessions and settings stay. To go back to the public OpenCode afterwards: `curl -fsSL https://opencode.ai/v2/install | bash`.
+This stops the background server, then removes the binary, the plugin folders (and Git plugin entries from `sdd-v1.0.0`), the update setting it added, the PATH entry and OpenCode's cache. Sessions and settings stay. To go back to the public OpenCode afterwards: `curl -fsSL https://opencode.ai/v2/install | bash`.
 
 ## Publishing a release
 
-Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all three, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
+Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all of them, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
 
 A plugin's `.ts` file must not import `solid-js` or `@opentui/*`: the released plugins have no `node_modules`, and the terminal UI supplies those packages only to `.tsx` files. The release workflow fails if one does.

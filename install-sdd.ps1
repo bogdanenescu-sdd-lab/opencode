@@ -1,5 +1,5 @@
-# Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its skills, skills-pack and langfuse
-# plugins. macOS and Linux: install-sdd.sh.
+# Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
+# skills-pack, langfuse, plan-mode, monitor and lsp). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 #
@@ -11,7 +11,7 @@ param(
   [string]$Version = $env:OPENCODE_SDD_VERSION,
   # Remove OpenCode and its plugins, keeping sessions and settings.
   [switch]$Uninstall,
-  # Install OpenCode without the skills, skills-pack and langfuse plugins.
+  # Install OpenCode without its plugins.
   [switch]$NoPlugins,
   # Don't add OpenCode to the user's PATH.
   [switch]$NoModifyPath
@@ -24,7 +24,7 @@ $ProgressPreference = "SilentlyContinue"
 $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanenescu-sdd-lab/opencode" }
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
-$Plugins = @("skills", "skills-pack", "langfuse")
+$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp")
 $Marker = "// added by install-sdd"
 $ConfigHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
 $ConfigDir = Join-Path $ConfigHome "opencode"
@@ -112,8 +112,10 @@ function Install-Plugins([string]$Work, [string]$Base, [string]$Tag) {
   New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
   # Replaced whole, so no file of an older version is left behind.
   Remove-SddPlugins
-  foreach ($plugin in $Plugins) { Move-Item -LiteralPath (Join-Path $unpacked "sdd-$plugin") -Destination (Join-Path $PluginsDir "sdd-$plugin") }
-  Write-Host "Added the skills, skills-pack and langfuse plugins in $PluginsDir"
+  # Older releases have fewer plugins.
+  $added = @($Plugins | Where-Object { Test-Path -LiteralPath (Join-Path $unpacked "sdd-$_") })
+  foreach ($plugin in $added) { Move-Item -LiteralPath (Join-Path $unpacked "sdd-$plugin") -Destination (Join-Path $PluginsDir "sdd-$plugin") }
+  Write-Host "Added the plugins ($($added -join ', ')) in $PluginsDir"
 }
 
 function Add-ToPath {

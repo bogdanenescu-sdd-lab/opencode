@@ -30,6 +30,10 @@ A server whose command isn't on `PATH` is skipped with one warning in the log; i
 
 ## Install the plugin
 
+This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-lsp`, which OpenCode loads on its own. To turn it off there, add `"-opencode.lsp"` to `plugins` in your config.
+
+Without the release, add it from Git:
+
 ```sh
 opencode plugin add 'git+https://github.com/bogdanenescu-sdd-lab/opencode.git#path:packages/plugins/lsp'
 ```
