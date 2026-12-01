@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor and lsp). Windows: install-sdd.ps1.
+# skills-pack, langfuse, plan-mode, monitor, lsp and local-discovery). Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
@@ -9,7 +9,7 @@ set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
-PLUGINS="skills skills-pack langfuse plan-mode monitor lsp"
+PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery"
 MARKER="// added by install-sdd"
 
 usage() {

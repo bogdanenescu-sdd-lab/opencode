@@ -1,15 +1,16 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with six plugins included:
+This fork (`sdd-release`) ships its own OpenCode build with seven plugins included:
 
-| Plugin                                                | What it adds                                                                                                                                               |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [skills](packages/plugins/skills/README.md)           | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor` |
-| [skills-pack](packages/plugins/skills-pack/README.md) | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                        |
-| [langfuse](packages/plugins/langfuse/README.md)       | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI                                                                         |
-| [plan-mode](packages/plugins/plan-mode/README.md)     | Lets the model enter Plan mode and leave it once you approve the plan                                                                                      |
-| [monitor](packages/plugins/monitor/README.md)         | Watches a background command's output and wakes the session when matching lines appear                                                                     |
-| [lsp](packages/plugins/lsp/README.md)                 | Reports language server errors after each edit, for the language servers you have installed                                                                |
+| Plugin                                                        | What it adds                                                                                                                                               |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [skills](packages/plugins/skills/README.md)                   | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor` |
+| [skills-pack](packages/plugins/skills-pack/README.md)         | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                        |
+| [langfuse](packages/plugins/langfuse/README.md)               | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI                                                                         |
+| [plan-mode](packages/plugins/plan-mode/README.md)             | Lets the model enter Plan mode and leave it once you approve the plan                                                                                      |
+| [monitor](packages/plugins/monitor/README.md)                 | Watches a background command's output and wakes the session when matching lines appear                                                                     |
+| [lsp](packages/plugins/lsp/README.md)                         | Reports language server errors after each edit, for the language servers you have installed                                                                |
+| [local-discovery](packages/plugins/local-discovery/README.md) | Lists the models a local server (Unsloth Studio, llama.cpp, vLLM, LM Studio, Ollama) has loaded, with its real context window                              |
 
 Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
@@ -20,7 +21,7 @@ Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://gi
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The six plugins, for macOS and Linux                |
+| `opencode-plugins.tar.gz`      | The seven plugins, for macOS and Linux              |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 
@@ -39,7 +40,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 
    ```sh
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery
    ```
 
    The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
@@ -61,7 +62,7 @@ The same command works on Linux.
 
    ```powershell
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery
    ```
 
 4. Start it in a project folder with `opencode`.
@@ -98,7 +99,7 @@ Windows runs the script as a script block:
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
 ```
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, and releases before the one that added it have no local-discovery.
 
 ## Configuring the plugins
 
@@ -144,6 +145,34 @@ To turn a plugin off, add a minus sign and its ID to `plugins`. This lasts acros
   "plugins": ["-opencode.lsp"],
 }
 ```
+
+## Connecting a local model server
+
+The local-discovery plugin asks an OpenAI-compatible server which models it has loaded and how large a context each one holds, so you never type a context or output limit. It is idle until you point it at a server.
+
+The server is read when OpenCode's server process starts, so pass the variables with `--standalone`, which starts a private server from this terminal's environment. Your sampling settings go in `OPENCODE_CONFIG_CONTENT`, applied to every model of the provider.
+
+macOS and Linux:
+
+```sh
+OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
+OPENCODE_DISCOVER_API_KEY=sk-... \
+OPENCODE_DISCOVER_NAME="Unsloth Studio" \
+OPENCODE_CONFIG_CONTENT='{"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}' \
+opencode --standalone
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:OPENCODE_DISCOVER_URL = "http://192.168.1.20:8888/v1"
+$env:OPENCODE_DISCOVER_API_KEY = "sk-..."
+$env:OPENCODE_DISCOVER_NAME = "Unsloth Studio"
+$env:OPENCODE_CONFIG_CONTENT = '{"providers":{"local":{"body":{"temperature":0.6,"top_p":0.95,"top_k":20}}}}'
+opencode --standalone
+```
+
+The models appear as `local/<model ID>` within a few seconds; pick one with `/models`. Several servers, a refresh interval and unloaded models are set in the plugin's options; see [its README](packages/plugins/local-discovery/README.md).
 
 ## Installing by hand
 

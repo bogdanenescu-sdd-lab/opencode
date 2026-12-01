@@ -1,5 +1,5 @@
 # Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor and lsp). macOS and Linux: install-sdd.sh.
+# skills-pack, langfuse, plan-mode, monitor, lsp and local-discovery). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 #
@@ -24,7 +24,7 @@ $ProgressPreference = "SilentlyContinue"
 $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanenescu-sdd-lab/opencode" }
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
-$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp")
+$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery")
 $Marker = "// added by install-sdd"
 $ConfigHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
 $ConfigDir = Join-Path $ConfigHome "opencode"
