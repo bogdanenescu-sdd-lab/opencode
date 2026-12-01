@@ -24,7 +24,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
     steps:
@@ -40,14 +40,25 @@ jobs:
           "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "-sdd"
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
-          for plugin in skills skills-pack langfuse; do grep -F "path:packages/plugins/$plugin\"" "$config"; done
+          for plugin in skills skills-pack langfuse; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
+          ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
           grep -F '"update": "disable", // added by install-sdd' "$config"
+          # Plugins load in the background, so the list is read until all three are there.
+          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse) ' | sort -u | wc -l | tr -d ' '; }
+          for attempt in $(seq 1 20); do
+            list=$("$HOME/.opencode/bin/opencode" plugin list 2>&1 || true)
+            [ "$(loaded)" = 3 ] && break
+            sleep 3
+          done
+          printf '%s\n' "$list"
+          [ "$(loaded)" = 3 ]
       - name: Uninstall
         run: bash install-sdd.sh --uninstall
       - name: Check the uninstall
         run: |
           set -euo pipefail
           test ! -e "$HOME/.opencode/bin/opencode"
+          for plugin in skills skills-pack langfuse; do test ! -e "$HOME/.config/opencode/plugins/sdd-$plugin"; done
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
           ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
@@ -56,7 +67,7 @@ jobs:
   windows:
     if: github.repository == 'bogdanenescu-sdd-lab/opencode'
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       OPENCODE_SDD_VERSION: ${{ inputs.version || github.event.release.tag_name || '' }}
     steps:
@@ -74,9 +85,19 @@ jobs:
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
           Write-Host $config
           foreach ($plugin in @("skills", "skills-pack", "langfuse")) {
-            if (-not $config.Contains("path:packages/plugins/$plugin`"")) { throw "Plugin $plugin is not configured" }
+            if (-not (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin\package.json"))) { throw "Plugin $plugin is not installed" }
           }
+          if ($config.Contains("bogdanenescu-sdd-lab/opencode.git")) { throw "A Git plugin entry is still configured" }
           if (-not $config.Contains('"update": "disable", // added by install-sdd')) { throw "Updates are not disabled" }
+          # Plugins load in the background, so the list is read until all three are there.
+          for ($attempt = 1; $attempt -le 20; $attempt++) {
+            $list = (& $exe plugin list 2>&1) -join "`n"
+            $ids = @([regex]::Matches($list, '(?m)^opencode\.(skills|skills-pack|langfuse) ') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+            if ($ids.Count -eq 3) { break }
+            Start-Sleep -Seconds 3
+          }
+          Write-Host $list
+          if ($ids.Count -ne 3) { throw "OpenCode did not load all three plugins" }
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if (-not $userPath.Contains(".opencode\bin")) { throw "Not on the user PATH" }
       - name: Uninstall
@@ -86,6 +107,9 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path (Join-Path $HOME ".opencode\bin\opencode.exe")) { throw "The binary is still there" }
+          foreach ($plugin in @("skills", "skills-pack", "langfuse")) {
+            if (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin")) { throw "Plugin $plugin is still there" }
+          }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
           Write-Host $config
           if ($config.Contains("bogdanenescu-sdd-lab/opencode.git")) { throw "Plugins are still configured" }

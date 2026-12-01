@@ -14,7 +14,7 @@ The approval uses the built-in `question` tool, so it looks and behaves like any
 ## Install
 
 ```sh
-opencode plugin add 'git+https://github.com/anomalyco/opencode.git#path:packages/plugins/plan-mode'
+opencode plugin add 'git+https://github.com/bogdanenescu-sdd-lab/opencode.git#path:packages/plugins/plan-mode'
 ```
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`:

@@ -1,44 +1,165 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build, with the `skills`, `skills-pack` and `langfuse` plugins. Each `sdd-v*` tag publishes binaries for macOS (Apple silicon and Intel), Linux (x64 and arm64) and Windows (x64) to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download.
+This fork (`sdd-release`) ships its own OpenCode build with three plugins included: `skills`, `skills-pack` and `langfuse`. Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
-## Install
+| File                           | What it is                                          |
+| ------------------------------ | --------------------------------------------------- |
+| `opencode-darwin-arm64.tar.gz` | macOS, Apple silicon (M1 and later)                 |
+| `opencode-darwin-x64.tar.gz`   | macOS, Intel                                        |
+| `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
+| `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
+| `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
+| `opencode-plugins.tar.gz`      | The three plugins, for macOS and Linux              |
+| `opencode-plugins.zip`         | The same plugins, for Windows                       |
+| `checksums.txt`                | The sha256 of each file, which the installer checks |
 
-macOS and Linux:
+The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShell on Windows. It takes about a minute, most of it downloading the 115 MB binary.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
-```
+## macOS
 
-Windows (PowerShell):
+1. Open Terminal and run:
 
-```powershell
-irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
-```
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
+   ```
 
-The installer downloads the latest release for your system, checks its sha256, installs `opencode` in `~/.opencode/bin` (replacing the public OpenCode there), adds it to PATH, turns off updates from opencode.ai, and adds the three plugins at the same release. Adding the plugins needs `git` and takes a few minutes the first time.
+2. Open a new Terminal window (or run `exec $SHELL`), so `opencode` is on your PATH.
+3. Check it:
 
-Options (macOS and Linux: `| bash -s -- <options>`; Windows: `& ([scriptblock]::Create((irm <url>))) <options>`):
+   ```sh
+   opencode --version     # ends in -sdd, such as v1.1.0-sdd
+   opencode plugin list   # opencode.skills, opencode.skills-pack and opencode.langfuse
+   ```
+
+   The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
+
+4. Start it in a project folder with `opencode`.
+
+The same command works on Linux.
+
+## Windows
+
+1. Open PowerShell (not Command Prompt) and run:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
+   ```
+
+2. Open a new PowerShell window, so `opencode` is on your PATH.
+3. Check it:
+
+   ```powershell
+   opencode --version     # ends in -sdd, such as v1.1.0-sdd
+   opencode plugin list   # opencode.skills, opencode.skills-pack and opencode.langfuse
+   ```
+
+4. Start it in a project folder with `opencode`.
+
+## What the installer does
+
+- Downloads the release for your system and its plugins, and checks both against `checksums.txt`. Nothing is installed if a check fails.
+- Installs `opencode` in `~/.opencode/bin` (`%USERPROFILE%\.opencode\bin` on Windows), replacing the public OpenCode if it is there, after stopping OpenCode's background server.
+- Puts the plugins in OpenCode's global plugins folder, `~/.config/opencode/plugins/` (`%USERPROFILE%\.config\opencode\plugins\` on Windows), as `sdd-skills`, `sdd-skills-pack` and `sdd-langfuse`. OpenCode loads every folder there. An earlier version of these folders is replaced whole.
+- Removes the Git plugin entries that `sdd-v1.0.0` added to your config, so the plugins aren't loaded twice.
+- Turns off updates from opencode.ai by adding `"update": "disable", // added by install-sdd` to `~/.config/opencode/opencode.json`, so the public release doesn't replace this one. If you already have an `update` setting, it is left as it is.
+- Adds `~/.opencode/bin` to PATH: a line in `~/.zshrc`, `~/.bashrc`, fish's `config.fish` or `~/.profile` on macOS and Linux, or your user PATH on Windows.
+
+Running it again updates to the latest release.
+
+## Options
 
 | macOS and Linux        | Windows               | Meaning                                    |
 | ---------------------- | --------------------- | ------------------------------------------ |
-| `--version sdd-v1.0.0` | `-Version sdd-v1.0.0` | Install that release instead of the latest |
+| `--version sdd-v1.1.0` | `-Version sdd-v1.1.0` | Install that release instead of the latest |
 | `--no-plugins`         | `-NoPlugins`          | OpenCode only                              |
 | `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                          |
 | `--uninstall`          | `-Uninstall`          | Remove it again                            |
 
+With options, macOS and Linux add `bash -s --`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --version sdd-v1.1.0
+```
+
+Windows runs the script as a script block:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.1.0
+```
+
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins.
+
+## Configuring the plugins
+
+They work without configuration. Langfuse needs its keys before it sends anything, and these come only from environment variables:
+
+macOS (add to `~/.zshrc`, then open a new terminal):
+
+```sh
+export LANGFUSE_PUBLIC_KEY=pk-lf-...
+export LANGFUSE_SECRET_KEY=sk-lf-...
+export LANGFUSE_HOST=http://localhost:3000
+```
+
+Windows (then open a new PowerShell window):
+
+```powershell
+setx LANGFUSE_PUBLIC_KEY "pk-lf-..."
+setx LANGFUSE_SECRET_KEY "sk-lf-..."
+setx LANGFUSE_HOST "http://localhost:3000"
+```
+
+OpenCode's background server keeps the environment it started with, so run `opencode service stop` after changing them; it starts again with the new values.
+
+To give a plugin options, name its folder in `plugins` in `~/.config/opencode/opencode.json`. The plugin still loads once, with these options:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "/Users/you/.config/opencode/plugins/sdd-skills", // C:/Users/you/.config/opencode/plugins/sdd-skills on Windows
+      "options": { "listBudgetChars": 12000 },
+    },
+  ],
+}
+```
+
+Each plugin's options are in its README: [skills](packages/plugins/skills/README.md), [skills-pack](packages/plugins/skills-pack/README.md), [langfuse](packages/plugins/langfuse/README.md).
+
+## Installing by hand
+
+Without the script, on macOS (Apple silicon shown; use `darwin-x64` on Intel):
+
+```sh
+curl -fLO https://github.com/bogdanenescu-sdd-lab/opencode/releases/latest/download/opencode-darwin-arm64.tar.gz
+curl -fLO https://github.com/bogdanenescu-sdd-lab/opencode/releases/latest/download/opencode-plugins.tar.gz
+mkdir -p ~/.opencode/bin ~/.config/opencode/plugins
+tar -xzf opencode-darwin-arm64.tar.gz -C ~/.opencode/bin
+tar -xzf opencode-plugins.tar.gz -C ~/.config/opencode/plugins
+```
+
+On Windows, download `opencode-windows-x64.zip` and `opencode-plugins.zip` from the release page, unzip the first into `%USERPROFILE%\.opencode\bin` and the second into `%USERPROFILE%\.config\opencode\plugins`.
+
+Then add `~/.opencode/bin` to PATH and `"update": "disable"` to `~/.config/opencode/opencode.json`.
+
 ## Uninstall
+
+macOS and Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --uninstall
 ```
 
+Windows:
+
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Uninstall
 ```
 
-This removes the binary, the plugins and the update setting it added, the PATH entry and OpenCode's cache. Sessions and settings stay. To go back to the public OpenCode afterwards: `curl -fsSL https://opencode.ai/v2/install | bash`.
+This stops the background server, then removes the binary, the three plugin folders (and Git plugin entries from `sdd-v1.0.0`), the update setting it added, the PATH entry and OpenCode's cache. Sessions and settings stay. To go back to the public OpenCode afterwards: `curl -fsSL https://opencode.ai/v2/install | bash`.
 
 ## Publishing a release
 
-Push a tag such as `sdd-v1.0.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. Then start "sdd installer test", which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
+Push a tag such as `sdd-v1.1.1` on `sdd-release`, or start the "sdd-release binaries" workflow by hand with the tag. It builds the binaries, bundles the plugins, checks that the Linux binary loads all three, and publishes the release. Then start "sdd installer test" by hand (a release the workflow publishes doesn't start it), which installs and uninstalls the release on Linux (x64 and arm64), macOS and Windows.
+
+A plugin's `.ts` file must not import `solid-js` or `@opentui/*`: the released plugins have no `node_modules`, and the terminal UI supplies those packages only to `.tsx` files. The release workflow fails if one does.

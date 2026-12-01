@@ -66,20 +66,61 @@ jobs:
               tar -czf "release/opencode-$target.tar.gz" -C "$bin" opencode
             fi
           done
-          (cd release && sha256sum opencode-* > checksums.txt && cat checksums.txt)
           echo "${VERSION}" > release/version.txt
 
-      - name: Check a binary starts
+      # The installers unpack this into OpenCode's global plugins folder, which loads each folder in it. A plugin's
+      # package.json, README and the files it publishes are enough: OpenCode supplies effect and @opencode/plugin, and
+      # the terminal UI supplies solid-js and @opentui to .tsx files.
+      - name: Bundle the plugins
         run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/plugins"
+          for plugin in skills skills-pack langfuse; do
+            src="packages/plugins/$plugin"
+            dest="$out/sdd-$plugin"
+            mkdir -p "$dest"
+            cp "$src/package.json" "$src/README.md" "$dest/"
+            jq -r '.files[]' "$src/package.json" | while read -r item; do
+              mkdir -p "$dest/$(dirname "$item")"
+              cp -R "$src/$item" "$dest/$item"
+            done
+          done
+          # Some tests sit next to the code in src; they aren't needed to run the plugins.
+          find "$out" -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) -delete
+          # Without node_modules, a plain .ts file that imports these fails to load in the terminal UI.
+          if grep -rlE "from \"(solid-js|@opentui/)" "$out" --include='*.ts'; then
+            echo "These .ts files import solid-js or @opentui; rename them to .tsx" >&2
+            exit 1
+          fi
+          tar -czf release/opencode-plugins.tar.gz -C "$out" .
+          (cd "$out" && zip -qr "$GITHUB_WORKSPACE/release/opencode-plugins.zip" .)
+          (cd release && sha256sum opencode-* > checksums.txt && cat checksums.txt)
+
+      - name: Check a binary starts and loads the plugins
+        run: |
+          set -euo pipefail
           tar -xzf release/opencode-linux-x64.tar.gz -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/opencode" --version | tee /dev/stderr | grep -F "$VERSION"
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME/.config/opencode/plugins"
+          tar -xzf release/opencode-plugins.tar.gz -C "$HOME/.config/opencode/plugins"
+          # Plugins load in the background, so the list is read until all three are there.
+          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse) ' | sort -u | wc -l | tr -d ' '; }
+          for attempt in $(seq 1 20); do
+            list=$("$RUNNER_TEMP/opencode" plugin list 2>&1 || true)
+            [ "$(loaded)" = 3 ] && break
+            sleep 3
+          done
+          printf '%s\n' "$list"
+          "$RUNNER_TEMP/opencode" service stop || true
+          [ "$(loaded)" = 3 ]
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          notes="OpenCode from sdd-release at ${GITHUB_SHA::10}, with the skills, skills-pack and langfuse plugins available.
+          notes="OpenCode from sdd-release at ${GITHUB_SHA::10}, with the skills, skills-pack and langfuse plugins included (opencode-plugins.*).
 
           Install:
             macOS and Linux:  curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/sdd-release/install-sdd.sh | bash

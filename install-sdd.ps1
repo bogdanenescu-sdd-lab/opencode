@@ -28,6 +28,8 @@ $Plugins = @("skills", "skills-pack", "langfuse")
 $Marker = "// added by install-sdd"
 $ConfigHome = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HOME ".config" }
 $ConfigDir = Join-Path $ConfigHome "opencode"
+# OpenCode loads every folder in its global plugins folder; the installed plugins are the sdd-* ones.
+$PluginsDir = Join-Path $ConfigDir "plugins"
 
 # The global config file OpenCode reads, as `opencode plugin add` picks it.
 function Get-ConfigFile {
@@ -49,10 +51,11 @@ function Disable-Updates {
     Write-Host "Leaving the update setting in $file as it is; set `"update`": `"disable`" to keep this build."
     return
   }
-  # JSONC allows a trailing comma, so the line goes right after the opening brace.
+  # JSONC allows a trailing comma, so the line goes right after the opening brace, on a line of its own so the comment
+  # doesn't swallow what followed the brace.
   $index = $text.IndexOf("{")
   if ($index -lt 0) { return }
-  $text = $text.Insert($index + 1, "`n  `"update`": `"disable`", $Marker")
+  $text = $text.Insert($index + 1, "`n  `"update`": `"disable`", $Marker`n")
   [IO.File]::WriteAllText($file, $text)
 }
 
@@ -68,6 +71,49 @@ function Get-File([string]$Url, [string]$OutFile) {
       Start-Sleep -Seconds (2 * $attempt)
     }
   }
+}
+
+# The checksum checksums.txt lists for a release file, or nothing when the release doesn't have it.
+function Get-ListedChecksum([string]$ChecksumFile, [string]$Name) {
+  Get-Content $ChecksumFile | Where-Object { $_ -match "\s\*?$([regex]::Escape($Name))$" } | ForEach-Object { ($_ -split "\s+")[0] } | Select-Object -First 1
+}
+
+# Removes this fork's plugins that earlier releases added from Git, by the exact text they were added with.
+function Remove-GitPlugins([string]$Bin) {
+  $file = Get-ConfigFile
+  if (-not (Test-Path -LiteralPath $file)) { return }
+  $pattern = '"(git\+https://github\.com/' + [regex]::Escape($Repo) + '\.git#[^"]*)"'
+  foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file -Raw), $pattern)) {
+    & $Bin plugin remove $match.Groups[1].Value | Out-Null
+    Write-Host "Removed plugin $($match.Groups[1].Value)"
+  }
+}
+
+function Remove-SddPlugins {
+  foreach ($plugin in $Plugins) {
+    Remove-Item -Recurse -Force -LiteralPath (Join-Path $PluginsDir "sdd-$plugin") -ErrorAction SilentlyContinue
+  }
+}
+
+function Install-Plugins([string]$Work, [string]$Base, [string]$Tag) {
+  $expected = Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-plugins.zip"
+  if (-not $expected) {
+    Write-Host "Release $Tag doesn't include the plugins; install sdd-v1.1.0 or later to get them."
+    return
+  }
+  $archive = Join-Path $Work "plugins.zip"
+  Get-File "$Base/opencode-plugins.zip" $archive
+  if ($expected.ToLowerInvariant() -ne (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()) {
+    throw "opencode-plugins.zip does not match its checksum."
+  }
+  $unpacked = Join-Path $Work "plugins"
+  Expand-Archive -Force -Path $archive -DestinationPath $unpacked
+  Remove-GitPlugins $Exe
+  New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
+  # Replaced whole, so no file of an older version is left behind.
+  Remove-SddPlugins
+  foreach ($plugin in $Plugins) { Move-Item -LiteralPath (Join-Path $unpacked "sdd-$plugin") -Destination (Join-Path $PluginsDir "sdd-$plugin") }
+  Write-Host "Added the skills, skills-pack and langfuse plugins in $PluginsDir"
 }
 
 function Add-ToPath {
@@ -105,7 +151,7 @@ function Install-OpenCode {
     Write-Host "Downloading OpenCode $tag for windows-x64..."
     Get-File "$base/$archive" (Join-Path $work $archive)
     Get-File "$base/checksums.txt" (Join-Path $work "checksums.txt")
-    $expected = (Get-Content (Join-Path $work "checksums.txt") | Where-Object { $_ -match "\s\*?$([regex]::Escape($archive))$" } | ForEach-Object { ($_ -split "\s+")[0] }) | Select-Object -First 1
+    $expected = Get-ListedChecksum (Join-Path $work "checksums.txt") $archive
     $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $work $archive)).Hash.ToLowerInvariant()
     if (-not $expected -or $expected.ToLowerInvariant() -ne $actual) { throw "$archive does not match its checksum; nothing was installed." }
 
@@ -114,23 +160,11 @@ function Install-OpenCode {
     if (Test-Path -LiteralPath $Exe) { & $Exe service stop *> $null }
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     Copy-Item -Force (Join-Path $work "opencode.exe") $Exe
+    Write-Host "Installed $(& $Exe --version) in $InstallDir"
+    if (-not $NoPlugins) { Install-Plugins $work $base $tag }
   }
   finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
-  }
-  Write-Host "Installed $(& $Exe --version) in $InstallDir"
-
-  if (-not $NoPlugins) {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-      Write-Host "git is not installed, so the plugins were not added. Install git and run this again to add them."
-    }
-    else {
-      foreach ($plugin in $Plugins) {
-        Write-Host "Adding the $plugin plugin..."
-        & $Exe plugin add "git+https://github.com/$Repo.git#$tag::path:packages/plugins/$plugin"
-        if ($LASTEXITCODE -ne 0) { Write-Host "Could not add the $plugin plugin; OpenCode works without it." }
-      }
-    }
   }
   Disable-Updates
   Add-ToPath
@@ -140,14 +174,13 @@ function Install-OpenCode {
 function Uninstall-OpenCode {
   $bin = if (Test-Path -LiteralPath $Exe) { $Exe } else { (Get-Command opencode -ErrorAction SilentlyContinue).Source }
   $file = Get-ConfigFile
-  if ($bin -and (Test-Path -LiteralPath $file)) {
-    # Only this fork's plugin entries, by the exact text they were added with.
-    $pattern = '"(git\+https://github\.com/' + [regex]::Escape($Repo) + '\.git#[^"]*)"'
-    foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file -Raw), $pattern)) {
-      & $bin plugin remove $match.Groups[1].Value | Out-Null
-      Write-Host "Removed plugin $($match.Groups[1].Value)"
-    }
+  # Stops the background server first, so it isn't holding the plugins' files while they are removed.
+  if ($bin) {
+    & $bin service stop *> $null
+    Remove-GitPlugins $bin
   }
+  Remove-SddPlugins
+  if ((Test-Path -LiteralPath $PluginsDir) -and -not (Get-ChildItem -Force -LiteralPath $PluginsDir)) { Remove-Item -Force -LiteralPath $PluginsDir }
   if (Test-Path -LiteralPath $file) {
     $lines = Get-Content -LiteralPath $file | Where-Object { -not $_.Contains($Marker) }
     [IO.File]::WriteAllText($file, (($lines -join "`n") + "`n"))

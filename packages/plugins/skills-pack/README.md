@@ -16,6 +16,8 @@ The model sees each skill's short description and loads the full text only when 
 
 ## Install
 
+This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-skills-pack`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins).
+
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`:
 
 ```jsonc
