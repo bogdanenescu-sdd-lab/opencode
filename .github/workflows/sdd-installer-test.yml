@@ -40,10 +40,11 @@ jobs:
           "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "+sdd."
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
-          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
+          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
           ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
           grep -F '"update": "disable", // added by install-sdd' "$config"
-          # Plugins load in the background, so the list is read until all seven are there.
+          # Plugins load in the background, so the list is read until the seven with a server part are there.
+          # session-cost has only a terminal UI part, so it is listed by its folder instead of an ID.
           loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery) ' | sort -u | wc -l | tr -d ' '; }
           for attempt in $(seq 1 20); do
             list=$("$HOME/.opencode/bin/opencode" plugin list 2>&1 || true)
@@ -52,13 +53,14 @@ jobs:
           done
           printf '%s\n' "$list"
           [ "$(loaded)" = 7 ]
+          printf '%s\n' "$list" | grep -F "/sdd-session-cost"
       - name: Uninstall
         run: bash install-sdd.sh --uninstall
       - name: Check the uninstall
         run: |
           set -euo pipefail
           test ! -e "$HOME/.opencode/bin/opencode"
-          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery; do test ! -e "$HOME/.config/opencode/plugins/sdd-$plugin"; done
+          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost; do test ! -e "$HOME/.config/opencode/plugins/sdd-$plugin"; done
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
           ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
@@ -84,12 +86,13 @@ jobs:
           if (-not $version.Contains("+sdd.")) { throw "Unexpected version: $version" }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
           Write-Host $config
-          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery")) {
+          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost")) {
             if (-not (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin\package.json"))) { throw "Plugin $plugin is not installed" }
           }
           if ($config.Contains("bogdanenescu-sdd-lab/opencode.git")) { throw "A Git plugin entry is still configured" }
           if (-not $config.Contains('"update": "disable", // added by install-sdd')) { throw "Updates are not disabled" }
-          # Plugins load in the background, so the list is read until all seven are there.
+          # Plugins load in the background, so the list is read until the seven with a server part are there.
+          # session-cost has only a terminal UI part, so it is listed by its folder instead of an ID.
           for ($attempt = 1; $attempt -le 20; $attempt++) {
             $list = (& $exe plugin list 2>&1) -join "`n"
             $ids = @([regex]::Matches($list, '(?m)^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery) ') | ForEach-Object { $_.Value } | Sort-Object -Unique)
@@ -98,6 +101,7 @@ jobs:
           }
           Write-Host $list
           if ($ids.Count -ne 7) { throw "OpenCode did not load all seven plugins" }
+          if (-not $list.Contains("sdd-session-cost")) { throw "OpenCode did not find the session-cost plugin" }
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if (-not $userPath.Contains(".opencode\bin")) { throw "Not on the user PATH" }
       - name: Uninstall
@@ -107,7 +111,7 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path (Join-Path $HOME ".opencode\bin\opencode.exe")) { throw "The binary is still there" }
-          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery")) {
+          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost")) {
             if (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin")) { throw "Plugin $plugin is still there" }
           }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
