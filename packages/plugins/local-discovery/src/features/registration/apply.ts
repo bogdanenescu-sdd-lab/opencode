@@ -58,7 +58,9 @@ const reserveMin = 16_000
  */
 export function inputLimit(context: number, buffer: number) {
   const start = Math.floor(context * (1 - buffer))
-  // Compaction starts at the smaller of input × (1 − reserveShare) and input − reserveMin.
-  const input = Math.ceil(Math.max(start / (1 - reserveShare), start + reserveMin))
+  // Compaction starts at the smaller of input × (1 − reserveShare) and input − reserveMin; the minimum applies only
+  // to an input of at least twice reserveMin.
+  const byShare = Math.ceil(start / (1 - reserveShare))
+  const input = byShare < 2 * reserveMin ? byShare : Math.max(byShare, start + reserveMin)
   return input < context ? input : undefined
 }
