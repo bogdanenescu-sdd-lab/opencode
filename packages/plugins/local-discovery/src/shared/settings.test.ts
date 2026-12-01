@@ -21,6 +21,7 @@ describe("readSettings", () => {
           },
         ],
         refreshSeconds: 30,
+        compactionBuffer: 0.3,
       },
     })
   })
@@ -33,6 +34,7 @@ describe("readSettings", () => {
           vllm2: { baseURL: "https://vllm.internal/v1", includeUnloaded: true },
         },
         refreshSeconds: 60,
+        compactionBuffer: "40%",
       },
       { UNSLOTH_API_KEY: "sk-from-variable" },
     )
@@ -50,12 +52,29 @@ describe("readSettings", () => {
           { providerID: "vllm2", name: "vllm2", baseURL: "https://vllm.internal/v1", includeUnloaded: true },
         ],
         refreshSeconds: 60,
+        compactionBuffer: 0.4,
       },
     })
   })
 
   test("is idle with nothing set", () => {
-    expect(readSettings(undefined, {})).toEqual({ ok: true, settings: { endpoints: [], refreshSeconds: 30 } })
+    expect(readSettings(undefined, {})).toEqual({
+      ok: true,
+      settings: { endpoints: [], refreshSeconds: 30, compactionBuffer: 0.3 },
+    })
+  })
+
+  test("reads the compaction buffer from the environment when the options leave it out", () => {
+    const settings = (env: Record<string, string>) => {
+      const result = readSettings(undefined, env)
+      return result.ok ? result.settings.compactionBuffer : result.errors
+    }
+    expect(settings({ OPENCODE_DISCOVER_COMPACTION_BUFFER: "0%" })).toBe(0)
+    expect(settings({ OPENCODE_DISCOVER_COMPACTION_BUFFER: " 45% " })).toBe(0.45)
+    expect(settings({ OPENCODE_DISCOVER_COMPACTION_BUFFER: "95%" })).toEqual([
+      'compactionBuffer must be a percentage from "0%" to "90%", got "95%"',
+    ])
+    expect(readSettings({ compactionBuffer: "20000" }, {}).ok).toBe(false)
   })
 
   test("refuses unknown options, a bad URL, a bad provider ID and a provider set twice", () => {

@@ -11,12 +11,15 @@ const EndpointOptions = Schema.Struct({
 const Options = Schema.Struct({
   providers: Schema.optionalKey(Schema.Record(Schema.String, EndpointOptions)),
   refreshSeconds: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 3600 }))),
+  compactionBuffer: Schema.optionalKey(Schema.String),
 })
 
 /** The provider the environment variables describe, so a launch line needs no config file. */
 export const envProviderID = "local"
 export const envProviderName = "Local models"
 export const defaultRefreshSeconds = 30
+/** Share of the window left free when compaction starts, which is also the room its summary gets. */
+export const defaultCompactionBuffer = "30%"
 
 export interface Endpoint {
   readonly providerID: string
@@ -31,6 +34,8 @@ export interface Endpoint {
 export interface Settings {
   readonly endpoints: readonly Endpoint[]
   readonly refreshSeconds: number
+  /** Share of each discovered window, 0 to 0.9, left free when compaction starts. */
+  readonly compactionBuffer: number
 }
 
 export type SettingsResult =
@@ -66,7 +71,13 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
           },
         ]
   const all = [...fromOptions, ...fromEnv]
+  const bufferText =
+    decoded.success.compactionBuffer ?? nonEmpty(env.OPENCODE_DISCOVER_COMPACTION_BUFFER) ?? defaultCompactionBuffer
+  const compactionBuffer = parseShare(bufferText)
   const errors = [
+    ...(compactionBuffer === undefined
+      ? [`compactionBuffer must be a percentage from "0%" to "90%", got "${bufferText}"`]
+      : []),
     ...all.flatMap((item) => [
       ...(validProviderID(item.providerID)
         ? []
@@ -79,7 +90,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
       .filter((item) => fromOptions.some((other) => other.providerID === item.providerID))
       .map((item) => `provider "${item.providerID}" is set both in the options and by OPENCODE_DISCOVER_URL`),
   ]
-  if (errors.length > 0) return { ok: false, errors }
+  if (errors.length > 0 || compactionBuffer === undefined) return { ok: false, errors }
   return {
     ok: true,
     settings: {
@@ -91,6 +102,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
         includeUnloaded: item.includeUnloaded,
       })),
       refreshSeconds: decoded.success.refreshSeconds ?? defaultRefreshSeconds,
+      compactionBuffer,
     },
   }
 }
@@ -100,6 +112,13 @@ function parseBase(value: string) {
   const url = new URL(value)
   if (url.protocol !== "http:" && url.protocol !== "https:") return undefined
   return `${url.origin}${url.pathname}`.replace(/\/+$/, "")
+}
+
+function parseShare(value: string) {
+  const match = /^(\d{1,2})%$/.exec(value.trim())
+  if (match === null) return undefined
+  const percent = Number(match[1])
+  return percent > 90 ? undefined : percent / 100
 }
 
 function validProviderID(value: string) {

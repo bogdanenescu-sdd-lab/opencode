@@ -75,11 +75,10 @@ To use a local model server such as Unsloth Studio, point the local-discovery pl
 ```bash
 OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
 OPENCODE_DISCOVER_API_KEY=sk-... \
-OPENCODE_CONFIG_CONTENT='{"compaction":{"buffer":"30%"}}' \
 opencode --standalone
 ```
 
-The plugin finds the model's real context window. The compaction buffer starts compaction when 30% of the window is still free instead of 15%, which leaves a reasoning model room to finish its summary rather than fail with "Compaction summary reached the output token limit". [INSTALL-SDD.md](INSTALL-SDD.md#connecting-a-local-model-server) has the Windows command and sampling settings.
+The plugin finds the model's real context window, and starts compaction when 30% of it is still free instead of 15%. That leaves a reasoning model room to finish its summary rather than fail with "Compaction summary reached the output token limit". [INSTALL-SDD.md](INSTALL-SDD.md#connecting-a-local-model-server) has the Windows command and sampling settings.
 
 [INSTALL-SDD.md](INSTALL-SDD.md) covers the options, uninstalling, configuring the plugins and publishing a release. The rest of this README is upstream OpenCode's.
 
