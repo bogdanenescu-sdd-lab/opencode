@@ -1,15 +1,24 @@
 import path from "path"
 import { Result, Schema } from "effect"
 
+/** Where the decision is documented, such as the data processing agreement. Shown in reports. */
+const evidence = Schema.optionalKey(Schema.String)
+
 /**
- * One allowed provider and the rule that keeps its processing in the EU. `trusted` means the organisation checked
- * the provider's contract and set-up itself, such as a provider that only hosts in the EU or a server it runs.
+ * One allowed provider and the rule that keeps its processing in the EU.
+ * - `trusted`: the organisation checked the provider's contract and set-up itself, such as a provider that only hosts
+ *   in the EU or a server it runs.
+ * - `amazon-bedrock`: requests must go to one of `regions` (by default the regions of EU member states), and models
+ *   must be regional or use `eu.` inference profiles.
  */
-const ProviderRule = Schema.Struct({
-  rule: Schema.Literal("trusted"),
-  /** Where the decision is documented, such as the data processing agreement. Shown in reports. */
-  evidence: Schema.optionalKey(Schema.String),
-})
+const ProviderRule = Schema.Union([
+  Schema.Struct({ rule: Schema.Literal("trusted"), evidence }),
+  Schema.Struct({
+    rule: Schema.Literal("amazon-bedrock"),
+    regions: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMinLength(1))),
+    evidence,
+  }),
+])
 
 const PolicyFile = Schema.Struct({
   providers: Schema.Record(Schema.String, ProviderRule),
