@@ -101,7 +101,9 @@ jobs:
           set -euo pipefail
           tar -xzf release/opencode-linux-x64.tar.gz -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/opencode" --version | tee /dev/stderr | grep -F "$VERSION"
+          # A fresh home; the runner's XDG_* variables would otherwise keep OpenCode's folders in the real one.
           export HOME="$RUNNER_TEMP/home"
+          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
           mkdir -p "$HOME/.config/opencode/plugins"
           tar -xzf release/opencode-plugins.tar.gz -C "$HOME/.config/opencode/plugins"
           # Plugins load in the background, so the list is read until all three are there.
