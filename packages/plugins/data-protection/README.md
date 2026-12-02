@@ -150,7 +150,7 @@ Both commands work only when the settings file is installed. The term searched f
 
 What else holds data of an erased session:
 
-- **Other plugins:** OpenCode announces each removal as a `session.deleted` event, so a plugin that keeps its own copy of a session's content can drop it. The [`langfuse` plugin](../langfuse/README.md) copies conversations to Langfuse and is handled separately.
+- **Other plugins:** OpenCode announces each removal as a `session.deleted` event, so a plugin that keeps its own copy of a session's content can drop it. The [`langfuse` plugin](../langfuse/README.md#deleted-sessions) deletes the session's traces in Langfuse this way.
 - **The audit trail:** it keeps its metadata-only entries, which name sessions by a hash and hold no content.
 - **The skills plugin:** it remembers, for 30 days, which skills a session used, to bring their text back after compaction.
 - **OpenCode itself:** its log file holds what was typed on the command line, for example with `opencode run`. Its undo snapshots and free database space are not changed either. See [Known limits](../../../compliance/README.md#known-limits).

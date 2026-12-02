@@ -21,13 +21,20 @@ describe("readSettings", () => {
         projects: "http://localhost:3000/api/public/projects",
         observations: "http://localhost:3000/api/public/v2/observations",
         scores: "http://localhost:3000/api/public/scores",
+        deleteTraces: "http://localhost:3000/api/public/traces",
         traceUrl: defaultEndpoints.traceUrl,
         sessionUrl: defaultEndpoints.sessionUrl,
       },
       environment: "opencode",
       captureContent: false,
       contentMaxChars: 10_000,
+      eraseWithSession: true,
     })
+  })
+
+  test("erasing traces with their session can be turned off", () => {
+    expect(ok({ eraseWithSession: false }).eraseWithSession).toBe(false)
+    expect(errors({ eraseWithSession: "no" })[0]).toContain("eraseWithSession")
   })
 
   test("the host comes from the option, then LANGFUSE_HOST, and loses its trailing slash", () => {

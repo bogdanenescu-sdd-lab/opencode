@@ -1,6 +1,8 @@
 import { Plugin } from "@opencode/plugin/effect"
-import { Effect, Stream } from "effect"
+import { Clock, Effect, Schedule, Stream } from "effect"
 import { Definition } from "./src/rpc.js"
+import { processErasures, requestErasure, type ErasureStore } from "./src/features/erasure/use-case.js"
+import { residencyWarning } from "./src/features/residency/domain.js"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { summaryHandlers } from "./src/features/summary/handlers.js"
 import { createFeedback, type Feedback } from "./src/features/feedback/use-case.js"
@@ -75,6 +77,8 @@ export default Plugin.define({
     }
 
     const api = httpLangfuseApi({ settings: settings.settings, credentials })
+    const residency = residencyWarning(settings.settings.host, settings.settings.captureContent)
+    if (residency !== undefined) yield* Effect.logWarning(`Langfuse: ${residency}`)
     feedback.current = createFeedback({ api, maxRatings: 500 })
     past.read = createHistory({ api, now: Date.now, ttlMs: 30_000, maxSessions: 50 }).read
     // Startup must not wait for the network, so the check runs in the plugin's scope. Closing the scope stops it.
@@ -96,6 +100,8 @@ export default Plugin.define({
       emit: (sessionID) => rpc.events.emit("changed", { sessionID }).pipe(Effect.ignore),
       interval: defaultInterval,
     })
+
+    if (settings.settings.eraseWithSession) yield* eraseDeletedSessions(ctx, api, exporter)
 
     const context = { environment: settings.settings.environment, release: ctx.app.version }
     // Added after the exporter, so on close it runs first: turns still running are queued as interrupted, and the
@@ -120,4 +126,73 @@ export default Plugin.define({
       observe: (event, finished) => observe({ summaries, tracker, publisher }, event, finished),
     }).pipe(Effect.forkScoped)
   }),
+})
+
+/**
+ * Deleting an OpenCode session deletes its traces in Langfuse, for erasure under GDPR Article 17. Every copy of the
+ * plugin, one per open project, drops the session's turns from its own queue and records the erasure in the plugin's
+ * storage, so it survives a restart and an unreachable Langfuse. One copy, chosen through the global object the copies
+ * share, carries the erasures out.
+ */
+const eraseDeletedSessions = Effect.fn("Langfuse.eraseDeletedSessions")(function* (
+  ctx: Plugin.Context,
+  api: Parameters<typeof processErasures>[1],
+  exporter: Exporter,
+) {
+  const store: ErasureStore = {
+    get: (key) => ctx.storage.get(key),
+    set: (key, value) => ctx.storage.set(key, value),
+    remove: (key) => ctx.storage.remove(key),
+    keys: (prefix) =>
+      Effect.gen(function* () {
+        const keys: string[] = []
+        for (let after: string | undefined; ; ) {
+          const page = yield* ctx.storage.scan({ prefix, limit: 200, ...(after === undefined ? {} : { after }) })
+          keys.push(...page.entries.map((entry) => entry.key))
+          if (page.next === undefined) return keys
+          after = page.next
+        }
+      }),
+  }
+  yield* ctx.event.subscribe({ types: ["session.deleted"] }).pipe(
+    Stream.runForEach((event) =>
+      event.type === "session.deleted"
+        ? Effect.gen(function* () {
+            yield* exporter.discard(event.data.sessionID)
+            yield* requestErasure(store, event.data.sessionID, yield* Clock.currentTimeMillis)
+          })
+        : Effect.void,
+    ),
+    Effect.catchCause((cause) => Effect.logError("Langfuse: could not record a session to erase", { cause })),
+    Effect.forkScoped,
+  )
+
+  const key = Symbol.for("opencode.langfuse.erasure")
+  const shared = globalThis as typeof globalThis & { [key: symbol]: { owner?: symbol } | undefined }
+  const slot = (shared[key] ??= {})
+  const self = Symbol("erasure")
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      if (slot.owner === self) slot.owner = undefined
+    }),
+  )
+  yield* Effect.gen(function* () {
+    slot.owner ??= self
+    if (slot.owner !== self) return
+    const report = yield* processErasures(store, api, yield* Clock.currentTimeMillis)
+    for (const sessionID of report.completed)
+      yield* Effect.logInfo(`Langfuse: erased the traces of deleted session ${sessionID}`)
+    if (report.failed.length > 0)
+      yield* Effect.logWarning(
+        `Langfuse: could not erase ${report.failed.length} deleted sessions yet; retrying: ${report.failed[0]?.reason}`,
+      )
+    if (report.abandoned.length > 0)
+      yield* Effect.logError("Langfuse: gave up erasing deleted sessions after 30 days; delete their traces by hand", {
+        sessions: report.abandoned,
+      })
+  }).pipe(
+    Effect.catchCause((cause) => Effect.logError("Langfuse: could not erase deleted sessions", { cause })),
+    Effect.repeat(Schedule.spaced("1 minute")),
+    Effect.forkScoped,
+  )
 })

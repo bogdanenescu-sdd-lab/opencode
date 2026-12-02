@@ -183,4 +183,53 @@ describe("startExporter", () => {
     expect(Date.now() - closed).toBeLessThan(2_000)
     expect(exporter.stats()).toMatchObject({ queuedSpans: 2, retries: 1 })
   })
+
+  test("drops the queued and later turns of a deleted session, keeping the rest", async () => {
+    // Langfuse is down at first, so turns wait in the queue.
+    const { sink, record } = scripted([refusal("unreachable"), refusal("unreachable")])
+    const { exporter } = await start(sink, { interval: "30 millis" })
+    const of = (prefix: string, key: string, sessionID: string) =>
+      spans(prefix, 2).map((span, index) =>
+        index === 0 ? { ...span, attributes: [{ key, value: { stringValue: sessionID } }] } : span,
+      )
+    await add(exporter, of("kept", "langfuse.session.id", "ses_other"))
+    await add(exporter, of("own", "langfuse.session.id", "ses_gone"))
+    await add(exporter, of("subagent", "langfuse.observation.metadata.session_id", "ses_gone"))
+    expect(await Effect.runPromise(exporter.discard("ses_gone"))).toBe(4)
+    await add(exporter, of("late", "langfuse.session.id", "ses_gone"))
+    await until(() => exporter.stats().sentSpans === 2)
+    expect(sentNames(record.bodies)).toEqual(["kept0", "kept1"])
+    expect(exporter.stats().queuedSpans).toBe(0)
+  })
+
+  test("a batch in flight when its session is deleted is not retried", async () => {
+    const gate = Promise.withResolvers<void>()
+    const record = { attempts: 0, bodies: [] as unknown[] }
+    const sink: TraceSink = {
+      send: (body) =>
+        Effect.promise(() => gate.promise).pipe(
+          Effect.andThen(
+            Effect.suspend(() => {
+              record.attempts++
+              if (record.attempts === 1) return Effect.fail(refusal("unreachable"))
+              record.bodies.push(body)
+              return Effect.void
+            }),
+          ),
+        ),
+    }
+    const { exporter } = await start(sink, { interval: "20 millis" })
+    const gone = spans("gone", 2).map((span) => ({
+      ...span,
+      attributes: [{ key: "langfuse.session.id", value: { stringValue: "ses_gone" } }],
+    }))
+    await add(exporter, gone)
+    await add(exporter, spans("kept", 1))
+    await until(() => exporter.stats().queuedSpans === 0)
+    // The batch is now being sent; the session is deleted, then the send fails.
+    expect(await Effect.runPromise(exporter.discard("ses_gone"))).toBe(0)
+    gate.resolve()
+    await until(() => exporter.stats().sentSpans === 1)
+    expect(sentNames(record.bodies)).toEqual(["kept0"])
+  })
 })

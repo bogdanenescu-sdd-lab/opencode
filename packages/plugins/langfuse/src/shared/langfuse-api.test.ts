@@ -213,4 +213,36 @@ describe("score", () => {
     )
     expect(await run(api({ host }).score({ traceId: "t", rating: "good" }))).toMatchObject({ kind: "unauthorized" })
   })
+
+  test("finds every trace of a session across pages, then deletes them in one request", async () => {
+    const seen: { query: string; method: string; body?: unknown }[] = []
+    const host = serve(async (request) => {
+      const url = new URL(request.url)
+      if (request.headers.get("authorization") !== basic) return new Response("unauthorized", { status: 401 })
+      if (url.pathname === "/api/public/v2/observations") {
+        seen.push({ method: request.method, query: url.search })
+        return url.searchParams.get("cursor") === null
+          ? Response.json({ data: [{ traceId: "t1" }, { traceId: "t2" }, { traceId: "t1" }], meta: { cursor: "c2" } })
+          : Response.json({ data: [{ traceId: "t3" }], meta: { cursor: null } })
+      }
+      if (url.pathname === "/api/public/traces" && request.method === "DELETE") {
+        seen.push({ method: "DELETE", query: url.search, body: await request.json() })
+        return Response.json({ message: "Traces deleted" })
+      }
+      return new Response("not found", { status: 404 })
+    })
+    const client = api({ host })
+    const ids = await Effect.runPromise(client.traceIds("ses_1"))
+    expect(ids).toEqual(["t1", "t2", "t3"])
+    await Effect.runPromise(client.deleteTraces(ids))
+    expect(seen.map((call) => call.method)).toEqual(["GET", "GET", "DELETE"])
+    expect(new URLSearchParams(seen[0]?.query).get("sessionId")).toBe("ses_1")
+    expect(new URLSearchParams(seen[0]?.query).get("fields")).toBe("core")
+    expect(seen[2]?.body).toEqual({ traceIds: ["t1", "t2", "t3"] })
+  })
+
+  test("deleting no traces sends nothing", async () => {
+    const host = serve(() => new Response("unexpected", { status: 500 }))
+    await Effect.runPromise(api({ host }).deleteTraces([]))
+  })
 })
