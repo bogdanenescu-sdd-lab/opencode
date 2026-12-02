@@ -13,4 +13,8 @@
   // Whether each entry names the operating system user and host. An audit record says who acted, so this is on by
   // default; turn it off only if your organisation records that elsewhere.
   // "user": true,
+  //
+  // Days each day's record is kept before it is removed. Removals are logged in retention.jsonl, so a check can tell
+  // them from files removed by hand. Between 1 and 3650; 180 by default, about six months.
+  // "retentionDays": 180,
 }

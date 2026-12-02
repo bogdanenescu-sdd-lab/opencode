@@ -15,10 +15,12 @@
   },
   "exports": {
     ".": "./index.ts",
-    "./server": "./index.ts"
+    "./server": "./index.ts",
+    "./tui": "./tui.tsx"
   },
   "files": [
     "index.ts",
+    "tui.tsx",
     "src"
   ],
   "scripts": {
