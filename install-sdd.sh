@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost and eu-residency). Windows: install-sdd.ps1.
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency and audit-trail). Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
-PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency"
+PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail"
 MARKER="// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 PROFILE_MARKER="OpenCode EU profile (sdd)"
@@ -26,8 +26,8 @@ Usage: install-sdd.sh [options]
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
       --eu-profile      Also install the EU profile as the system configuration, which users can't override,
-                        and the EU residency policy beside it (asks for an administrator password); see
-                        compliance/README.md
+                        and the EU residency policy and audit trail settings beside it (asks for an
+                        administrator password); see compliance/README.md
   -h, --help            Show this help
 EOF
 }
@@ -131,7 +131,12 @@ install_eu_profile() {
   download_checked "$work" "$base" "$tag" opencode-eu-residency.jsonc
   dir=$(system_config_dir)
   install_profile "$work" "$dir"
-  install_residency_policy "$work" "$dir"
+  install_kept_file "$work/opencode-eu-residency.jsonc" "$dir" eu-residency.jsonc "EU residency policy"
+  # Older releases have no audit trail settings; they install without them.
+  if [ -n "$(listed_checksum "$work/checksums.txt" opencode-audit-trail.jsonc)" ]; then
+    download_checked "$work" "$base" "$tag" opencode-audit-trail.jsonc
+    install_kept_file "$work/opencode-audit-trail.jsonc" "$dir" audit-trail.jsonc "audit trail settings"
+  fi
   say "Every provider is denied except local ones until you allow the ones your organisation approved in both files;"
   say "see compliance/README.md."
 }
@@ -156,17 +161,18 @@ install_profile() {
   say "Installed the EU profile in $target."
 }
 
-# The eu-residency plugin's policy. An existing one is the organisation's, whoever wrote it, so it is kept.
-install_residency_policy() {
-  local work="$1" dir="$2" target="$2/eu-residency.jsonc"
+# A plugin's settings beside the system configuration. An existing file is the organisation's, whoever wrote it, so it
+# is kept.
+install_kept_file() {
+  local source="$1" dir="$2" target="$2/$3" label="$4"
   if [ -f "$target" ]; then
-    say "Keeping the EU residency policy in $target."
+    say "Keeping the $label in $target."
     return 0
   fi
   as_admin "$dir" mkdir -p "$dir"
-  as_admin "$dir" cp "$work/opencode-eu-residency.jsonc" "$target"
+  as_admin "$dir" cp "$source" "$target"
   as_admin "$dir" chmod 644 "$target"
-  say "Installed the EU residency policy in $target."
+  say "Installed the $label in $target."
 }
 
 platform() {
@@ -318,9 +324,11 @@ uninstall_opencode() {
       say "The EU profile in $(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
     fi
   done
-  if [ -f "$(system_config_dir)/eu-residency.jsonc" ]; then
-    say "The EU residency policy in $(system_config_dir)/eu-residency.jsonc is kept; delete it by hand if it is no longer needed."
-  fi
+  for name in eu-residency.jsonc audit-trail.jsonc; do
+    if [ -f "$(system_config_dir)/$name" ]; then
+      say "$(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
+    fi
+  done
 }
 
 if [ "$uninstall" = true ]; then uninstall_opencode; else install_opencode; fi

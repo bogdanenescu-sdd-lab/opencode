@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-r
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
 ```
 
-The installer downloads `opencode-eu-profile.jsonc` and `opencode-eu-residency.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration, and the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` in the same folder:
+The installer downloads `opencode-eu-profile.jsonc`, `opencode-eu-residency.jsonc` and `opencode-audit-trail.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration. In the same folder it writes the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` and the [audit trail settings](audit-trail.jsonc) as `audit-trail.jsonc`:
 
 | System  | Path                                                   |
 | ------- | ------------------------------------------------------ |
@@ -48,7 +48,7 @@ The installer protects an organisation's own settings:
 - **Running it again:** an EU profile it installed before is kept as it is, because it may list the providers you approved since.
 - **Uninstalling:** the profile is kept. Delete it by hand.
 
-To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, and `eu-residency.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
+To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, plus `eu-residency.jsonc` and `audit-trail.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
 
 ### Approving a provider
 
@@ -85,6 +85,10 @@ With the profile installed, OpenCode still contacts:
 
 OpenCode has no product analytics or error reporting. OpenTelemetry export is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 
+## The audit trail
+
+The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a local, append-only record of sessions, prompts, model requests and responses, tool calls, and permission requests and decisions. It names who acted (user and host) and when. Every entry is metadata: no prompt, answer, tool content, file path or error message is written. Session IDs are hashed, so the record can stay when a session is erased.
+
 ## What comes next
 
 These follow, one at a time:
@@ -92,7 +96,7 @@ These follow, one at a time:
 | Area                                | Controls                                                                                                                                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Audit (`audit-trail`)               | A local, tamper-evident record of model calls, tool calls and permission decisions, kept 6 months by default, with export through OpenTelemetry.                                                                    |
+| Audit (`audit-trail`)               | Tamper evidence for the record (a hash chain and `/audit verify`), retention of 6 months by default, and export through OpenTelemetry.                                                                              |
 | Data protection (`data-protection`) | Masking personal data before it reaches a model, prompt-injection screening, session retention, and export and erasure of sessions.                                                                                 |
 | AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
 

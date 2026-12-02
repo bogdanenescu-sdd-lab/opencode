@@ -16,7 +16,8 @@ These packages are not bundled with OpenCode or loaded automatically. Do not add
 | [Local discovery](local-discovery/README.md) | `packages/plugins/local-discovery` |
 | [Session cost](session-cost/README.md)       | `packages/plugins/session-cost`    |
 | [EU residency](eu-residency/README.md)       | `packages/plugins/eu-residency`    |
+| [Audit trail](audit-trail/README.md)         | `packages/plugins/audit-trail`     |
 
-In this fork, all of these except Figma are also included in the `sdd-release` releases (EU residency from `sdd-v1.6.0`, with the EU profile and policy as separate release files); see [INSTALL-SDD.md](../../INSTALL-SDD.md).
+In this fork, all of these except Figma are also included in the `sdd-release` releases (EU residency and Audit trail from `sdd-v1.6.0`, with the EU profile, residency policy and audit settings as separate release files); see [INSTALL-SDD.md](../../INSTALL-SDD.md).
 
 [Local discovery](local-discovery/README.md) starts compaction for the models it finds when 30% of the context window is still free, instead of the default 15%. That leaves a reasoning model room to finish its summary instead of failing with "Compaction summary reached the output token limit". Change it with the plugin's `compactionBuffer` option or `OPENCODE_DISCOVER_COMPACTION_BUFFER`. [INSTALL-SDD.md](../../INSTALL-SDD.md#connecting-a-local-model-server) has the full launch commands for macOS, Linux and Windows.

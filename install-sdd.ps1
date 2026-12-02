@@ -1,5 +1,5 @@
 # Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost and eu-residency). macOS and Linux: install-sdd.sh.
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency and audit-trail). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 #
@@ -28,7 +28,7 @@ $ProgressPreference = "SilentlyContinue"
 $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanenescu-sdd-lab/opencode" }
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
-$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency")
+$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail")
 $Marker = "// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 $ProfileMarker = "OpenCode EU profile (sdd)"
@@ -142,9 +142,12 @@ function Get-CheckedFile([string]$Work, [string]$Base, [string]$Tag, [string]$Na
 function Install-EuProfile([string]$Work, [string]$Base, [string]$Tag) {
   $profileFile = Get-CheckedFile $Work $Base $Tag "opencode-eu-profile.jsonc"
   $policyFile = Get-CheckedFile $Work $Base $Tag "opencode-eu-residency.jsonc"
+  # Older releases have no audit trail settings; they install without them.
+  $auditFile = if (Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-audit-trail.jsonc") { Get-CheckedFile $Work $Base $Tag "opencode-audit-trail.jsonc" }
   try {
     Install-ProfileFile $profileFile
-    Install-ResidencyPolicy $policyFile
+    Install-KeptFile $policyFile "eu-residency.jsonc" "EU residency policy"
+    if ($auditFile) { Install-KeptFile $auditFile "audit-trail.jsonc" "audit trail settings" }
   }
   catch [UnauthorizedAccessException] {
     throw "Writing in $SystemConfigDir needs administrator rights; run the installer from an Administrator PowerShell."
@@ -169,16 +172,17 @@ function Install-ProfileFile([string]$Source) {
   Write-Host "Installed the EU profile in $(Join-Path $SystemConfigDir 'opencode.jsonc')."
 }
 
-# The eu-residency plugin's policy. An existing one is the organisation's, whoever wrote it, so it is kept.
-function Install-ResidencyPolicy([string]$Source) {
-  $target = Join-Path $SystemConfigDir "eu-residency.jsonc"
+# A plugin's settings beside the system configuration. An existing file is the organisation's, whoever wrote it, so it
+# is kept.
+function Install-KeptFile([string]$Source, [string]$Name, [string]$Label) {
+  $target = Join-Path $SystemConfigDir $Name
   if (Test-Path -LiteralPath $target -PathType Leaf) {
-    Write-Host "Keeping the EU residency policy in $target."
+    Write-Host "Keeping the $Label in $target."
     return
   }
   New-Item -ItemType Directory -Force -Path $SystemConfigDir | Out-Null
   Copy-Item -Force $Source $target
-  Write-Host "Installed the EU residency policy in $target."
+  Write-Host "Installed the $Label in $target."
 }
 
 function Add-ToPath {
@@ -273,9 +277,11 @@ function Uninstall-OpenCode {
       Write-Host "The EU profile in $existing is kept; delete it by hand if it is no longer needed."
     }
   }
-  $policy = Join-Path $SystemConfigDir "eu-residency.jsonc"
-  if (Test-Path -LiteralPath $policy -PathType Leaf) {
-    Write-Host "The EU residency policy in $policy is kept; delete it by hand if it is no longer needed."
+  foreach ($name in @("eu-residency.jsonc", "audit-trail.jsonc")) {
+    $kept = Join-Path $SystemConfigDir $name
+    if (Test-Path -LiteralPath $kept -PathType Leaf) {
+      Write-Host "$kept is kept; delete it by hand if it is no longer needed."
+    }
   }
 }
 
