@@ -101,7 +101,7 @@ The plugin asks Azure Resource Manager where the provider's resource is and how 
 
 - **Finding the resource.** The resource is the custom subdomain of the endpoint (`<name>.openai.azure.com`, `<name>.services.ai.azure.com` or `<name>.cognitiveservices.azure.com`), or else the `resourceName` setting (`AZURE_RESOURCE_NAME`).
 - **Reading it.** Resource Graph finds the resource in any subscription the signed-in identity can read, and its deployments list each one's type.
-- **Signing in.** The plugin uses the Azure CLI (`az login`), as OpenCode's own Azure sign-in does. It needs read access to the resource, such as the Reader role.
+- **Signing in.** The plugin uses the Entra ID sign-in described in [Azure sign-in without keys](#azure-sign-in-without-keys): the Azure CLI (`az login`) by default, or a managed or workload identity. It needs read access to the resource, such as the Reader role.
 - **When to check.** It checks at start-up and every 10 minutes.
 
 What it allows:
@@ -132,6 +132,28 @@ OPENCODE_EU_RESIDENCY_POLICY=./eu-residency.jsonc opencode --standalone
 - **Models defined in OpenCode's own config can't be hidden by any plugin.** OpenCode applies them after every plugin, so they reappear even for a provider the plugin removed. The server log then reports an error naming each one, with the reason it should be hidden. Keep provider and model definitions out of users' config. The EU profile's `provider.use` policies do remove them for providers the profile denies.
 
 The plugin works at the model level, after every plugin has added its providers. It therefore sees every provider, however late its plugin loads. OpenCode's own `provider.use` policies apply earlier, so a provider a plugin adds later can escape them.
+
+## Azure sign-in without keys
+
+The plugin signs in to Entra ID for its own Azure Resource Manager reads. With `OPENCODE_AZURE_IDENTITY` set, it also signs the Azure provider's model requests, so no API key is stored anywhere. This works whether or not a residency policy is installed.
+
+| Source                       | Used when                                                                                                                                           | Needs                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Workload identity            | `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` are set, as on AKS with workload identity or in CI with federated credentials | `AZURE_AUTHORITY_HOST` for a sovereign cloud   |
+| App Service managed identity | `IDENTITY_ENDPOINT` and `IDENTITY_HEADER` are set, as on App Service, Functions and Container Apps                                                  | `AZURE_CLIENT_ID` for a user-assigned identity |
+| VM or AKS managed identity   | `OPENCODE_AZURE_IDENTITY=managed` without the App Service variables; the instance metadata service is never probed otherwise                        | `AZURE_CLIENT_ID` for a user-assigned identity |
+| Azure CLI                    | none of the above, or `OPENCODE_AZURE_IDENTITY=cli`                                                                                                 | `az login`                                     |
+
+`OPENCODE_AZURE_IDENTITY` is `auto` (the default), `workload`, `managed` or `cli`. Set it to `workload` or `managed` to sign model requests:
+
+- **Model requests:** the plugin replaces any `api-key` header with `Authorization: Bearer <token>`. The scope is `https://ai.azure.com/.default` for Foundry project endpoints and `https://cognitiveservices.azure.com/.default` for the rest. WebSocket connections get the same header.
+- **No API key needed:** the plugin enables the Azure provider itself, so `AZURE_API_KEY` can be left unset. Set `AZURE_RESOURCE_NAME`, or the endpoint as `baseURL`.
+- **Tokens:** they stay in memory and are renewed five minutes before they expire; nothing is written to disk.
+- **The identity's access:** it needs the Cognitive Services OpenAI User role, or the Azure AI User role for Foundry, on the resource, plus Reader for the residency checks.
+
+With `cli`, or without the variable, model requests keep the sign-in chosen in OpenCode, an API key or its own Azure CLI sign-in.
+
+Certificate-based service principals are not supported. Use a workload identity with federated credentials instead.
 
 ## Where requests went
 

@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin/effect"
 import { Clock, Effect, Schedule, Semaphore, Stream } from "effect"
-import { azureCli } from "./src/features/azure/adapters.js"
+import { azureManagement } from "./src/features/azure/adapters.js"
 import type { AzureLookup } from "./src/features/azure/domain.js"
 import { watchAzure } from "./src/features/azure/watch.js"
 import { flagReason } from "./src/features/egress/domain.js"
@@ -13,11 +13,55 @@ import {
   type Hidden,
   type ProviderInput,
 } from "./src/features/guard/domain.js"
+import { requestToken } from "./src/features/identity/adapters.js"
+import { requestScope, scopes, selectSource } from "./src/features/identity/domain.js"
+import { tokenCache } from "./src/features/identity/use-case.js"
 import { readPolicy } from "./src/shared/policy.js"
 
 export default Plugin.define({
   id: "opencode.eu-residency",
   effect: Effect.fn("EuResidency.plugin")(function* (ctx) {
+    // Entra ID sign-in for Azure: the plugin's own Resource Manager reads, and with OPENCODE_AZURE_IDENTITY set, the
+    // Azure provider's model requests instead of an API key.
+    const identity = selectSource(process.env)
+    if (!identity.ok) yield* Effect.logError(`Azure sign-in is off: ${identity.error}`)
+    const token = identity.ok
+      ? tokenCache(identity.source, (source, scope) => requestToken(source, scope, { timeoutMs: 20_000 }))
+      : () => Effect.fail(new Error(identity.ok ? "" : identity.error))
+    if (identity.ok && identity.signsRequests) {
+      yield* Effect.logInfo(`signing Azure model requests with ${identity.source.kind} identity`)
+      // OpenCode offers Azure once it has a key; with a managed or workload identity there is none to give it.
+      yield* ctx.provider.transform((providers) => {
+        if (providers.get("azure") === undefined) return
+        providers.update("azure", (provider) => {
+          provider.activation = "enabled"
+        })
+      })
+      const sign = (url: string, headers: Headers) =>
+        token(requestScope(url)).pipe(
+          Effect.map((value) => {
+            headers.delete("api-key")
+            headers.delete("x-api-key")
+            headers.set("authorization", `Bearer ${value}`)
+          }),
+          // Without a token the request goes out unsigned and Azure refuses it, which says more than failing here.
+          Effect.catch((cause) => Effect.logError("could not get an Azure token for a model request", { cause })),
+        )
+      yield* ctx.session.hook("http.request", (event) => sign(event.request.url, event.request.headers), {
+        providerID: "azure",
+      })
+      yield* ctx.session.hook(
+        "experimental.ws.handshake",
+        (event) =>
+          Effect.gen(function* () {
+            const headers = new Headers(event.headers)
+            yield* sign(event.url, headers)
+            event.headers = Object.fromEntries(headers.entries())
+          }),
+        { providerID: "azure" },
+      )
+    }
+
     const result = yield* Effect.promise(() => readPolicy(process.env, process.platform))
     if (result.status === "off") return
     if (result.status === "invalid")
@@ -30,7 +74,7 @@ export default Plugin.define({
     const scope = yield* Effect.scope
     // Azure deployments are read from Azure Resource Manager in the background; until then that provider is hidden.
     const azure = new Map<string, AzureLookup>()
-    const azurePorts = azureCli({ timeoutMs: 20_000 })
+    const azurePorts = azureManagement({ timeoutMs: 20_000, token: () => token(scopes.management) })
     const lookup = (resource: string) => azure.get(resource)
     const watch = (resources: readonly string[]) => {
       for (const resource of resources) {
