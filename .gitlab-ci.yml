@@ -229,4 +229,3 @@ upstream-sync:
       fi
       echo "Merging conflicts; see the issue \"$title\""
       exit 1
-

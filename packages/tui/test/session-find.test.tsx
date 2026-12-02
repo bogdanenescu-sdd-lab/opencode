@@ -329,7 +329,8 @@ test("Find highlights prompts and markdown, moves between matches, and clears on
     type: "session.text.delta",
     data: { sessionID, assistantMessageID: "message-01a", ordinal: 0, delta: "\n\n```sh\necho typescript\n```" },
   })
-  await app.waitForFrame((frame) => frame.includes("Find · 1 of 2"))
+  // The count includes the new block once it renders, which waits for its highlighting.
+  await waitForHighlightedFrame(app, (frame) => frame.includes("Find · 1 of 2"))
   await waitForHighlightedFrame(app, () => painted("typescript").length === 2)
   app.mockInput.pressEscape()
   await app.waitForFrame((frame) => frame.includes("Demo Model"))
