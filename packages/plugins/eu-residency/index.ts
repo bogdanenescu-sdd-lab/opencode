@@ -1,8 +1,10 @@
 import { Plugin } from "@opencode/plugin/effect"
-import { Effect, Stream } from "effect"
+import { Clock, Effect, Schedule, Semaphore, Stream } from "effect"
 import { azureCli } from "./src/features/azure/adapters.js"
 import type { AzureLookup } from "./src/features/azure/domain.js"
 import { watchAzure } from "./src/features/azure/watch.js"
+import { flagReason } from "./src/features/egress/domain.js"
+import { noteRequest, pruneDays, type EgressStore } from "./src/features/egress/use-case.js"
 import {
   azureResources,
   describe,
@@ -90,6 +92,49 @@ export default Plugin.define({
       reported.hidden = summary
       if (summary) runSync(Effect.logWarning(`EU residency policy hides ${summary}`))
     })
+
+    // Where each model request really went, per day, kept about six months: the record of where data was sent.
+    const store: EgressStore = {
+      get: (key) => ctx.storage.get(key),
+      set: (key, value) => ctx.storage.set(key, value),
+      remove: (key) => ctx.storage.remove(key),
+      keys: (prefix) =>
+        Effect.gen(function* () {
+          const keys: string[] = []
+          for (let after: string | undefined; ; ) {
+            const page = yield* ctx.storage.scan({ prefix, limit: 200, ...(after === undefined ? {} : { after }) })
+            keys.push(...page.entries.map((entry) => entry.key))
+            if (page.next === undefined) return keys
+            after = page.next
+          }
+        }),
+    }
+    const writing = yield* Semaphore.make(1)
+    yield* ctx.session.hook("http.request", (event) =>
+      Effect.gen(function* () {
+        const providerID = event.model.providerID
+        const modelID = event.model.id
+        const host = new URL(event.request.url).host
+        const flagged = flagReason(hiddenModels.list, providerID, modelID)
+        if (flagged !== undefined)
+          yield* Effect.logError(
+            `a request to ${providerID}/${modelID} went to ${host} although the EU residency policy hides it: ${flagged}`,
+          )
+        const at = yield* Clock.currentTimeMillis
+        yield* writing.withPermit(
+          noteRequest(store, { providerID, modelID, host, at, ...(flagged ? { flagged } : {}) }),
+        )
+      }).pipe(
+        // The record must never stop a request.
+        Effect.catchCause((cause) => Effect.logWarning("could not record a model request", { cause })),
+      ),
+    )
+    yield* Clock.currentTimeMillis.pipe(
+      Effect.flatMap((now) => writing.withPermit(pruneDays(store, now))),
+      Effect.repeat(Schedule.spaced("1 day")),
+      Effect.catchCause((cause) => Effect.logWarning("could not prune the egress record", { cause })),
+      Effect.forkScoped({ startImmediately: true }),
+    )
 
     // A model defined in the user's own config is applied after this plugin and can come back. Say so plainly,
     // naming it, so an administrator removes it from that config.

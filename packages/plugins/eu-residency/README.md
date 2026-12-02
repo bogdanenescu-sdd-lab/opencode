@@ -133,6 +133,17 @@ OPENCODE_EU_RESIDENCY_POLICY=./eu-residency.jsonc opencode --standalone
 
 The plugin works at the model level, after every plugin has added its providers. It therefore sees every provider, however late its plugin loads. OpenCode's own `provider.use` policies apply earlier, so a provider a plugin adds later can escape them.
 
+## Where requests went
+
+While a policy is in force, the plugin records where each model request actually went. That is evidence of where data was sent, for the record of processing.
+
+- **What a day's record holds:** one row per provider, model and destination host, with a request count and the times of the first and latest request. No prompt, answer or file content is kept.
+- **Where it's stored:** in OpenCode's database, under the plugin's own storage (`egress/<day>`, in UTC).
+- **How long:** about six months, 180 days, then deleted.
+- **A request to a model the policy hides,** which is only possible for a model defined in OpenCode's own config, is marked with the reason in its row. The server log reports an error naming the model and the host.
+
+The `/compliance` report shows these records.
+
 ## With the EU profile
 
 Use both:
