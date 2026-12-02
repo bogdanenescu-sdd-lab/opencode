@@ -9,7 +9,24 @@ const SettingsFile = Schema.Struct({
   user: Schema.optionalKey(Schema.Boolean),
   /** Days a day's record is kept before it is removed. Default 180, about six months. */
   retentionDays: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 }))),
+  /** A copy of the record for an OpenTelemetry collector, such as one in the organisation's EU region. */
+  export: Schema.optionalKey(
+    Schema.Struct({
+      /** The collector's OTLP/HTTP address; `/v1/logs` is added. `https`, or `http` to this machine only. */
+      endpoint: Schema.String,
+      /** Headers to send, such as authorisation. `{env:NAME}` is replaced from the environment. */
+      headers: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+      /** Seconds between sends. Default 5. */
+      intervalSeconds: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3600 }))),
+    }),
+  ),
 })
+
+export interface ExportSettings {
+  readonly endpoint: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly intervalSeconds: number
+}
 
 export const defaultRetentionDays = 180
 
@@ -17,6 +34,7 @@ export interface Settings {
   readonly directory: string
   readonly user: boolean
   readonly retentionDays: number
+  readonly export?: ExportSettings
 }
 
 export type SettingsResult =
@@ -54,6 +72,15 @@ export function parseSettings(
       directory: decoded.success.directory ?? defaults.directory,
       user: decoded.success.user ?? true,
       retentionDays: decoded.success.retentionDays ?? defaultRetentionDays,
+      ...(decoded.success.export === undefined
+        ? {}
+        : {
+            export: {
+              endpoint: decoded.success.export.endpoint,
+              headers: decoded.success.export.headers ?? {},
+              intervalSeconds: decoded.success.export.intervalSeconds ?? 5,
+            },
+          }),
     },
   }
 }

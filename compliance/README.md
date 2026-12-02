@@ -87,7 +87,7 @@ OpenCode has no product analytics or error reporting. OpenTelemetry export is of
 
 ## The audit trail
 
-The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a local, append-only record of sessions, prompts, model requests and responses, tool calls, and permission requests and decisions. It names who acted (user and host) and when. Every entry is metadata: no prompt, answer, tool content, file path or error message is written. Session IDs are hashed, so the record can stay when a session is erased. Lines are hash-chained and `/audit-verify` checks them, and the record is kept for 180 days by default.
+The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a local, append-only record of sessions, prompts, model requests and responses, tool calls, and permission requests and decisions. It names who acted (user and host) and when. Every entry is metadata: no prompt, answer, tool content, file path or error message is written. Session IDs are hashed, so the record can stay when a session is erased. Lines are hash-chained and `/audit-verify` checks them, and the record is kept for 180 days by default. A copy can go to an OpenTelemetry collector in your EU region, so one is kept off the machine.
 
 ## What comes next
 
@@ -96,7 +96,6 @@ These follow, one at a time:
 | Area                                | Controls                                                                                                                                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Audit (`audit-trail`)               | Export through OpenTelemetry to a collector in the EU.                                                                                                                                                              |
 | Data protection (`data-protection`) | Masking personal data before it reaches a model, prompt-injection screening, session retention, and export and erasure of sessions.                                                                                 |
 | AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
 

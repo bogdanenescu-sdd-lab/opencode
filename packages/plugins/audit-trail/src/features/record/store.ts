@@ -1,7 +1,7 @@
 import { appendFile, chmod, mkdir, readdir, rm, stat } from "fs/promises"
 import path from "path"
 import { Effect } from "effect"
-import { chainFileDay, chainFileName, expired, genesis, retentionFileName, seal } from "./chain.js"
+import { chainFileDay, chainFileName, expired, genesis, retentionFileName, seal, type RecordLine } from "./chain.js"
 import type { Entry } from "./domain.js"
 
 /** Where this process's chain stands: the file it writes and the hash of its latest line. */
@@ -19,6 +19,8 @@ export function appendEntry(directory: string, entry: Entry, at: number, run: st
   return attempt(async () => {
     await mkdir(directory, { recursive: true, mode: 0o700 })
     const name = chainFileName(at, run)
+    // The lines written, sealed, for a copy elsewhere.
+    const written: RecordLine[] = []
     if (state.file !== name) {
       const previous = await newestChainFile(directory, name)
       const start = seal(
@@ -30,12 +32,15 @@ export function appendEntry(directory: string, entry: Entry, at: number, run: st
         genesis,
       )
       await write(path.join(directory, name), start)
+      written.push(start)
       state.file = name
       state.hash = start.hash
     }
     const line = seal(entry, state.hash)
     await write(path.join(directory, name), line)
+    written.push(line)
     state.hash = line.hash
+    return written
   })
 }
 

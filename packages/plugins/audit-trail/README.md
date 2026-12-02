@@ -74,7 +74,7 @@ Each OpenCode process writes one file per UTC day, `2026-12-02-k3x9q2.jsonl`, na
 
 It reports "Audit trail intact" with the number of entries and files, or each break with its file and line. It reads the same settings file as the server, from the system path or `OPENCODE_AUDIT_TRAIL` in the terminal UI's environment.
 
-The chain shows edits made to the files. It cannot catch someone with write access who rewrites every hash after a change. Against that, keep a copy outside the machine, which the export in the next release provides, or keep the folder on write-once storage.
+The chain shows edits made to the files. It cannot catch someone with write access who rewrites every hash after a change. Against that, keep a copy off the machine with the [export](#a-copy-off-the-machine), or keep the folder on write-once storage.
 
 ## Retention
 
@@ -88,9 +88,26 @@ Each day's files are kept for `retentionDays`, 180 by default, and then removed:
 
 OpenCode runs one copy of each plugin for every project folder it has open, and hands each copy every event. One copy records, the first one to see events, so nothing is written twice. Another takes over if that copy unloads, and continues the same file. Each OpenCode process keeps its own chain, so two processes, such as the background service and `opencode --standalone`, never interleave lines. A write that fails is reported in the server log, and the next event is still recorded.
 
-## Coming next
+## A copy off the machine
 
-- Export through OpenTelemetry to a collector in the EU.
+With `export` in the settings, the plugin also sends the record to an OpenTelemetry collector, such as one in your organisation's EU region. That keeps a copy where users of the machine cannot edit it.
+
+```jsonc
+"export": {
+  "endpoint": "https://otel.example.eu",
+  "headers": { "authorization": "Bearer {env:OPENCODE_AUDIT_TOKEN}" },
+  "intervalSeconds": 5,
+},
+```
+
+- **Format.** Each record line becomes an OTLP log record, sent as JSON over HTTP to `<endpoint>/v1/logs`.
+  - The body is the event.
+  - Every field, the hash included, is an `audit.*` attribute, so the copy can be checked against the chain.
+  - `service.name` is `opencode`, and `opencode.audit.run` names the process whose chain the line belongs to.
+- **Addresses.** Only `https` endpoints are accepted, or `http` to this machine for a local collector.
+- **Tokens.** `{env:NAME}` in a header value is read from the environment, so no token is written in the settings file. A header naming an unset variable turns the export off with an error in the log, rather than sending it empty.
+- **Delivery.** Lines are sent in batches every `intervalSeconds` (default 5). When the collector can't be reached, the waits double up to five minutes, and the log says when it fails and when it reaches the collector again.
+- **The local files stay the complete record.** Up to 10,000 lines wait while the collector is down. Older ones are then dropped from the copy, with an error in the log. Lines still waiting when OpenCode stops get one last try. If that fails, or OpenCode stops abruptly, they are only in the local files.
 
 ## Turn it off
 

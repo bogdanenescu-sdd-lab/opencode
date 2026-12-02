@@ -17,4 +17,13 @@
   // Days each day's record is kept before it is removed. Removals are logged in retention.jsonl, so a check can tell
   // them from files removed by hand. Between 1 and 3650; 180 by default, about six months.
   // "retentionDays": 180,
+  //
+  // A copy of the record for an OpenTelemetry collector, such as one in your organisation's EU region, so a copy is
+  // kept off the machine. https, or http to this machine only; /v1/logs is added. {env:NAME} in a header is read from
+  // the environment, so no token is written here.
+  // "export": {
+  //   "endpoint": "https://otel.example.eu",
+  //   "headers": { "authorization": "Bearer {env:OPENCODE_AUDIT_TOKEN}" },
+  //   "intervalSeconds": 5,
+  // },
 }

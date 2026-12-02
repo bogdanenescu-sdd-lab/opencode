@@ -1,5 +1,12 @@
 import { createHash } from "crypto"
 
+/** A sealed record line: an entry or `chain.start`, with its `time`, `event` and `hash`. */
+export type RecordLine = Readonly<Record<string, unknown>> & {
+  readonly time: string
+  readonly event: string
+  readonly hash: string
+}
+
 /** The hash a chain's first line follows. */
 export const genesis = "0".repeat(64)
 
