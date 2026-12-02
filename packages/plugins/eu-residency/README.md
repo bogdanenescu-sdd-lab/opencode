@@ -32,7 +32,7 @@ Each key is a provider ID, as model references show it (`mistral/mistral-large-l
 
 `evidence` is optional: where the decision is documented, such as the data processing agreement.
 
-Rules that check Azure, and the address of self-hosted servers, come in the next releases.
+A rule that checks the address of self-hosted servers comes in the next release.
 
 ### Amazon Bedrock
 
@@ -68,6 +68,33 @@ AWS decides which regions an `eu.` profile routes between. Check that list again
 
 Partner models served through their own Vertex provider entry need their own line in the policy.
 
+### Azure OpenAI and Microsoft Foundry
+
+```jsonc
+"azure": { "rule": "azure", "evidence": "https://legal.example.com/dpa/microsoft" }
+```
+
+The plugin asks Azure Resource Manager where the provider's resource is and how each model is deployed:
+
+- **Finding the resource.** The resource is the custom subdomain of the endpoint (`<name>.openai.azure.com`, `<name>.services.ai.azure.com` or `<name>.cognitiveservices.azure.com`), or else the `resourceName` setting (`AZURE_RESOURCE_NAME`).
+- **Reading it.** Resource Graph finds the resource in any subscription the signed-in identity can read, and its deployments list each one's type.
+- **Signing in.** The plugin uses the Azure CLI (`az login`), as OpenCode's own Azure sign-in does. It needs read access to the resource, such as the Reader role.
+- **When to check.** It checks at start-up and every 10 minutes.
+
+What it allows:
+
+- **The resource must be in an approved region.** By default those are the Azure regions in EU member states: `northeurope`, `westeurope`, `swedencentral`, `swedensouth`, `germanywestcentral`, `germanynorth`, `francecentral`, `francesouth`, `italynorth`, `polandcentral` and `spaincentral`. UK, Swiss and Norwegian regions are outside the EU; list `locations` to accept them, or any other set.
+- **Each model's deployment must be of an approved type.** By default those are `Standard`, `ProvisionedManaged`, `DataZoneStandard`, `DataZoneProvisionedManaged` and `DataZoneBatch`.
+  - Global types (`GlobalStandard`, `GlobalProvisionedManaged`, `GlobalBatch`) may process in any Azure region.
+  - Developer deployments have no residency commitment.
+
+  Both are hidden. List `deploymentTypes` to choose another set.
+
+- **A model with no deployment of its name is hidden.**
+- **Fail closed.** Until the deployments have been checked, or when they can't be, every Azure model is hidden and the server log says why: `az` not installed, not signed in, no access, or the resource not found.
+
+Microsoft processes a Data Zone deployment in an EU region within its EU Data Boundary, which can include Norway and Switzerland. Check Microsoft's current terms when you approve it.
+
 To try a policy before deploying the system copy, name it in `OPENCODE_EU_RESIDENCY_POLICY`:
 
 ```sh
@@ -78,7 +105,8 @@ OPENCODE_EU_RESIDENCY_POLICY=./eu-residency.jsonc opencode --standalone
 
 - **A provider the policy does not name has its models hidden.** That includes providers a plugin adds, such as the local servers the local-discovery plugin finds. Without models a provider can't be picked.
 - **An invalid policy hides every model,** and the server log says why: unreadable JSON, a misspelt key, or an unknown rule. A typo never quietly allows everything.
-- **The server log names each provider it hides**, with the reason, whenever that list changes.
+- **The server log names each provider and model it hides**, with the reason, whenever that list changes.
+- **Models defined in OpenCode's own config can't be hidden by any plugin.** OpenCode applies them after every plugin, so they reappear even for a provider the plugin removed. The server log then reports an error naming each one, with the reason it should be hidden. Keep provider and model definitions out of users' config. The EU profile's `provider.use` policies do remove them for providers the profile denies.
 
 The plugin works at the model level, after every plugin has added its providers. It therefore sees every provider, however late its plugin loads. OpenCode's own `provider.use` policies apply earlier, so a provider a plugin adds later can escape them.
 
@@ -87,7 +115,9 @@ The plugin works at the model level, after every plugin has added its providers.
 Use both:
 
 - **The EU profile's `provider.use` policies** are OpenCode's own. They apply from the moment OpenCode starts.
-- **This plugin** loads in the background a few seconds later. From then on it also covers providers that plugins add, and the region rules still to come.
+- **This plugin** loads in the background a few seconds later. From then on it also covers providers that plugins add, and it checks regions, locations and deployments.
+
+Each covers a gap in the other. The profile's policies also remove models defined in a user's own config, which no plugin can. This plugin covers providers that plugins add after the profile's policies have run, and single models within an approved provider.
 
 Allow the same providers in both.
 

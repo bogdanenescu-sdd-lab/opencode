@@ -1,6 +1,6 @@
 import { describe as group, expect, test } from "bun:test"
 import type { Policy } from "../../shared/policy.js"
-import { describe, evaluate, type ProviderInput } from "./domain.js"
+import { azureResources, describe, evaluate, providerProblem, type ProviderInput } from "./domain.js"
 
 const provider = (id: string, settings: Record<string, unknown> = {}, modelIDs: string[] = ["m"]): ProviderInput => ({
   id,
@@ -74,6 +74,82 @@ group("google-vertex", () => {
     const london: Policy = { providers: { "google-vertex": { rule: "google-vertex", locations: ["europe-west2"] } } }
     expect(evaluate(london, [provider("google-vertex", { location: "europe-west2" })]).hidden).toEqual([])
     expect(evaluate(london, [provider("google-vertex", { location: "eu" })]).hidden).toHaveLength(1)
+  })
+})
+
+group("azure", () => {
+  const policy: Policy = { providers: { azure: { rule: "azure" } } }
+  const azure = provider("azure", { baseURL: "https://contoso-eu.openai.azure.com/openai" }, ["gpt-5", "gpt-5-mini"])
+
+  test("checks the resource named by the provider's endpoint against what Azure reported", () => {
+    const lookups = new Map([
+      [
+        "contoso-eu",
+        {
+          status: "found" as const,
+          inventory: {
+            location: "swedencentral",
+            deployments: [
+              { name: "gpt-5", type: "DataZoneStandard" },
+              { name: "gpt-5-mini", type: "GlobalStandard" },
+            ],
+          },
+        },
+      ],
+    ])
+    expect(evaluate(policy, [azure], (resource) => lookups.get(resource)).hidden).toEqual([
+      {
+        providerID: "azure",
+        modelID: "gpt-5-mini",
+        reason: "its GlobalStandard deployment may process outside the EU",
+      },
+    ])
+  })
+
+  test("hides the provider before anything is known about its resource", () => {
+    expect(evaluate(policy, [azure]).hidden.map((item) => item.reason)).toEqual([
+      "its Azure deployments are not checked yet",
+    ])
+    expect(evaluate(policy, [provider("azure")]).hidden.map((item) => item.reason)).toEqual([
+      "its Azure resource name is not set, so its deployments cannot be checked",
+    ])
+  })
+
+  test("lists the Azure resources to check, only for providers under the azure rule", () => {
+    expect(
+      azureResources({ providers: { azure: { rule: "azure" }, other: { rule: "trusted" } } }, [
+        azure,
+        provider("other", { resourceName: "contoso-other" }),
+        provider("azure-2", { resourceName: "not-in-policy" }),
+      ]),
+    ).toEqual(["contoso-eu"])
+  })
+})
+
+group("providerProblem", () => {
+  test("decides from settings alone, before any model exists", () => {
+    const policy: Policy = {
+      providers: {
+        local: { rule: "trusted" },
+        "amazon-bedrock": { rule: "amazon-bedrock" },
+        "google-vertex": { rule: "google-vertex" },
+      },
+    }
+    expect([
+      providerProblem(policy, { id: "local", settings: {} }),
+      providerProblem(policy, { id: "anthropic", settings: {} }),
+      providerProblem(policy, { id: "amazon-bedrock", settings: { region: "eu-west-1" } }),
+      providerProblem(policy, { id: "amazon-bedrock", settings: {} }),
+      providerProblem(policy, { id: "google-vertex", settings: { location: "eu" } }),
+      providerProblem(policy, { id: "google-vertex", settings: {} }),
+    ]).toEqual([
+      undefined,
+      "not in the EU residency policy",
+      undefined,
+      "region us-east-1 is not an approved EU region",
+      undefined,
+      "location global is not an approved EU location",
+    ])
   })
 })
 

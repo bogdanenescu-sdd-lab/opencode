@@ -33,6 +33,12 @@
     // list, for example ["eu", "europe-west2"] to accept London.
     // "google-vertex": { "rule": "google-vertex", "evidence": "<link to your agreement with Google Cloud>" },
 
+    // Azure OpenAI and Microsoft Foundry: the plugin reads the resource's region and each deployment's type from Azure
+    // Resource Manager through the Azure CLI (az login, with read access to the resource). The resource must be in an
+    // EU member state's region, and Global deployment types are hidden. Add "locations" or "deploymentTypes" to change
+    // the defaults.
+    // "azure": { "rule": "azure", "evidence": "<link to your agreement with Microsoft>" },
+
     // SAP AI Core processes in the region of your SAP BTP subaccount; allow it when that region is in the EU.
     // "sap-ai-core": { "rule": "trusted", "evidence": "<subaccount and region, and your agreement with SAP>" },
   },

@@ -1,6 +1,16 @@
 import { Plugin } from "@opencode/plugin/effect"
-import { Effect } from "effect"
-import { describe, evaluate, type Hidden, type ProviderInput } from "./src/features/guard/domain.js"
+import { Effect, Stream } from "effect"
+import { azureCli } from "./src/features/azure/adapters.js"
+import type { AzureLookup } from "./src/features/azure/domain.js"
+import { watchAzure } from "./src/features/azure/watch.js"
+import {
+  azureResources,
+  describe,
+  evaluate,
+  providerProblem,
+  type Hidden,
+  type ProviderInput,
+} from "./src/features/guard/domain.js"
 import { readPolicy } from "./src/shared/policy.js"
 
 export default Plugin.define({
@@ -12,10 +22,43 @@ export default Plugin.define({
       yield* Effect.logError(`EU residency policy ${result.path} is invalid, so every model is hidden: ${result.error}`)
     else yield* Effect.logInfo(`EU residency policy ${result.path} is in force`)
 
-    const runSync = Effect.runSyncWith(yield* Effect.context())
-    const reported = { hidden: "" }
-    // Models are built from the finished provider list, after every plugin's provider transform, so this sees each
-    // provider however late its plugin loaded. A provider without models cannot be picked.
+    const context = yield* Effect.context()
+    const runSync = Effect.runSyncWith(context)
+    const runFork = Effect.runForkWith(context)
+    const scope = yield* Effect.scope
+    // Azure deployments are read from Azure Resource Manager in the background; until then that provider is hidden.
+    const azure = new Map<string, AzureLookup>()
+    const azurePorts = azureCli({ timeoutMs: 20_000 })
+    const lookup = (resource: string) => azure.get(resource)
+    const watch = (resources: readonly string[]) => {
+      for (const resource of resources) {
+        if (azure.has(resource)) continue
+        azure.set(resource, { status: "pending" })
+        // Forked into the plugin's scope, so unloading the plugin stops it.
+        runFork(
+          watchAzure({ resource, ports: azurePorts, lookups: azure, changed: ctx.provider.reload() }).pipe(
+            Effect.forkIn(scope, { startImmediately: true }),
+          ),
+        )
+      }
+    }
+
+    // A provider removed here has nothing left for the models in a user's own config to attach to; they are applied
+    // after every plugin's model transform and would otherwise bring back a model hidden below.
+    yield* ctx.provider.transform((providers) => {
+      const records = providers
+        .list()
+        .map((record) => ({ id: record.provider.id, settings: record.provider.settings ?? {} }))
+      if (result.status === "on") watch(azureResources(result.policy, records))
+      for (const record of records)
+        if (result.status !== "on" || providerProblem(result.policy, record, lookup) !== undefined)
+          providers.remove(record.id)
+    })
+
+    const reported = { hidden: "", kept: "" }
+    const hiddenModels: { list: readonly Hidden[] } = { list: [] }
+    // Models are built from the finished provider list, after every plugin's provider transform, so this also sees
+    // providers that plugins loaded after this one added, and hides single models a rule rejects.
     yield* ctx.model.transform((models) => {
       // Only providers with models to offer; the catalogue's unconfigured templates have none.
       const providers: ProviderInput[] = models.provider.list().flatMap((record) => {
@@ -29,9 +72,10 @@ export default Plugin.define({
           },
         ]
       })
+      if (result.status === "on") watch(azureResources(result.policy, providers))
       const hidden: readonly Hidden[] =
         result.status === "on"
-          ? evaluate(result.policy, providers).hidden
+          ? evaluate(result.policy, providers, lookup).hidden
           : providers.map((provider) => ({ providerID: provider.id, reason: "the EU residency policy is invalid" }))
       for (const item of hidden) {
         if (item.modelID !== undefined) {
@@ -40,10 +84,38 @@ export default Plugin.define({
         }
         for (const model of models.list(item.providerID)) models.remove(item.providerID, model.id)
       }
+      hiddenModels.list = hidden
       const summary = describe(hidden)
       if (summary === reported.hidden) return
       reported.hidden = summary
       if (summary) runSync(Effect.logWarning(`EU residency policy hides ${summary}`))
     })
+
+    // A model defined in the user's own config is applied after this plugin and can come back. Say so plainly,
+    // naming it, so an administrator removes it from that config.
+    yield* ctx.event.subscribe({ types: ["model.updated"] }).pipe(
+      Stream.runForEach(() =>
+        Effect.gen(function* () {
+          const offered = (yield* ctx.model.list()).data
+          const kept = describe(
+            offered.flatMap((model) => {
+              const item = hiddenModels.list.find(
+                (hidden) =>
+                  hidden.providerID === model.providerID &&
+                  (hidden.modelID === undefined || hidden.modelID === model.id),
+              )
+              return item ? [{ ...item, modelID: model.id }] : []
+            }),
+          )
+          if (kept === reported.kept) return
+          reported.kept = kept
+          if (kept)
+            yield* Effect.logError(
+              `EU residency policy cannot hide models defined in OpenCode's config; remove them there: ${kept}`,
+            )
+        }),
+      ),
+      Effect.forkScoped({ startImmediately: true }),
+    )
   }),
 })
