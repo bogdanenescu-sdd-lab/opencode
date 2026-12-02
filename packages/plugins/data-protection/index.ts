@@ -1,7 +1,8 @@
 import { Plugin } from "@opencode/plugin/effect"
 import type { SessionRequest } from "@opencode/plugin/effect/session"
-import { Effect } from "effect"
+import { Clock, DateTime, Effect, Schedule } from "effect"
 import { screenToolResults } from "./src/features/injection/screen.js"
+import { removeExpired, type SessionStore } from "./src/features/retention/use-case.js"
 import { describeCounts, maskDeep, Placeholders } from "./src/features/pii/mask.js"
 import { readSettings } from "./src/shared/settings.js"
 
@@ -16,6 +17,7 @@ export default Plugin.define({
       )
     const pii = result.settings.pii
     const injection = result.settings.injection
+    if (result.settings.retention) yield* startRetention(ctx.session, result.settings.retention.sessionDays)
     if (pii.mode === "off" && injection.mode === "off") return
     yield* Effect.logInfo(
       `data protection: personal data ${pii.mode} (${pii.detectors.join(", ")}), injected instructions ${injection.mode}`,
@@ -52,6 +54,54 @@ export default Plugin.define({
     yield* ctx.session.hook("title", inspect("title"))
     yield* ctx.session.hook("generate", inspect("generate"))
   }),
+})
+
+/**
+ * Removes sessions inactive for longer than `days`, at start-up and then daily. OpenCode runs one copy of the plugin
+ * per open project folder, and the copies share nothing but the global object, so a slot there lets one copy prune.
+ */
+const startRetention = Effect.fn("DataProtection.startRetention")(function* (
+  sessions: Plugin.Context["session"],
+  days: number,
+) {
+  const key = Symbol.for("opencode.data-protection.retention")
+  const shared = globalThis as typeof globalThis & { [key: symbol]: { owner?: symbol } | undefined }
+  const slot = (shared[key] ??= {})
+  const self = Symbol("retention")
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      if (slot.owner === self) slot.owner = undefined
+    }),
+  )
+  type Listed = Effect.Success<ReturnType<typeof sessions.list>>
+  const store: SessionStore<Listed["data"][number]["id"], NonNullable<Listed["cursor"]["next"]>> = {
+    page: (cursor) =>
+      sessions.list({ parentID: null, limit: 200, ...(cursor === undefined ? {} : { cursor }) }).pipe(
+        Effect.map((page) => ({
+          sessions: page.data.map((session) => ({
+            id: session.id,
+            updated: DateTime.toEpochMillis(session.time.updated),
+          })),
+          ...(page.cursor.next === undefined ? {} : { next: page.cursor.next }),
+        })),
+        Effect.mapError((cause) => new Error(`could not list sessions: ${String(cause)}`)),
+      ),
+    remove: (id) => sessions.remove({ sessionID: id }).pipe(Effect.mapError((cause) => new Error(String(cause)))),
+  }
+  yield* Effect.logInfo(`data protection removes sessions inactive for more than ${days} days`)
+  yield* Effect.gen(function* () {
+    slot.owner ??= self
+    if (slot.owner !== self) return
+    const result = yield* removeExpired(store, yield* Clock.currentTimeMillis, days)
+    if (result.removed > 0)
+      yield* Effect.logInfo(`removed ${result.removed} sessions inactive for more than ${days} days`)
+    if (result.failed.length > 0)
+      yield* Effect.logWarning(`could not remove ${result.failed.length} expired sessions`, { sessions: result.failed })
+  }).pipe(
+    Effect.catchCause((cause) => Effect.logError("could not apply session retention", { cause })),
+    Effect.repeat(Schedule.spaced("1 day")),
+    Effect.forkScoped({ startImmediately: true }),
+  )
 })
 
 const outcome = { fence: "fenced as data", block: "withheld", warn: "sent unchanged", off: "" } as const

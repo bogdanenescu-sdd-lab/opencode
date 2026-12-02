@@ -21,11 +21,19 @@ const SettingsFile = Schema.Struct({
       mode: Schema.optionalKey(Schema.Literals(["fence", "block", "warn", "off"])),
     }),
   ),
+  retention: Schema.optionalKey(
+    Schema.Struct({
+      /** Days a session may stay inactive before it is removed, with its subagent sessions. Not set: kept. */
+      sessionDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
+    }),
+  ),
 })
 
 export interface Settings {
   readonly pii: { readonly mode: "mask" | "warn" | "off"; readonly detectors: readonly DetectorName[] }
   readonly injection: { readonly mode: InjectionMode }
+  /** Undefined unless an administrator chose a period: removing sessions is never a default. */
+  readonly retention?: { readonly sessionDays: number }
 }
 
 export type SettingsResult =
@@ -62,6 +70,7 @@ export function parseSettings(file: string, text: string): SettingsResult {
         detectors: decoded.success.pii?.detectors ?? defaults.pii.detectors,
       },
       injection: { mode: decoded.success.injection?.mode ?? defaults.injection.mode },
+      ...(decoded.success.retention === undefined ? {} : { retention: decoded.success.retention }),
     },
   }
 }
