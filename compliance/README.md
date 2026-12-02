@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-r
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
 ```
 
-The installer downloads `opencode-eu-profile.jsonc`, `opencode-eu-residency.jsonc`, `opencode-audit-trail.jsonc` and `opencode-data-protection.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration. In the same folder it writes the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` the [audit trail settings](audit-trail.jsonc) as `audit-trail.jsonc`, and the [data protection settings](data-protection.jsonc) as `data-protection.jsonc`:
+The installer downloads `opencode-eu-profile.jsonc`, `opencode-eu-residency.jsonc`, `opencode-audit-trail.jsonc`, `opencode-data-protection.jsonc` and `opencode-ai-oversight.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration. In the same folder it writes the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc`, the [audit trail settings](audit-trail.jsonc) as `audit-trail.jsonc`, the [data protection settings](data-protection.jsonc) as `data-protection.jsonc`, and the [AI oversight settings](ai-oversight.jsonc) as `ai-oversight.jsonc`:
 
 | System  | Path                                                   |
 | ------- | ------------------------------------------------------ |
@@ -48,7 +48,7 @@ The installer protects an organisation's own settings:
 - **Running it again:** an EU profile it installed before is kept as it is, because it may list the providers you approved since.
 - **Uninstalling:** the profile is kept. Delete it by hand.
 
-To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, plus `eu-residency.jsonc`, `audit-trail.jsonc` and `data-protection.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
+To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, plus `eu-residency.jsonc`, `audit-trail.jsonc`, `data-protection.jsonc` and `ai-oversight.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
 
 ### Approving a provider
 
@@ -99,7 +99,7 @@ The [`langfuse` plugin](../packages/plugins/langfuse/README.md) sends traces to 
 
 ## AI oversight
 
-The [`ai-oversight` plugin](../packages/plugins/ai-oversight/README.md) shows each person a notice on using AI when they open the terminal UI, for AI literacy and informing workers under AI Act Articles 4 and 26(7). It records who acknowledged which version, and asks again when the wording changes. It also marks each commit OpenCode's agent makes with a trailer such as `AI-Assisted: opencode anthropic/claude-sonnet-4`, for marking AI-generated content under Article 50(2), while the repository's own git hooks keep running. With `highImpact`, a person approves each high-impact action every time, such as a push, a publish, an infrastructure change, `sudo` or a recursive delete, for human oversight under Article 14. Those actions are refused where nobody can answer, except in `opencode run --auto`, which approves everything itself. The settings file is [`ai-oversight.jsonc`](ai-oversight.jsonc). It is not yet included in the releases or installed by `--eu-profile`.
+The [`ai-oversight` plugin](../packages/plugins/ai-oversight/README.md) shows each person a notice on using AI when they open the terminal UI, for AI literacy and informing workers under AI Act Articles 4 and 26(7). It records who acknowledged which version, and asks again when the wording changes. It also marks each commit OpenCode's agent makes with a trailer such as `AI-Assisted: opencode anthropic/claude-sonnet-4`, for marking AI-generated content under Article 50(2), while the repository's own git hooks keep running. With `highImpact`, a person approves each high-impact action every time, such as a push, a publish, an infrastructure change, `sudo` or a recursive delete, for human oversight under Article 14. Those actions are refused where nobody can answer, except in `opencode run --auto`, which approves everything itself. The settings file is [`ai-oversight.jsonc`](ai-oversight.jsonc). The releases include it from `sdd-v1.6.0`, and `--eu-profile` installs its settings, which turn on the notice, approval of high-impact actions and commit marking.
 
 ## Compliance report and evidence
 
