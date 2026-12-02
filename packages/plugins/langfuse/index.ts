@@ -2,7 +2,9 @@ import { Plugin } from "@opencode/plugin/effect"
 import { Clock, Effect, Schedule, Stream } from "effect"
 import { Definition } from "./src/rpc.js"
 import { processErasures, requestErasure, type ErasureStore } from "./src/features/erasure/use-case.js"
+import { langfuseStatus } from "./src/features/compliance/status.js"
 import { residencyWarning } from "./src/features/residency/domain.js"
+import { complianceDefinition } from "./src/shared/compliance.js"
 import { monitorConnection } from "./src/features/connection/use-case.js"
 import { summaryHandlers } from "./src/features/summary/handlers.js"
 import { createFeedback, type Feedback } from "./src/features/feedback/use-case.js"
@@ -70,6 +72,13 @@ export default Plugin.define({
         }),
       )
       .pipe(Effect.orDie)
+
+    // Registered before the plugin stops when it is off, so `/compliance` can tell off from not installed.
+    yield* ctx.rpc
+      .register(complianceDefinition("opencode.langfuse.compliance"), {
+        status: () => Effect.sync(() => langfuseStatus(settings.ok ? settings.settings : undefined, off)),
+      })
+      .pipe(Effect.catchCause((cause) => Effect.logWarning("could not offer the compliance status", { cause })))
 
     if (off !== undefined || !settings.ok || credentials === undefined) {
       yield* Effect.logInfo(`Langfuse plugin is installed but off. ${off ?? ""}`)

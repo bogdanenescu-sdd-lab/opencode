@@ -2,7 +2,7 @@
 
 Controls for the people who use OpenCode, under the EU AI Act. It is part of this fork's [EU compliance](../../../compliance/README.md) controls.
 
-It does nothing until an administrator installs its settings.
+Its controls do nothing until an administrator installs its settings. The [`/compliance` report](#compliance-report) works whenever the plugin is installed.
 
 It has three controls, each turned on by its own section of the settings:
 
@@ -63,6 +63,30 @@ AI-Assisted: opencode anthropic/claude-sonnet-4
 - **The model:** the one the agent's session last used. If the plugin started after the session's last request, the trailer says only `opencode`.
 - **Git version:** git 2.31 or later. Older git ignores the variables, and the commit is made without the trailer.
 
+## Compliance report
+
+`/compliance` in the terminal UI, or "Compliance report" in the command palette, shows the state of each of this fork's EU compliance controls: EU residency, data protection, the audit trail, AI oversight and Langfuse tracing. It also shows the models OpenCode offers, with where each is processed. Choose a control to see its details, or "Export evidence..." to write the evidence to a new folder, `~/Downloads` by default.
+
+- **Where the facts come from:** each control's plugin reports its own state, from the settings in force and what it does as it runs. A control's state is one of:
+  - `on`, `off`, or `invalid` (its settings couldn't be read, with what applies instead);
+  - `not installed, or not loaded yet` (OpenCode lists a plugin once it has loaded), `failed to load`, or `did not answer`. These are never reported as off. Run the report again a few seconds after OpenCode starts.
+- **Models offered:** the models OpenCode offers in this project, each joined to where the EU residency control says its provider processes:
+  - the host of a local or self-hosted server;
+  - the AWS region, Google Cloud location or Azure region it checked;
+  - for a provider the organisation vouches for (`trusted`), "not checked by the plugin; see the evidence".
+
+  A model whose provider is not in the policy, such as one from a user's own config, is flagged.
+
+- **The evidence folder** (`opencode-compliance-<time>`, readable by its owner only):
+  - `system-description.md`: the controls, their settings files with a SHA-256 of each, what each does, the models offered, and the measures in force;
+  - `record-of-processing.md`: inputs to the record of processing under GDPR Article 30, covering recipients, where they process, retention and security measures;
+  - `dpia-inputs.md`: points a data protection impact assessment should weigh, drawn from the controls' states, and the measures in place;
+  - `controls.json`: everything above, as data.
+
+  What only the organisation knows, such as the controller, the DPO, purposes and the lawful basis, is left as "To be completed by the controller". The files state facts about the set-up; they don't say it is compliant.
+
+- **Not included:** secrets and content. Endpoints appear as hosts only, without credentials or query. The files do include folder paths, which can name the user, and whether the person making the report acknowledged the AI use notice, but not the acknowledgement record itself.
+
 ## Turning it on
 
 An administrator puts `ai-oversight.jsonc` next to OpenCode's system configuration, where the [EU profile](../../../compliance/eu-profile.jsonc) is installed:
@@ -110,6 +134,7 @@ To try it before deploying the system copy, name a settings file in `OPENCODE_AI
 
 ## Limits
 
+- **The report covers one project:** controls report for the project the terminal UI is open in. The egress figures cover the last 30 days.
 - **Notice in the terminal UI only:** the notice appears in OpenCode's terminal UI. The desktop app, `opencode run` and other clients don't show it.
 - **Not a lock:** an acknowledgement is a record that a person was informed, not a technical lock. A required notice keeps coming back, but OpenCode's plugin interface cannot stop someone from using it.
 - **Unattended runs that approve everything:** `opencode run --auto` (and `--yolo` or `--dangerously-skip-permissions`) approves every prompt itself, high-impact ones included. OpenCode's server cannot tell that approval from a person's, so the plugin cannot refuse it. Keep those options out of unattended jobs; making the server aware of them is a proposal for OpenCode.

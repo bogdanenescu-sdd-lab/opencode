@@ -28,3 +28,16 @@ export const pruneDays = Effect.fn("EuResidency.pruneDays")(function* (store: Eg
   yield* Effect.forEach(old, (key) => store.remove(key), { discard: true })
   return old.length
 })
+
+/** The rows of the last `days` days, today included. */
+export const recentRows = Effect.fn("EuResidency.recentRows")(function* (
+  store: EgressStore,
+  now: number,
+  days: number,
+) {
+  const keys = Array.from({ length: days }, (_, index) => dayKey(now - index * 86_400_000))
+  const rows = yield* Effect.forEach(keys, (key) =>
+    store.get(key).pipe(Effect.map((value) => Option.getOrElse(decodeDay(value), () => [] as readonly EgressRow[]))),
+  )
+  return rows.flat()
+})

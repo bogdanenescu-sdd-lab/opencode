@@ -1,5 +1,8 @@
 import os from "os"
+import path from "path"
 import { Plugin } from "@opencode/plugin/tui"
+import { collect, writeEvidence } from "./src/features/compliance/collect.js"
+import { evidenceFiles, modelRows, stateOf } from "./src/features/compliance/report.js"
 import { appendRecord, readRecord } from "./src/features/notice/adapters.js"
 import { isAcknowledged, noticeMessage, noticeVersion } from "./src/features/notice/domain.js"
 import { readSettings, type Settings } from "./src/shared/settings.js"
@@ -33,6 +36,17 @@ export default Plugin.define({
                 void settingsOrToast(context)
                   .then((settings) => settings && showNotice(context, settings, "asked"))
                   .catch((cause) => failed(context, "show the AI use notice", cause))
+              },
+            },
+            {
+              id: "ai-oversight.compliance",
+              title: "Compliance report",
+              description: "Show the state of the EU compliance controls, and export evidence for your records",
+              group: "Help",
+              slash: { name: "compliance" },
+              palette: true,
+              run() {
+                void showCompliance(context).catch((cause) => failed(context, "make the compliance report", cause))
               },
             },
           ],
@@ -103,6 +117,61 @@ async function showNotice(context: Context, settings: Settings, when: "startup" 
 }
 
 const minimumReadMs = 2_000
+
+/** Lists each control with its state; choosing one shows its details, and the last choice exports the evidence. */
+async function showCompliance(context: Context) {
+  context.ui.toast.show({ message: "Reading the compliance controls...", variant: "info" })
+  const report = await collect(context)
+  const rows = modelRows(report)
+  for (;;) {
+    const choice = await context.ui.dialog.select<number | "models" | "export">({
+      title: "EU compliance",
+      options: [
+        ...report.controls.map((entry, index) => ({ title: entry.name, description: stateOf(entry), value: index })),
+        {
+          title: "Models offered",
+          description: `${rows.length}${rows.some((row) => row.finding) ? ", some outside the EU residency policy" : ""}`,
+          value: "models" as const,
+        },
+        {
+          title: "Export evidence...",
+          description: "System description, record of processing, DPIA inputs",
+          value: "export" as const,
+        },
+      ],
+    })
+    if (choice === undefined) return
+    if (choice === "export") return exportEvidence(context, report)
+    if (choice === "models") {
+      await context.ui.dialog.alert({
+        title: "Models offered",
+        message: rows.map((row) => `${row.model}: ${row.location}`).join("\n") || "None.",
+      })
+      continue
+    }
+    const entry = report.controls[choice]
+    const status = entry.availability.kind === "answered" ? entry.availability.status : undefined
+    await context.ui.dialog.alert({
+      title: entry.name,
+      message: [
+        stateOf(entry),
+        ...(status?.settings === undefined ? [] : [`Settings: ${status.settings.path}`]),
+        ...(status?.facts ?? []).map((fact) => `${fact.label}: ${fact.value}`),
+      ].join("\n"),
+    })
+  }
+}
+
+async function exportEvidence(context: Context, report: Awaited<ReturnType<typeof collect>>) {
+  const directory = await context.ui.dialog.prompt({
+    title: "Export compliance evidence",
+    description: "A new folder is made here, readable by you only.",
+    value: path.join(os.homedir(), "Downloads"),
+  })
+  if (directory === undefined || directory.trim() === "") return
+  const folder = await writeEvidence(directory.trim(), report.generated, evidenceFiles(report))
+  context.ui.toast.show({ message: `Compliance evidence written to ${folder}`, variant: "success", duration: 10_000 })
+}
 
 function failed(context: Context, what: string, cause: unknown) {
   context.ui.toast.show({

@@ -6,12 +6,22 @@ import { otlpSender } from "./src/features/export/adapters.js"
 import { logsURL, resolveHeaders } from "./src/features/export/domain.js"
 import { makeExporter } from "./src/features/export/use-case.js"
 import { appendEntry, pruneFiles, type ChainState } from "./src/features/record/store.js"
+import { auditStatus } from "./src/features/compliance/status.js"
+import { complianceDefinition, fingerprint } from "./src/shared/compliance.js"
 import { readSettings, type ExportSettings } from "./src/shared/settings.js"
 
 export default Plugin.define({
   id: "opencode.audit-trail",
   effect: Effect.fn("AuditTrail.plugin")(function* (ctx) {
     const result = yield* Effect.promise(() => readSettings(process.env, process.platform))
+    const sha256 = result.status === "off" ? undefined : yield* Effect.promise(() => fingerprint(result.path))
+    const status = { exporting: false }
+    // Registered first, so `/compliance` can tell a plugin that is off from one that is not installed.
+    yield* ctx.rpc
+      .register(complianceDefinition("opencode.audit-trail.compliance"), {
+        status: () => Effect.sync(() => auditStatus(result, sha256, status.exporting)),
+      })
+      .pipe(Effect.catchCause((cause) => Effect.logWarning("could not offer the compliance status", { cause })))
     if (result.status === "off") return
     if (result.warning)
       yield* Effect.logError(
@@ -26,6 +36,7 @@ export default Plugin.define({
     const writing = yield* Semaphore.make(1)
     const recorder = recorderSlot()
     const exporter = yield* startExport(settings.export, recorder.run, ctx.app.version)
+    status.exporting = exporter !== undefined
     const self = Symbol("audit-trail")
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {

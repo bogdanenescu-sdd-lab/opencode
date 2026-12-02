@@ -177,10 +177,18 @@ export function parseSettings(
 export function settingsPath(env: Readonly<Record<string, string | undefined>>, platform: NodeJS.Platform) {
   const explicit = env.OPENCODE_AI_OVERSIGHT?.trim()
   if (explicit) return explicit
-  // OpenCode's system configuration folder, as OpenCode itself finds it.
-  if (platform === "win32") return path.win32.join(env.ProgramData || "C:\\ProgramData", "opencode", settingsFileName)
-  if (platform === "darwin") return path.posix.join("/Library/Application Support/opencode", settingsFileName)
-  return path.posix.join("/etc/opencode", settingsFileName)
+  return systemConfigFile(env, platform, settingsFileName)
+}
+
+/** A file in OpenCode's system configuration folder, as OpenCode itself finds it, where the EU profile goes. */
+export function systemConfigFile(
+  env: Readonly<Record<string, string | undefined>>,
+  platform: NodeJS.Platform,
+  name: string,
+) {
+  if (platform === "win32") return path.win32.join(env.ProgramData || "C:\\ProgramData", "opencode", name)
+  if (platform === "darwin") return path.posix.join("/Library/Application Support/opencode", name)
+  return path.posix.join("/etc/opencode", name)
 }
 
 /** OpenCode's data folder, as OpenCode finds it on every system. */

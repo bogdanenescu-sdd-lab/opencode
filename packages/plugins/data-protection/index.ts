@@ -4,12 +4,21 @@ import { Clock, DateTime, Effect, Schedule } from "effect"
 import { screenToolResults } from "./src/features/injection/screen.js"
 import { removeExpired, type SessionStore } from "./src/features/retention/use-case.js"
 import { describeCounts, maskDeep, Placeholders } from "./src/features/pii/mask.js"
+import { dataProtectionStatus } from "./src/features/compliance/status.js"
+import { complianceDefinition, fingerprint } from "./src/shared/compliance.js"
 import { readSettings } from "./src/shared/settings.js"
 
 export default Plugin.define({
   id: "opencode.data-protection",
   effect: Effect.fn("DataProtection.plugin")(function* (ctx) {
     const result = yield* Effect.promise(() => readSettings(process.env, process.platform))
+    const sha256 = result.status === "off" ? undefined : yield* Effect.promise(() => fingerprint(result.path))
+    // Registered first, so `/compliance` can tell a plugin that is off from one that is not installed.
+    yield* ctx.rpc
+      .register(complianceDefinition("opencode.data-protection.compliance"), {
+        status: () => Effect.sync(() => dataProtectionStatus(result, sha256)),
+      })
+      .pipe(Effect.catchCause((cause) => Effect.logWarning("could not offer the compliance status", { cause })))
     if (result.status === "off") return
     if (result.warning)
       yield* Effect.logError(
