@@ -49,6 +49,25 @@ describe("appendEntry", () => {
     })
   })
 
+  test("links to the latest day when earlier files share its modification time", async () => {
+    // Files written within one clock tick look equally new; a coarse filesystem clock makes that common.
+    const folder = path.join(root, "same-time")
+    const state: ChainState = { hash: "" }
+    for (const offset of [0, 1]) {
+      const time = at + offset * 86_400_000
+      await Effect.runPromise(appendEntry(folder, entry("prompt", time), time, "run1", state))
+    }
+    const latest = state.hash
+    const now = new Date()
+    for (const name of await readdir(folder)) await utimes(path.join(folder, name), now, now)
+    const time = at + 2 * 86_400_000
+    await Effect.runPromise(appendEntry(folder, entry("prompt", time), time, "run1", state))
+    expect((await lines(path.join(folder, "2026-12-04-run1.jsonl")))[0]).toMatchObject({
+      previousFile: "2026-12-03-run1.jsonl",
+      previousHash: latest,
+    })
+  })
+
   test("gives each process its own file, so two OpenCode processes never interleave lines", async () => {
     const folder = path.join(root, "processes")
     await Effect.runPromise(appendEntry(folder, entry("prompt"), at, "aaa", { hash: "" }))
