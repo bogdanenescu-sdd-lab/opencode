@@ -99,15 +99,15 @@ The [`langfuse` plugin](../packages/plugins/langfuse/README.md) sends traces to 
 
 ## AI oversight
 
-The [`ai-oversight` plugin](../packages/plugins/ai-oversight/README.md) shows each person a notice on using AI when they open the terminal UI, for AI literacy and informing workers under AI Act Articles 4 and 26(7). It records who acknowledged which version, and asks again when the wording changes. The settings file is [`ai-oversight.jsonc`](ai-oversight.jsonc). It is not yet included in the releases or installed by `--eu-profile`.
+The [`ai-oversight` plugin](../packages/plugins/ai-oversight/README.md) shows each person a notice on using AI when they open the terminal UI, for AI literacy and informing workers under AI Act Articles 4 and 26(7). It records who acknowledged which version, and asks again when the wording changes. It also marks each commit OpenCode's agent makes with a trailer such as `AI-Assisted: opencode anthropic/claude-sonnet-4`, for marking AI-generated content under Article 50(2), while the repository's own git hooks keep running. The settings file is [`ai-oversight.jsonc`](ai-oversight.jsonc). It is not yet included in the releases or installed by `--eu-profile`.
 
 ## What comes next
 
 These follow, one at a time:
 
-| Area                    | Controls                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| AI Act (`ai-oversight`) | Marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence. |
+| Area                    | Controls                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| AI Act (`ai-oversight`) | Human approval for high-impact actions, and a `/compliance` report with evidence. |
 
 ## Known limits
 
