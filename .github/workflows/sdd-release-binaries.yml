@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/plugins"
-          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail; do
+          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection; do
             src="packages/plugins/$plugin"
             dest="$out/sdd-$plugin"
             mkdir -p "$dest"
@@ -100,6 +100,7 @@ jobs:
           cp compliance/eu-profile.jsonc release/opencode-eu-profile.jsonc
           cp compliance/eu-residency.jsonc release/opencode-eu-residency.jsonc
           cp compliance/audit-trail.jsonc release/opencode-audit-trail.jsonc
+          cp compliance/data-protection.jsonc release/opencode-data-protection.jsonc
           (cd release && sha256sum opencode-* > checksums.txt && cat checksums.txt)
 
       - name: Check a binary starts and loads the plugins
@@ -112,17 +113,17 @@ jobs:
           unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
           mkdir -p "$HOME/.config/opencode/plugins"
           tar -xzf release/opencode-plugins.tar.gz -C "$HOME/.config/opencode/plugins"
-          # Plugins load in the background, so the list is read until the nine with a server part are there.
+          # Plugins load in the background, so the list is read until the ten with a server part are there.
           # session-cost has only a terminal UI part, so it is listed by its folder instead of an ID.
-          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail) ' | sort -u | wc -l | tr -d ' '; }
+          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection) ' | sort -u | wc -l | tr -d ' '; }
           for attempt in $(seq 1 20); do
             list=$("$RUNNER_TEMP/opencode" plugin list 2>&1 || true)
-            [ "$(loaded)" = 9 ] && break
+            [ "$(loaded)" = 10 ] && break
             sleep 3
           done
           printf '%s\n' "$list"
           "$RUNNER_TEMP/opencode" service stop || true
-          [ "$(loaded)" = 9 ]
+          [ "$(loaded)" = 10 ]
           printf '%s\n' "$list" | grep -F "/sdd-session-cost"
 
       - name: Publish
@@ -130,7 +131,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          notes="OpenCode from sdd-release at ${GITHUB_SHA::10}, with the skills, skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency and audit-trail plugins included (opencode-plugins.*).
+          notes="OpenCode from sdd-release at ${GITHUB_SHA::10}, with the skills, skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail and data-protection plugins included (opencode-plugins.*).
 
           Install:
             macOS and Linux:  curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/sdd-release/install-sdd.sh | bash

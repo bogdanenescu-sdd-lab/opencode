@@ -633,6 +633,21 @@
         "effect": "^4.0.0",
       },
     },
+    "packages/plugins/data-protection": {
+      "name": "@opencode/plugin-data-protection",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/plugins/eu-residency": {
       "name": "@opencode/plugin-eu-residency",
       "version": "2.4.3",
@@ -2078,6 +2093,8 @@
     "@opencode/plugin-audit-trail": ["@opencode/plugin-audit-trail@workspace:packages/plugins/audit-trail"],
 
     "@opencode/plugin-browser": ["@opencode/plugin-browser@workspace:packages/plugin-browser"],
+
+    "@opencode/plugin-data-protection": ["@opencode/plugin-data-protection@workspace:packages/plugins/data-protection"],
 
     "@opencode/plugin-eu-residency": ["@opencode/plugin-eu-residency@workspace:packages/plugins/eu-residency"],
 

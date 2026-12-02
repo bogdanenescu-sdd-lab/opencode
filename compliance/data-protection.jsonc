@@ -1,0 +1,17 @@
+// OpenCode data protection settings (sdd). Its presence turns on the data-protection plugin, which masks personal
+// data in every request before it reaches the model; the session keeps what was typed. Install it next to the EU
+// profile:
+//   macOS    /Library/Application Support/opencode/data-protection.jsonc
+//   Linux    /etc/opencode/data-protection.jsonc
+//   Windows  %ProgramData%\opencode\data-protection.jsonc
+// install-sdd.sh --eu-profile and install-sdd.ps1 -EuProfile do this. See packages/plugins/data-protection/README.md.
+{
+  "pii": {
+    // mask: replace what is found with placeholders such as [EMAIL_1]. warn: send it unchanged and log how much was
+    // found, never the values. off: do nothing.
+    "mode": "mask",
+    // What to look for: email, phone (international numbers), iban, card, ip (public IPv4) and national-id
+    // (Romanian CNP). All of them by default.
+    // "detectors": ["email", "phone", "iban", "card", "ip", "national-id"],
+  },
+}
