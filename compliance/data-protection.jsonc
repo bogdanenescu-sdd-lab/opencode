@@ -20,4 +20,8 @@
     // to treat it as data. block: withhold it. warn: send it unchanged and log. off: do nothing.
     "mode": "fence",
   },
+  // Sessions inactive for longer than this many days are removed, with their subagent sessions, at start-up and then
+  // daily. Removing conversations cannot be undone, so it is off until you set a period that matches your record of
+  // processing. Between 1 and 3650.
+  // "retention": { "sessionDays": 90 },
 }

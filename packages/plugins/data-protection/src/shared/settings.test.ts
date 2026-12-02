@@ -27,6 +27,15 @@ describe("parseSettings", () => {
     })
   })
 
+  test("removes no sessions unless a period is set, and reads one between 1 and 3650 days", () => {
+    expect(parseSettings("p", "{}")).not.toMatchObject({ settings: { retention: {} } })
+    expect(parseSettings("p", `{ "retention": { "sessionDays": 90 } }`)).toMatchObject({
+      settings: { retention: { sessionDays: 90 } },
+    })
+    const invalid = parseSettings("p", `{ "retention": { "sessionDays": 0 } }`)
+    expect(invalid.status === "on" && invalid.settings.retention).toBeUndefined()
+  })
+
   test("reads what to do with injected instructions", () => {
     expect(parseSettings("p", `{ "injection": { "mode": "block" } }`)).toMatchObject({
       settings: { injection: { mode: "block" } },

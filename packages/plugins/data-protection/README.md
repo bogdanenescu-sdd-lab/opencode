@@ -104,6 +104,20 @@ Checked against this repository's own 9,145 source and documentation files, it f
 
 Screening finds known patterns; it is not a guarantee. Keep OpenCode's permission prompts for actions such as `webfetch`, shell commands and file writes, which the EU profile sets, so a person approves what a model asks to do.
 
+## Session retention
+
+Sessions hold everything said and done in them. With a retention period set, sessions inactive for longer are removed, for storage limitation under GDPR Article 5(1)(e):
+
+```jsonc
+"retention": { "sessionDays": 90 }
+```
+
+- **What is removed:** a session not active for longer than `sessionDays` (1 to 3650), with its messages, tool output and the subagent sessions it started, in every project on the machine.
+- **When:** at start-up of a project and then daily. The server log says how many were removed, and names any that could not be.
+- **Default:** off. Removing conversations cannot be undone, so the settings this fork ships leave it commented out until you choose a period that matches your record of processing.
+- **Who runs it:** OpenCode runs one copy of the plugin per open project, so one copy does the removing.
+- **What it does not remove:** what OpenCode keeps outside its sessions: snapshot history for undo, lines in its log file, and free space in its database file. See [Known limits](../../../compliance/README.md#known-limits).
+
 ## Turn it off
 
 Set `"mode": "off"`, remove the settings file, or add `"-opencode.data-protection"` to `plugins` in the system configuration.
