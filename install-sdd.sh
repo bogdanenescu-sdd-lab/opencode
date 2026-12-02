@@ -322,7 +322,8 @@ install_opencode() {
   if [ -n "$version" ]; then
     tag="$version"
   else
-    tag=$(with_token curl -fsSL "$latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+    tag=$(with_token curl -fsSL "$latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1) ||
+      fail "could not read the latest release of $source (check the address, and that the token can read the project)"
     [ -n "$tag" ] || fail "could not find the latest release of $source"
   fi
   # GitLab keeps a release's files in the project's generic package registry, under the release's tag.
