@@ -3,6 +3,8 @@
 # - Merge requests and the default branch run the checks, the unit tests and the security scans.
 # - The nightly schedule (UPSTREAM_SYNC=true) only runs upstream-sync, which proposes upstream OpenCode's changes as a
 #   merge request; that merge request then runs everything above.
+# - A tag such as sdd-v1.2.3 runs everything above, then builds, checks and publishes a release: binaries, plugins,
+#   compliance settings, SBOMs and scan reports, with checksums, in the package registry and as a GitLab release.
 
 workflow:
   rules:
@@ -12,13 +14,14 @@ workflow:
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^sdd-v/
     - if: $CI_PIPELINE_SOURCE == "web"
 
 include:
   # GitLab's free SAST (Semgrep); its report is gated by sast-gate below.
   - template: Jobs/SAST.gitlab-ci.yml
 
-stages: [sync, check, test, security, gate]
+stages: [sync, check, test, security, gate, build, verify, publish]
 
 variables:
   # SAST runs in merge request pipelines too, not only on branches.
@@ -165,6 +168,151 @@ sast-gate:
   script:
     - bun .gitlab/ci/sast-gate.ts gl-sast-report.json
 
+.release:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
+
+# Builds the release only once every check, test and security gate of this tag's pipeline has passed.
+release-build:
+  extends: .release
+  stage: build
+  image: oven/bun:1.4.4
+  needs: [lint, typecheck, unit-tests, secrets, dependency-audit, trivy, sast-gate]
+  timeout: 60 minutes
+  variables:
+    GIT_DEPTH: "20"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+  cache:
+    key:
+      files: [bun.lock]
+    paths: [.cache/bun]
+    policy: pull
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip >/dev/null
+    - bun install --frozen-lockfile
+    # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
+    # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
+    - export VERSION="$(jq -r .version packages/cli/package.json)+sdd.${CI_COMMIT_TAG#sdd-v}"
+    # Its own channel, so a build is never taken for the public release and never updates itself to it.
+    - (cd packages/cli && OPENCODE_CHANNEL=sdd-release OPENCODE_VERSION="$VERSION" BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build)
+    - rm -rf packages/cli/dist/.bun && mkdir -p release
+    - |
+      for target in darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64; do
+        bin="packages/cli/dist/cli-$target/bin"
+        if [ "$target" = windows-x64 ]; then
+          (cd "$bin" && zip -q "$CI_PROJECT_DIR/release/opencode-$target.zip" opencode.exe)
+        else
+          tar -czf "release/opencode-$target.tar.gz" -C "$bin" opencode
+        fi
+      done
+      echo "$VERSION" > release/version.txt
+    # The installers unpack this into OpenCode's global plugins folder: each plugin's package.json, README and the files
+    # it publishes; OpenCode supplies effect and @opencode/plugin, and the terminal UI solid-js and @opentui.
+    - |
+      out=/tmp/plugins
+      for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight; do
+        src="packages/plugins/$plugin"
+        dest="$out/sdd-$plugin"
+        mkdir -p "$dest"
+        cp "$src/package.json" "$src/README.md" "$dest/"
+        jq -r '.files[]' "$src/package.json" | while read -r item; do
+          mkdir -p "$dest/$(dirname "$item")"
+          cp -R "$src/$item" "$dest/$item"
+        done
+      done
+      find "$out" -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) -delete
+      if grep -rlE "from \"(solid-js|@opentui/)" "$out" --include='*.ts'; then
+        echo "These .ts files import solid-js or @opentui; rename them to .tsx" >&2
+        exit 1
+      fi
+      tar -czf release/opencode-plugins.tar.gz -C "$out" .
+      (cd "$out" && zip -qr "$CI_PROJECT_DIR/release/opencode-plugins.zip" .)
+      for name in eu-profile eu-residency audit-trail data-protection ai-oversight; do
+        cp "compliance/$name.jsonc" "release/opencode-$name.jsonc"
+      done
+    # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
+    - bun .gitlab/ci/sbom.ts "$VERSION" > release/opencode-sbom-bun.cdx.json
+    # The binary starts with this release's version and loads the eleven plugins with a server part, in a fresh home.
+    - |
+      mkdir -p /tmp/smoke/home/.config/opencode/plugins
+      tar -xzf release/opencode-linux-x64.tar.gz -C /tmp/smoke
+      /tmp/smoke/opencode --version | tee /dev/stderr | grep -F "$VERSION"
+      tar -xzf release/opencode-plugins.tar.gz -C /tmp/smoke/home/.config/opencode/plugins
+      export HOME=/tmp/smoke/home
+      unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight) ' | sort -u | wc -l | tr -d ' '; }
+      for attempt in $(seq 1 20); do
+        list=$(/tmp/smoke/opencode plugin list 2>&1 || true)
+        [ "$(loaded)" = 11 ] && break
+        sleep 3
+      done
+      printf '%s\n' "$list"
+      /tmp/smoke/opencode service stop || true
+      [ "$(loaded)" = 11 ]
+      printf '%s\n' "$list" | grep -F "/sdd-session-cost"
+  artifacts:
+    paths: [release/]
+    expire_in: 1 week
+
+# Scans what the release ships: no secret in any file, and an SBOM and vulnerability report for each dependency set.
+release-scan:
+  extends: .release
+  stage: verify
+  needs: [release-build]
+  image:
+    name: aquasec/trivy:0.69.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "1"
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.cache/trivy
+  cache:
+    key: trivy
+    paths: [.cache/trivy]
+  script:
+    - mkdir -p /tmp/unpacked/plugins
+    - for archive in release/*.tar.gz; do mkdir -p "/tmp/unpacked/$(basename "$archive" .tar.gz)" && tar -xzf "$archive" -C "/tmp/unpacked/$(basename "$archive" .tar.gz)"; done
+    - cp release/*.jsonc /tmp/unpacked/
+    # The gate: no secret anywhere in what is shipped.
+    - trivy fs --scanners secret --exit-code 1 /tmp/unpacked
+    # Reports published with the release: the Bun packages' vulnerabilities, and an SBOM of the other lockfiles.
+    - trivy sbom --format json --output release/opencode-sbom-bun.vulnerabilities.json release/opencode-sbom-bun.cdx.json
+    - trivy fs --format cyclonedx --skip-dirs node_modules --output release/opencode-sbom-other.cdx.json .
+  artifacts:
+    paths: [release/]
+    expire_in: 1 week
+
+# Publishes the release: every file with its checksum in the package registry, and a GitLab release linking them.
+release-publish:
+  extends: .release
+  stage: publish
+  needs: [release-scan]
+  image: alpine:3.21
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - apk add --no-cache curl jq coreutils
+    - (cd release && sha256sum opencode-* version.txt > checksums.txt && cat checksums.txt)
+    - registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/opencode/$CI_COMMIT_TAG"
+    - |
+      for file in release/*; do
+        curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" "$registry/$(basename "$file")" >/dev/null
+        echo "Uploaded $(basename "$file")"
+      done
+    - |
+      links=$(for file in release/*; do
+        name=$(basename "$file")
+        jq -n --arg name "$name" --arg url "$registry/$name" '{name: $name, url: $url, link_type: (if ($name | test("^opencode-(darwin|linux|windows)")) then "package" else "other" end)}'
+      done | jq -s .)
+      jq -n --arg tag "$CI_COMMIT_TAG" --arg sha "$CI_COMMIT_SHA" --arg version "$(cat release/version.txt)" --argjson links "$links" '{
+        tag_name: $tag,
+        name: ("OpenCode " + $version),
+        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s twelve plugins (opencode-plugins.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
+        assets: {links: $links}
+      }' > release.json
+      curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @release.json \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" >/dev/null
+      echo "Published release $CI_COMMIT_TAG"
+
 upstream-sync:
   stage: sync
   rules:
@@ -229,3 +377,15 @@ upstream-sync:
       fi
       echo "Merging conflicts; see the issue \"$title\""
       exit 1
+
+# TEMPORARY: times the downloads the TUI's shell highlighting needs, then runs the TUI Find test alone.
+debug-tui-find:
+  extends: .bun
+  stage: test
+  needs: []
+  script:
+    - for url in https://github.com/tree-sitter/tree-sitter-bash/releases/download/v0.25.0/tree-sitter-bash.wasm https://raw.githubusercontent.com/nvim-treesitter/nvim-treesitter/refs/heads/master/queries/bash/highlights.scm; do curl -sS -L -o /dev/null -w "%{http_code} %{time_total}s $url\n" --max-time 60 "$url" || echo "FAILED $url"; done
+    - useradd --create-home ci && chown -R ci "$CI_PROJECT_DIR"
+    - cd packages/tui
+    - runuser -u ci -- env HOME=/home/ci bun test --timeout 60000 test/session-find.test.tsx -t "Find highlights" || true
+    - ls -la /home/ci/.local/share/opentui 2>/dev/null | head; find /home/ci -name '*.wasm' 2>/dev/null | head
