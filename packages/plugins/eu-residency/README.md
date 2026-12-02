@@ -32,7 +32,30 @@ Each key is a provider ID, as model references show it (`mistral/mistral-large-l
 
 `evidence` is optional: where the decision is documented, such as the data processing agreement.
 
-A rule that checks the address of self-hosted servers comes in the next release.
+### Self-hosted and OpenAI-compatible servers
+
+For servers an organisation runs or rents: local servers, self-hosted gateways, and sovereign clouds reached over an OpenAI-compatible API.
+
+```jsonc
+"local": { "rule": "host", "private": true },
+"gateway": { "rule": "host", "hosts": ["llm.example.eu", "*.gpu.example.eu", "10.20.0.0/16"] },
+```
+
+- **The provider's endpoint (`baseURL`) must be an approved address.** A provider without one is hidden.
+- **`hosts`** lists the approved addresses:
+  - exact names: `llm.example.eu`;
+  - names under a domain: `*.gpu.example.eu` matches `a.gpu.example.eu`, but not `gpu.example.eu` itself;
+  - IP addresses;
+  - IPv4 ranges: `10.20.0.0/16`.
+- **`private: true`** also accepts:
+  - `localhost`;
+  - addresses that only reach your own network: loopback, `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`;
+  - the `100.64.0.0/10` range that VPNs such as Tailscale use;
+  - unique-local IPv6 (`fc00::/7`).
+
+  A name is never resolved, since what it resolves to can change. A server reached by name goes in `hosts`.
+
+The policy this fork ships uses `private: true` for `local`, `ollama`, `lmstudio` and `vllm`. One of them pointed at a public address is then hidden until that address is listed.
 
 ### Amazon Bedrock
 

@@ -133,9 +133,12 @@ group("providerProblem", () => {
         local: { rule: "trusted" },
         "amazon-bedrock": { rule: "amazon-bedrock" },
         "google-vertex": { rule: "google-vertex" },
+        ollama: { rule: "host", private: true },
       },
     }
     expect([
+      providerProblem(policy, { id: "ollama", settings: { baseURL: "http://127.0.0.1:11434/v1" } }),
+      providerProblem(policy, { id: "ollama", settings: { baseURL: "https://ollama.example.com/v1" } }),
       providerProblem(policy, { id: "local", settings: {} }),
       providerProblem(policy, { id: "anthropic", settings: {} }),
       providerProblem(policy, { id: "amazon-bedrock", settings: { region: "eu-west-1" } }),
@@ -143,6 +146,8 @@ group("providerProblem", () => {
       providerProblem(policy, { id: "google-vertex", settings: { location: "eu" } }),
       providerProblem(policy, { id: "google-vertex", settings: {} }),
     ]).toEqual([
+      undefined,
+      "its endpoint ollama.example.com is not an approved address",
       undefined,
       "not in the EU residency policy",
       undefined,
