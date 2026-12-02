@@ -118,6 +118,44 @@ Sessions hold everything said and done in them. With a retention period set, ses
 - **Who runs it:** OpenCode runs one copy of the plugin per open project, so one copy does the removing.
 - **What it does not remove:** what OpenCode keeps outside its sessions: snapshot history for undo, lines in its log file, and free space in its database file. See [Known limits](../../../compliance/README.md#known-limits).
 
+## Export and erasure on request
+
+People can ask for a copy of the personal data kept about them (GDPR Articles 15 and 20) or for it to be erased (Article 17). Two commands in the terminal UI answer those requests from the sessions on this computer:
+
+| Command        | What it does                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/gdpr-export` | Saves the sessions in scope, with every message, as one JSON file.                                           |
+| `/gdpr-erase`  | Removes the sessions in scope, with their messages, tool output and subagent sessions, after a confirmation. |
+
+Each asks which sessions:
+
+- **This session**, with its subagent sessions. Offered when a session is open.
+- **Sessions that mention someone**: a name, email address or other identifier, matched in any text, ignoring case: titles, what was typed, answers, tool calls and their output. Masking only changes what the model receives, so the stored sessions still hold the original text and the search finds it.
+- **Every session**, in every project on this computer, archived ones included.
+
+The export:
+
+- **Location:** you choose the folder; `Downloads` is suggested.
+- **Form:** structured and machine-readable: each session's details and messages as OpenCode stores them, with the time and scope of the export and, for a search, the term searched for.
+- **Access:** the file can be read only by your user account, and an existing file is never replaced.
+- **What is left out:** a message still being written when the export runs.
+
+The erasure:
+
+- **Confirmation:** it names the sessions it will remove and asks first. Erasing every session also asks you to type how many there are.
+- **The open session:** it leaves that session before removing it.
+- **Partial failure:** a session that cannot be removed is named, and the rest are still removed.
+
+Both commands work only when the settings file is installed. The term searched for is someone's personal data, so it is never logged.
+
+What else holds data of an erased session:
+
+- **Other plugins:** OpenCode announces each removal as a `session.deleted` event, so a plugin that keeps its own copy of a session's content can drop it. The [`langfuse` plugin](../langfuse/README.md) copies conversations to Langfuse and is handled separately.
+- **The audit trail:** it keeps its metadata-only entries, which name sessions by a hash and hold no content.
+- **The skills plugin:** it remembers, for 30 days, which skills a session used, to bring their text back after compaction.
+- **OpenCode itself:** its log file holds what was typed on the command line, for example with `opencode run`. Its undo snapshots and free database space are not changed either. See [Known limits](../../../compliance/README.md#known-limits).
+- **Export files:** they are yours to delete.
+
 ## Turn it off
 
 Set `"mode": "off"`, remove the settings file, or add `"-opencode.data-protection"` to `plugins` in the system configuration.

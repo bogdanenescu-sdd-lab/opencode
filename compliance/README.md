@@ -91,7 +91,7 @@ The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a lo
 
 ## Data protection
 
-The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind. It also screens tool output, such as web pages, files and MCP results, for instructions aimed at the model (prompt injection), and fences it as data or withholds it. With a retention period set, it removes sessions inactive for longer.
+The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind. It also screens tool output, such as web pages, files and MCP results, for instructions aimed at the model (prompt injection), and fences it as data or withholds it. With a retention period set, it removes sessions inactive for longer. `/gdpr-export` and `/gdpr-erase` answer a person's request for a copy or erasure of their data, for one session, every session, or the sessions that mention them.
 
 ## What comes next
 
@@ -100,7 +100,7 @@ These follow, one at a time:
 | Area                                | Controls                                                                                                                                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Data protection (`data-protection`) | Export and erasure of sessions on request.                                                                                                                                                                          |
+| Data protection (`data-protection`) | Erasure of the copies Langfuse keeps.                                                                                                                                                                               |
 | AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
 
 ## Known limits
@@ -110,7 +110,7 @@ These follow, one at a time:
 - **No mid-request block.** OpenCode's plugin interface cannot stop a model request once it has started. These controls therefore keep non-compliant providers and models from being registered at all, and record anything unexpected. A hook that can refuse a request would need a change to OpenCode itself, which is proposed upstream rather than made in this fork.
 - **Erasure.** Deleting a session removes its messages, but not:
   - the snapshot history OpenCode keeps for undo;
-  - lines in OpenCode's log file;
+  - lines in OpenCode's log file, which include what was typed on the command line, as with `opencode run`;
   - free space inside its database file.
 
   Those belong to OpenCode itself and aren't changed here.
