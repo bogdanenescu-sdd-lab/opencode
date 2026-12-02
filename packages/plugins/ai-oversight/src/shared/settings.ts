@@ -22,6 +22,18 @@ const SettingsFile = Schema.Struct({
    */
   directory: Schema.optionalKey(Schema.NonEmptyString),
   /**
+   * Actions a person must approve every time, whatever OpenCode's permissions allow; where nobody can approve them, as
+   * in an automation's code, they are refused. Off unless present.
+   */
+  highImpact: Schema.optionalKey(
+    Schema.Struct({
+      /** Patterns in OpenCode's permission syntax. Default: {@link defaultHighImpact}. */
+      rules: Schema.optionalKey(
+        Schema.Array(Schema.Struct({ action: Schema.NonEmptyString, resource: Schema.NonEmptyString })),
+      ),
+    }),
+  ),
+  /**
    * Marks the commits OpenCode's agent makes with a trailer naming OpenCode and the model, such as
    * `AI-Assisted: opencode anthropic/claude-sonnet-4`. Off unless present.
    */
@@ -41,10 +53,17 @@ export interface NoticeSettings {
   readonly required: boolean
 }
 
+export interface HighImpactRule {
+  readonly action: string
+  readonly resource: string
+}
+
 export interface Settings {
   /** Undefined when the administrator configured no notice. */
   readonly notice?: NoticeSettings
   readonly directory: string
+  /** Undefined when high-impact actions are left to OpenCode's permissions. */
+  readonly highImpact?: { readonly rules: readonly HighImpactRule[] }
   /** Undefined when commits are not marked. */
   readonly commitTrailer?: { readonly key: string }
 }
@@ -57,6 +76,46 @@ export type SettingsResult =
 export const settingsFileName = "ai-oversight.jsonc"
 
 export const defaultTrailerKey = "AI-Assisted"
+
+/**
+ * Commands that publish work, change shared infrastructure, act as an administrator or delete work for good. A shell
+ * pattern matches the command as written, one command of a pipeline or list at a time; ` *` at the end also matches
+ * the command with no arguments.
+ */
+export const defaultHighImpact: readonly HighImpactRule[] = [
+  "git push *",
+  "git reset --hard*",
+  "git clean *",
+  "rm -r*",
+  "rm -R*",
+  "rm -fr*",
+  "rm -fR*",
+  "rm -f -r*",
+  "rm -f -R*",
+  "rm --recursive*",
+  "sudo *",
+  "npm publish *",
+  "pnpm publish *",
+  "yarn publish *",
+  "bun publish *",
+  "cargo publish *",
+  "twine upload *",
+  "gem push *",
+  "docker push *",
+  "gh pr merge *",
+  "gh release create *",
+  "terraform apply *",
+  "terraform destroy *",
+  "tofu apply *",
+  "tofu destroy *",
+  "pulumi up *",
+  "pulumi destroy *",
+  "kubectl apply *",
+  "kubectl delete *",
+  "helm install *",
+  "helm upgrade *",
+  "helm uninstall *",
+].map((resource) => ({ action: "shell", resource }))
 
 export const defaultTitle = "Using AI in OpenCode"
 
@@ -91,6 +150,7 @@ export function parseSettings(
   if (Result.isFailure(decoded)) return { status: "invalid", path: file, error: decoded.failure.message }
   const notice = decoded.success.notice
   const commitTrailer = decoded.success.commitTrailer
+  const highImpact = decoded.success.highImpact
   return {
     status: "on",
     path: file,
@@ -107,6 +167,7 @@ export function parseSettings(
               ...(notice.version === undefined ? {} : { version: notice.version }),
             },
           }),
+      ...(highImpact === undefined ? {} : { highImpact: { rules: highImpact.rules ?? defaultHighImpact } }),
       ...(commitTrailer === undefined ? {} : { commitTrailer: { key: commitTrailer.key ?? defaultTrailerKey } }),
     },
   }

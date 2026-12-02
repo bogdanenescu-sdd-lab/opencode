@@ -1,6 +1,6 @@
 // OpenCode AI oversight settings (sdd). Its presence turns on the ai-oversight plugin, which shows each person a notice
-// on using AI and records who acknowledged which version of it, and marks the commits OpenCode's agent makes. Install
-// it next to the EU profile:
+// on using AI and records who acknowledged which version of it, has a person approve high-impact actions, and marks
+// the commits OpenCode's agent makes. Install it next to the EU profile:
 //   macOS    /Library/Application Support/opencode/ai-oversight.jsonc
 //   Linux    /etc/opencode/ai-oversight.jsonc
 //   Windows  %ProgramData%\opencode\ai-oversight.jsonc
@@ -17,6 +17,17 @@
     // "version": "2026-12",
     // Whether the notice keeps coming back until it is acknowledged.
     "required": true,
+  },
+  // Has a person approve each high-impact action every time, whatever OpenCode's permissions allow, and refuses it
+  // where nobody can (opencode run without --auto, automations). The default rules cover pushing and publishing,
+  // infrastructure changes, sudo and recursive deletes. Remove this section to leave them to OpenCode's permissions.
+  "highImpact": {
+    // Replaces the default rules. Patterns use OpenCode's permission syntax.
+    // "rules": [
+    //   { "action": "shell", "resource": "git push *" },
+    //   { "action": "shell", "resource": "make deploy*" },
+    //   { "action": "edit", "resource": ".github/workflows/*" },
+    // ],
   },
   // Marks each commit OpenCode's agent makes with a trailer naming OpenCode and the model, such as
   // "AI-Assisted: opencode anthropic/claude-sonnet-4". The repository's own git hooks keep running. Remove this section
