@@ -1,12 +1,123 @@
-# Keeps a GitLab copy of this fork in step with upstream OpenCode. A scheduled pipeline (variable UPSTREAM_SYNC=true)
-# copies upstream's dev branch to `upstream-dev` and opens a merge request from it into the default branch, which a
-# person reviews and merges. An open merge request picks up later copies by itself. The job needs
-# UPSTREAM_SYNC_TOKEN, a project access token with the api and write_repository scopes. Nothing else runs on GitLab.
+# CI for the GitLab copy of this fork. GitHub ignores this file.
+#
+# - Merge requests and the default branch run the checks, the unit tests and the security scans.
+# - The nightly schedule (UPSTREAM_SYNC=true) only runs upstream-sync, which proposes upstream OpenCode's changes as a
+#   merge request; that merge request then runs everything above.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request is tested by the merge request's pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+stages: [sync, check, test, security]
+
+default:
+  tags: [docker]
+  interruptible: true
+
+.verify:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+.bun:
+  extends: .verify
+  image: oven/bun:1.4.4
+  variables:
+    GIT_DEPTH: "20"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+  cache:
+    key:
+      files: [bun.lock]
+    paths: [.cache/bun]
+    policy: pull-push
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl >/dev/null
+    - bun install --frozen-lockfile
+
+lint:
+  extends: .bun
+  stage: check
+  script:
+    - bun run lint
+    - bun run test:effect-simplification-rules
+    - bun run lint:effect-simplifications
+
+typecheck:
+  extends: .bun
+  stage: check
+  script:
+    - bun run typecheck:tsc
+
+unit-tests:
+  extends: .bun
+  stage: test
+  needs: []
+  timeout: 90 minutes
+  script:
+    # Tests may not download ripgrep; same version as packages/core/src/ripgrep/binary.ts.
+    - curl -fsSL https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz
+      | tar -xz --strip-components=1 -C /usr/local/bin ripgrep-15.1.0-x86_64-unknown-linux-musl/rg
+    - git config --global user.email "ci@opencode.local" && git config --global user.name "opencode ci"
+    - bun turbo test --concurrency=3
+
+secrets:
+  extends: .verify
+  stage: security
+  needs: []
+  image:
+    name: zricethezav/gitleaks:v8.28.0
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    # Every commit, not only the latest: a secret must never have been committed.
+    - gitleaks git . --redact --no-banner --report-format json --report-path gitleaks.json --exit-code 0
+    - echo "findings $(grep -c '"RuleID"' gitleaks.json || true)"
+  artifacts:
+    when: always
+    paths: [gitleaks.json]
+
+dependency-audit:
+  extends: .bun
+  stage: security
+  needs: []
+  script:
+    - bun audit --prod --json > bun-audit.json || true
+    - bun audit --prod --audit-level=high || true
+  artifacts:
+    when: always
+    paths: [bun-audit.json]
+
+trivy:
+  extends: .verify
+  stage: security
+  needs: []
+  image:
+    name: aquasec/trivy:0.69.1
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.cache/trivy
+  cache:
+    key: trivy
+    paths: [.cache/trivy]
+  script:
+    - trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json .
+    - trivy convert --format table trivy.json
+  artifacts:
+    when: always
+    paths: [trivy.json]
 
 upstream-sync:
+  stage: sync
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_SYNC == "true"
-  tags: [docker]
   image: alpine:3.21
   variables:
     GIT_DEPTH: "0"
