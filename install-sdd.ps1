@@ -1,5 +1,5 @@
 # Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail and data-protection). macOS and Linux: install-sdd.sh.
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 #
@@ -28,7 +28,7 @@ $ProgressPreference = "SilentlyContinue"
 $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanenescu-sdd-lab/opencode" }
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
-$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection")
+$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection", "ai-oversight")
 $Marker = "// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 $ProfileMarker = "OpenCode EU profile (sdd)"
@@ -145,11 +145,13 @@ function Install-EuProfile([string]$Work, [string]$Base, [string]$Tag) {
   # Older releases have no audit trail settings; they install without them.
   $auditFile = if (Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-audit-trail.jsonc") { Get-CheckedFile $Work $Base $Tag "opencode-audit-trail.jsonc" }
   $protectionFile = if (Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-data-protection.jsonc") { Get-CheckedFile $Work $Base $Tag "opencode-data-protection.jsonc" }
+  $oversightFile = if (Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-ai-oversight.jsonc") { Get-CheckedFile $Work $Base $Tag "opencode-ai-oversight.jsonc" }
   try {
     Install-ProfileFile $profileFile
     Install-KeptFile $policyFile "eu-residency.jsonc" "EU residency policy"
     if ($auditFile) { Install-KeptFile $auditFile "audit-trail.jsonc" "audit trail settings" }
     if ($protectionFile) { Install-KeptFile $protectionFile "data-protection.jsonc" "data protection settings" }
+    if ($oversightFile) { Install-KeptFile $oversightFile "ai-oversight.jsonc" "AI oversight settings" }
   }
   catch [UnauthorizedAccessException] {
     throw "Writing in $SystemConfigDir needs administrator rights; run the installer from an Administrator PowerShell."
@@ -279,7 +281,7 @@ function Uninstall-OpenCode {
       Write-Host "The EU profile in $existing is kept; delete it by hand if it is no longer needed."
     }
   }
-  foreach ($name in @("eu-residency.jsonc", "audit-trail.jsonc", "data-protection.jsonc")) {
+  foreach ($name in @("eu-residency.jsonc", "audit-trail.jsonc", "data-protection.jsonc", "ai-oversight.jsonc")) {
     $kept = Join-Path $SystemConfigDir $name
     if (Test-Path -LiteralPath $kept -PathType Leaf) {
       Write-Host "$kept is kept; delete it by hand if it is no longer needed."
