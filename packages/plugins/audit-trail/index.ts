@@ -2,8 +2,11 @@ import os from "os"
 import { Plugin } from "@opencode/plugin/effect"
 import { Clock, Effect, Schedule, Semaphore, Stream } from "effect"
 import { eventTypes, toEntry, type ToolNames } from "./src/features/record/domain.js"
+import { otlpSender } from "./src/features/export/adapters.js"
+import { logsURL, resolveHeaders } from "./src/features/export/domain.js"
+import { makeExporter } from "./src/features/export/use-case.js"
 import { appendEntry, pruneFiles, type ChainState } from "./src/features/record/store.js"
-import { readSettings } from "./src/shared/settings.js"
+import { readSettings, type ExportSettings } from "./src/shared/settings.js"
 
 export default Plugin.define({
   id: "opencode.audit-trail",
@@ -22,6 +25,7 @@ export default Plugin.define({
     // One writer, so entries keep their order and lines never interleave.
     const writing = yield* Semaphore.make(1)
     const recorder = recorderSlot()
+    const exporter = yield* startExport(settings.export, recorder.run, ctx.app.version)
     const self = Symbol("audit-trail")
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
@@ -40,7 +44,10 @@ export default Plugin.define({
           const at = event.created
           const entry = toEntry(event, at, actor, tools)
           if (entry === undefined) return
-          yield* writing.withPermit(appendEntry(settings.directory, entry, at, recorder.run, recorder.chain))
+          const written = yield* writing.withPermit(
+            appendEntry(settings.directory, entry, at, recorder.run, recorder.chain),
+          )
+          if (exporter) yield* exporter.offer(written)
         }).pipe(
           // A failed write is reported and the next event is still recorded.
           Effect.catchCause((cause) => Effect.logError("could not write to the audit trail", { cause })),
@@ -64,6 +71,40 @@ export default Plugin.define({
       Effect.forkScoped({ startImmediately: true }),
     )
   }),
+})
+
+/**
+ * Sends a copy of the record to an OpenTelemetry collector when the settings name one. Settings that cannot be used
+ * turn the export off with an error in the log; the local record goes on.
+ */
+const startExport = Effect.fn("AuditTrail.startExport")(function* (
+  settings: ExportSettings | undefined,
+  run: string,
+  version: string,
+) {
+  if (settings === undefined) return undefined
+  const url = logsURL(settings.endpoint)
+  if (url === undefined) {
+    yield* Effect.logError(
+      `the audit export is off: ${settings.endpoint} is not an https address, or http to this machine`,
+    )
+    return undefined
+  }
+  const headers = resolveHeaders(settings.headers, process.env)
+  if (!headers.ok) {
+    yield* Effect.logError(`the audit export is off: ${headers.error}`)
+    return undefined
+  }
+  const exporter = makeExporter({
+    send: otlpSender({ url, headers: headers.headers, timeoutMs: 15_000 }),
+    resource: { run, version },
+    intervalSeconds: settings.intervalSeconds,
+  })
+  yield* exporter.run.pipe(Effect.forkScoped({ startImmediately: true }))
+  // What is still queued when the plugin unloads gets one last try.
+  yield* Effect.addFinalizer(() => exporter.flush)
+  yield* Effect.logInfo(`the audit trail is copied to ${url}`)
+  return exporter
 })
 
 /**

@@ -40,6 +40,25 @@ describe("parseSettings", () => {
     expect(parseSettings("p", `{ "retentionDays": 0 }`, env)).toMatchObject({ settings: { retentionDays: 180 } })
   })
 
+  test("reads an export to a collector, filling in its defaults", () => {
+    expect(
+      parseSettings(
+        "p",
+        `{ "export": { "endpoint": "https://otel.example.eu", "headers": { "authorization": "Bearer {env:T}" } } }`,
+        env,
+      ),
+    ).toMatchObject({
+      settings: {
+        export: {
+          endpoint: "https://otel.example.eu",
+          headers: { authorization: "Bearer {env:T}" },
+          intervalSeconds: 5,
+        },
+      },
+    })
+    expect(parseSettings("p", "{}", env)).not.toMatchObject({ settings: { export: {} } })
+  })
+
   test("still records, with the defaults and a warning, when the file cannot be read as settings", () => {
     const misspelt = parseSettings("p", `{ "directroy": "/tmp" }`, env)
     expect(misspelt).toMatchObject({ status: "on", settings: { directory: "/home/ana/.local/share/opencode/audit" } })
