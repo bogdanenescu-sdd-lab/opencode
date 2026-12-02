@@ -5,7 +5,7 @@
 
 import { resourceSpans, turnSpans } from "../../src/features/trace-export/otlp.ts"
 import { protect } from "../../src/features/trace-export/content.ts"
-import { randomIds } from "../../src/features/trace-export/adapters.ts"
+import { sharedIds } from "../../src/features/trace-export/adapters.ts"
 import { createTracker, type TraceEvent } from "../../src/shared/turns.ts"
 
 const turns = Number(process.argv[2] ?? 2_000)
@@ -36,7 +36,7 @@ const eventsOf = (sessionID: string, at: number): TraceEvent[] => [
 // Content goes through redaction and the size limit before it reaches the tracker, so that is part of the cost.
 const protectedText = (value: string) => protect(value, 10_000)
 
-const tracker = createTracker(randomIds)
+const tracker = createTracker(sharedIds(new Map()))
 const heapBefore = (Bun.gc(true), process.memoryUsage().heapUsed)
 let events = 0
 let bytes = 0

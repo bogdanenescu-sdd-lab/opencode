@@ -223,9 +223,13 @@ export const limits: Limits = {
   maxRememberedSessions: 2_000,
 }
 
+/**
+ * Makes trace and span IDs. Each call names what the ID is for, from what every copy of the plugin sees alike, so
+ * copies that share one source give the same turn the same IDs.
+ */
 export interface Ids {
-  readonly trace: () => string
-  readonly span: () => string
+  readonly trace: (key: string) => string
+  readonly span: (key: string) => string
 }
 
 /**
@@ -350,8 +354,8 @@ export function createTracker(ids: Ids, config: Limits = limits) {
       const link = links.get(event.sessionID) ?? guessLink(parentSessionID)
       const automation = automations.get(event.sessionID)
       const turn: Turn = {
-        traceId: ids.trace(),
-        rootId: ids.span(),
+        traceId: ids.trace(`turn:${event.sessionID}:${event.at}`),
+        rootId: ids.span(`root:${event.sessionID}:${event.at}`),
         sessionID: event.sessionID,
         startedAt: event.at,
         ...(event.directory === undefined ? {} : { directory: event.directory }),
@@ -383,7 +387,12 @@ export function createTracker(ids: Ids, config: Limits = limits) {
 
     if (event.type === "compaction.started") {
       if (turn.compactions.length >= config.maxCompactionsPerTurn) turn.dropped++
-      else turn.compactions.push({ id: ids.span(), reason: event.reason, startedAt: event.at })
+      else
+        turn.compactions.push({
+          id: ids.span(`compaction:${event.sessionID}:${event.at}`),
+          reason: event.reason,
+          startedAt: event.at,
+        })
       return undefined
     }
     if (event.type === "compaction.ended" || event.type === "compaction.failed") {
@@ -408,7 +417,7 @@ export function createTracker(ids: Ids, config: Limits = limits) {
       }
       const input = turn.pending.splice(0)
       turn.steps.push({
-        id: ids.span(),
+        id: ids.span(`step:${event.messageID}`),
         messageID: event.messageID,
         index: turn.steps.length + 1,
         agent: event.agent,
@@ -446,7 +455,7 @@ export function createTracker(ids: Ids, config: Limits = limits) {
         return undefined
       }
       step.tools.push({
-        id: ids.span(),
+        id: ids.span(`tool:${event.callID}`),
         callID: event.callID,
         name: event.name,
         startedAt: event.at,
