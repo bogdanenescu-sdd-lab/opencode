@@ -91,7 +91,7 @@ The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a lo
 
 ## Data protection
 
-The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind.
+The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind. It also screens tool output, such as web pages, files and MCP results, for instructions aimed at the model (prompt injection), and fences it as data or withholds it.
 
 ## What comes next
 
@@ -100,7 +100,7 @@ These follow, one at a time:
 | Area                                | Controls                                                                                                                                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Data protection (`data-protection`) | Prompt-injection screening, session retention, and export and erasure of sessions.                                                                                                                                  |
+| Data protection (`data-protection`) | Session retention, and export and erasure of sessions.                                                                                                                                                              |
 | AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
 
 ## Known limits

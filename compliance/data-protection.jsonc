@@ -1,5 +1,6 @@
 // OpenCode data protection settings (sdd). Its presence turns on the data-protection plugin, which masks personal
-// data in every request before it reaches the model; the session keeps what was typed. Install it next to the EU
+// data in every request before it reaches the model, and fences tool output that tries to instruct it; the session
+// keeps what was typed. Install it next to the EU
 // profile:
 //   macOS    /Library/Application Support/opencode/data-protection.jsonc
 //   Linux    /etc/opencode/data-protection.jsonc
@@ -13,5 +14,10 @@
     // What to look for: email, phone (international numbers), iban, card, ip (public IPv4) and national-id
     // (Romanian CNP). All of them by default.
     // "detectors": ["email", "phone", "iban", "card", "ip", "national-id"],
+  },
+  "injection": {
+    // Tool output (web pages, files, MCP results) that looks like instructions to an AI. fence: send it with a notice
+    // to treat it as data. block: withhold it. warn: send it unchanged and log. off: do nothing.
+    "mode": "fence",
   },
 }
