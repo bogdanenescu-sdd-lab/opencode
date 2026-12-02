@@ -7,11 +7,16 @@ const SettingsFile = Schema.Struct({
   directory: Schema.optionalKey(Schema.String),
   /** Whether each entry names the operating system user and host. On by default: an audit record says who acted. */
   user: Schema.optionalKey(Schema.Boolean),
+  /** Days a day's record is kept before it is removed. Default 180, about six months. */
+  retentionDays: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 }))),
 })
+
+export const defaultRetentionDays = 180
 
 export interface Settings {
   readonly directory: string
   readonly user: boolean
+  readonly retentionDays: number
 }
 
 export type SettingsResult =
@@ -36,7 +41,7 @@ export function parseSettings(
   text: string,
   env: Readonly<Record<string, string | undefined>>,
 ): SettingsResult {
-  const defaults = { directory: defaultDirectory(env), user: true }
+  const defaults = { directory: defaultDirectory(env), user: true, retentionDays: defaultRetentionDays }
   const parsed = parseJsonc(text)
   if (!parsed.ok) return { status: "on", path: file, settings: defaults, warning: parsed.error }
   const decoded = Schema.decodeUnknownResult(SettingsFile)(parsed.value, { onExcessProperty: "error" })
@@ -45,7 +50,11 @@ export function parseSettings(
   return {
     status: "on",
     path: file,
-    settings: { directory: decoded.success.directory ?? defaults.directory, user: decoded.success.user ?? true },
+    settings: {
+      directory: decoded.success.directory ?? defaults.directory,
+      user: decoded.success.user ?? true,
+      retentionDays: decoded.success.retentionDays ?? defaultRetentionDays,
+    },
   }
 }
 

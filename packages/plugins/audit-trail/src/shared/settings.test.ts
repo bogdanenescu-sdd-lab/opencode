@@ -20,7 +20,7 @@ describe("parseSettings", () => {
     ).toEqual({
       status: "on",
       path: "/etc/opencode/audit-trail.jsonc",
-      settings: { directory: "/var/log/opencode", user: false },
+      settings: { directory: "/var/log/opencode", user: false, retentionDays: 180 },
     })
   })
 
@@ -28,11 +28,16 @@ describe("parseSettings", () => {
     expect(parseSettings("p", "{}", env)).toEqual({
       status: "on",
       path: "p",
-      settings: { directory: "/home/ana/.local/share/opencode/audit", user: true },
+      settings: { directory: "/home/ana/.local/share/opencode/audit", user: true, retentionDays: 180 },
     })
     expect(parseSettings("p", "{}", { XDG_DATA_HOME: "/data" })).toMatchObject({
       settings: { directory: "/data/opencode/audit" },
     })
+  })
+
+  test("keeps the record as many days as the settings say, between 1 and 3650", () => {
+    expect(parseSettings("p", `{ "retentionDays": 365 }`, env)).toMatchObject({ settings: { retentionDays: 365 } })
+    expect(parseSettings("p", `{ "retentionDays": 0 }`, env)).toMatchObject({ settings: { retentionDays: 180 } })
   })
 
   test("still records, with the defaults and a warning, when the file cannot be read as settings", () => {
@@ -79,7 +84,7 @@ describe("the settings this fork ships", () => {
     expect(parseSettings(file, await Bun.file(file).text(), env)).toEqual({
       status: "on",
       path: file,
-      settings: { directory: "/home/ana/.local/share/opencode/audit", user: true },
+      settings: { directory: "/home/ana/.local/share/opencode/audit", user: true, retentionDays: 180 },
     })
   })
 })
