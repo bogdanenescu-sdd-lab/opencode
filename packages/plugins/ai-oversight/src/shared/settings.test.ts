@@ -42,6 +42,15 @@ describe("parseSettings", () => {
     expect(parse("{}")).not.toHaveProperty("settings.notice")
   })
 
+  test("commits are marked only when asked, with AI-Assisted unless another trailer name is given", () => {
+    expect(parse('{ "notice": {} }')).not.toHaveProperty("settings.commitTrailer")
+    expect(parse('{ "commitTrailer": {} }')).toMatchObject({ settings: { commitTrailer: { key: "AI-Assisted" } } })
+    expect(parse('{ "commitTrailer": { "key": "Assisted-by" } }')).toMatchObject({
+      settings: { commitTrailer: { key: "Assisted-by" } },
+    })
+    expect(parse('{ "commitTrailer": { "key": "AI Assisted:" } }')).toMatchObject({ status: "invalid" })
+  })
+
   test("a file that can't be read as settings is reported, not guessed at", () => {
     expect(parse("{ notice")).toMatchObject({ status: "invalid" })
     expect(parse('{ "notice": { "txt": "typo" } }')).toMatchObject({ status: "invalid" })

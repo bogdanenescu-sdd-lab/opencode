@@ -21,6 +21,16 @@ const SettingsFile = Schema.Struct({
    * user's own: the record can be read by its owner only.
    */
   directory: Schema.optionalKey(Schema.NonEmptyString),
+  /**
+   * Marks the commits OpenCode's agent makes with a trailer naming OpenCode and the model, such as
+   * `AI-Assisted: opencode anthropic/claude-sonnet-4`. Off unless present.
+   */
+  commitTrailer: Schema.optionalKey(
+    Schema.Struct({
+      /** The trailer's name. Default `AI-Assisted`. */
+      key: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9-]*$/u))),
+    }),
+  ),
 })
 
 export interface NoticeSettings {
@@ -35,6 +45,8 @@ export interface Settings {
   /** Undefined when the administrator configured no notice. */
   readonly notice?: NoticeSettings
   readonly directory: string
+  /** Undefined when commits are not marked. */
+  readonly commitTrailer?: { readonly key: string }
 }
 
 export type SettingsResult =
@@ -43,6 +55,8 @@ export type SettingsResult =
   | { readonly status: "invalid"; readonly path: string; readonly error: string }
 
 export const settingsFileName = "ai-oversight.jsonc"
+
+export const defaultTrailerKey = "AI-Assisted"
 
 export const defaultTitle = "Using AI in OpenCode"
 
@@ -76,6 +90,7 @@ export function parseSettings(
   const decoded = Schema.decodeUnknownResult(SettingsFile)(parsed.value, { onExcessProperty: "error" })
   if (Result.isFailure(decoded)) return { status: "invalid", path: file, error: decoded.failure.message }
   const notice = decoded.success.notice
+  const commitTrailer = decoded.success.commitTrailer
   return {
     status: "on",
     path: file,
@@ -92,6 +107,7 @@ export function parseSettings(
               ...(notice.version === undefined ? {} : { version: notice.version }),
             },
           }),
+      ...(commitTrailer === undefined ? {} : { commitTrailer: { key: commitTrailer.key ?? defaultTrailerKey } }),
     },
   }
 }

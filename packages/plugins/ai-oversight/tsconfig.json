@@ -6,5 +6,5 @@
     "noEmit": true,
     "noUncheckedIndexedAccess": false
   },
-  "include": ["tui.tsx", "src"]
+  "include": ["index.ts", "tui.tsx", "src"]
 }
