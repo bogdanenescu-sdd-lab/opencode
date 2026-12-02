@@ -1,4 +1,6 @@
-import type { Policy, ProviderRule } from "../../shared/policy.js"
+import type { Policy } from "../../shared/policy.js"
+import { azureResourceName, type AzureLookup } from "../azure/domain.js"
+import { azureModelProblems, azureProviderProblem } from "./azure.js"
 import { bedrockModelProblem, bedrockRegion, defaultBedrockRegions } from "./bedrock.js"
 import { defaultVertexLocations, vertexLocation } from "./vertex.js"
 
@@ -16,17 +18,51 @@ export interface Hidden {
   readonly reason: string
 }
 
+type AzureLookups = (resource: string) => AzureLookup | undefined
+
 /**
- * Which providers and models the policy hides. A provider it does not name is hidden: the policy lists what an
- * organisation approved, so anything new, such as one a plugin adds later, stays out until someone approves it.
+ * Why a whole provider is hidden, or undefined when it may be offered. A provider the policy does not name is hidden:
+ * the policy lists what an organisation approved, so anything new stays out until someone approves it. This needs
+ * only the provider's settings, so it can decide before models exist.
  */
-export function evaluate(policy: Policy, providers: readonly ProviderInput[]) {
+export function providerProblem(
+  policy: Policy,
+  provider: Pick<ProviderInput, "id" | "settings">,
+  azure: AzureLookups = () => undefined,
+) {
+  const rule = policy.providers[provider.id]
+  if (rule === undefined) return "not in the EU residency policy"
+  if (rule.rule === "trusted") return undefined
+  if (rule.rule === "azure") {
+    const resource = azureResourceName(provider.settings)
+    return azureProviderProblem(rule, resource, resource === undefined ? undefined : azure(resource))
+  }
+  if (rule.rule === "google-vertex") {
+    const location = vertexLocation(provider.settings)
+    if ((rule.locations ?? defaultVertexLocations).includes(location)) return undefined
+    return `location ${location} is not an approved EU location`
+  }
+  const region = bedrockRegion(provider.settings)
+  if ((rule.regions ?? defaultBedrockRegions).includes(region)) return undefined
+  return `region ${region} is not an approved EU region`
+}
+
+/** Which providers and models the policy hides. */
+export function evaluate(policy: Policy, providers: readonly ProviderInput[], azure: AzureLookups = () => undefined) {
   const hidden: Hidden[] = providers.flatMap((provider) => {
-    const rule = policy.providers[provider.id]
-    if (rule === undefined) return [{ providerID: provider.id, reason: "not in the EU residency policy" }]
-    return checkRule(rule, provider)
+    const problem = providerProblem(policy, provider, azure)
+    if (problem !== undefined) return [{ providerID: provider.id, reason: problem }]
+    return modelProblems(policy, provider, azure)
   })
   return { hidden }
+}
+
+/** The Azure resources whose deployments the policy needs checked. */
+export function azureResources(policy: Policy, providers: readonly Pick<ProviderInput, "id" | "settings">[]) {
+  return providers.flatMap((provider) => {
+    const resource = policy.providers[provider.id]?.rule === "azure" ? azureResourceName(provider.settings) : undefined
+    return resource === undefined ? [] : [resource]
+  })
 }
 
 /** One line per hidden provider or model, for the log. */
@@ -36,17 +72,16 @@ export function describe(hidden: readonly Hidden[]) {
     .join("; ")
 }
 
-function checkRule(rule: ProviderRule, provider: ProviderInput): Hidden[] {
-  if (rule.rule === "trusted") return []
-  if (rule.rule === "google-vertex") {
-    const location = vertexLocation(provider.settings)
-    if ((rule.locations ?? defaultVertexLocations).includes(location)) return []
-    return [{ providerID: provider.id, reason: `location ${location} is not an approved EU location` }]
+/** Models hidden one by one, within a provider the policy allows. */
+function modelProblems(policy: Policy, provider: ProviderInput, azure: AzureLookups): Hidden[] {
+  const rule = policy.providers[provider.id]
+  if (rule?.rule === "azure") {
+    const resource = azureResourceName(provider.settings)
+    const lookup = resource === undefined ? undefined : azure(resource)
+    return lookup?.status === "found" ? azureModelProblems(rule, provider, lookup.inventory) : []
   }
+  if (rule?.rule !== "amazon-bedrock") return []
   const regions = rule.regions ?? defaultBedrockRegions
-  const region = bedrockRegion(provider.settings)
-  if (!regions.includes(region))
-    return [{ providerID: provider.id, reason: `region ${region} is not an approved EU region` }]
   return provider.models.flatMap((model) => {
     const problem = bedrockModelProblem(model.modelID, regions)
     return problem ? [{ providerID: provider.id, modelID: model.id, reason: problem }] : []
