@@ -34,7 +34,11 @@ People who oversee an AI system must be able to stop it before it acts (human ov
 - **Asked every time:** an action OpenCode would allow, through a project's `"permission": "allow"` or a saved "Always allow", shows OpenCode's usual approval prompt instead. "Always allow" can still be chosen, but it doesn't stop the next prompt. The prompt doesn't say why it was asked.
 - **Refused where nobody can answer:**
   - `opencode run` without `--auto` rejects the request, as it rejects every prompt;
-  - an automation's code is refused outright, since OpenCode would otherwise settle the request with the grants the automation was given when it was created. This is checked against OpenCode's code and in unit tests, not yet with a live automation.
+  - an automation can't be given a high-impact action. OpenCode asks once, when an automation is created, and its runs then reuse that approval with nobody present, also on every later run of a repeating one. So the plugin refuses the creation, whether the automation runs a shell command or code calling a tool;
+  - an automation's code is refused outright as a backstop, should a high-impact call reach it anyway, since OpenCode would otherwise settle the request with the grants given at creation.
+
+  Both were tested with live automations. Automation code can't use the shell, edit or write tools at all, only MCP tools and tools plugins add, so the default shell rules never apply to it; add rules for the tools that matter, as shown below.
+
 - **Only tightens:** an action OpenCode denies stays denied, and actions no rule matches are left to OpenCode's permissions.
 - **What is high-impact:** by default, shell commands that:
   - publish work: `git push`, `npm`/`pnpm`/`yarn`/`bun publish`, `cargo publish`, `twine upload`, `gem push`, `docker push`, `gh pr merge` and `gh release create`;
@@ -44,7 +48,7 @@ People who oversee an AI system must be able to stop it before it acts (human ov
 
   A command counts also when variables are set before it, as in `CI=1 git push`, and when it is one command of a list, as in `cd app && git push`.
 
-  Set `highImpact.rules` to replace that list. Each rule names an action and a pattern, in the syntax of OpenCode's `permission` configuration: `*` matches anything, and a trailing ` *` also matches the bare command. For example, `{ "action": "edit", "resource": ".github/workflows/*" }` makes every change to the project's CI workflows need approval: files in the project are named relative to it, and files outside it by their full path.
+  Set `highImpact.rules` to replace that list. Each rule names an action and a pattern, in the syntax of OpenCode's `permission` configuration: `*` matches anything, and a trailing ` *` also matches the bare command. For example, `{ "action": "edit", "resource": ".github/workflows/*" }` makes every change to the project's CI workflows need approval: files in the project are named relative to it, and files outside it by their full path. An MCP tool's action is its server and tool name joined by `_`, and its pattern is `*`: `{ "action": "ops_deploy", "resource": "*" }` covers the `deploy` tool of the MCP server named `ops`.
 
 ## AI-assisted commits
 
@@ -141,7 +145,8 @@ To try it before deploying the system copy, name a settings file in `OPENCODE_AI
 - **Patterns match the command as written:** a high-impact action reached another way, such as a script (`./deploy.sh`), an alias, or `git -C repo push`, is not recognised by the default rules. Add rules for your own scripts and tools.
 - **Only once loaded:** like every OpenCode plugin, it acts once it has loaded, which happens in the background after the service starts. In testing it was in place before the first request, even right after a restart, but OpenCode doesn't promise that.
 - **POSIX commands:** the default rules name POSIX commands. PowerShell's `Remove-Item -Recurse` and the like need rules of their own.
-- **Automations are recognised by name:** the plugin recognises an automation's code by the message ID OpenCode gives it (`msg_aut_…`). If OpenCode changes that naming, those requests would be asked instead of refused, and the automation would settle them itself.
+- **Automations are recognised by OpenCode's markers:** the plugin recognises the approval asked when an automation is created by the `unattended` mark OpenCode puts on it, and an automation's code by the message ID OpenCode gives it (`msg_aut_…`). If OpenCode changes either, those requests would be asked instead of refused, and the automation would run with the approval it was given.
+- **Automations made before:** an automation created before the plugin was set up, or before a rule was added, keeps the approval it was given. Review existing automations, and pause or delete those that do high-impact work.
 - **Commits only through the agent's shell:** a commit is marked only when OpenCode's agent makes it with its shell tool on this computer. Files the agent wrote and a person commits later, commands on a remote machine, and other tools that write to git are not marked.
 - **Commits on Windows:** not marked yet. The plugin logs a warning and leaves git alone until it is tested with Git for Windows.
 - **Git sees a hooks folder:** in the agent's commands, `core.hooksPath` is set, so every hook point git reaches, such as `reference-transaction` or `post-index-change`, starts a small script. Tools that refuse to install when `core.hooksPath` is set, such as `pre-commit install`, refuse there too.

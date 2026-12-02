@@ -8,13 +8,15 @@ export interface Request {
   readonly resources: ReadonlyArray<string>
   /** The message the requesting tool call belongs to. */
   readonly messageID?: string
+  /** Whether approving it lets an automation do this later without a person, as when one is created. */
+  readonly forAutomation?: boolean
   readonly effect: Effect
 }
 
 /**
  * What a request becomes. A high-impact request needs a person every time: one OpenCode would allow, also after
- * "Always", is asked instead, and one nobody can answer is refused. It only ever tightens: a denied request stays
- * denied, and a request no rule matches is left alone.
+ * "Always", is asked instead, and one nobody can answer is refused, as is one that would let an automation do it
+ * later. It only ever tightens: a denied request stays denied, and a request no rule matches is left alone.
  */
 export function decide(request: Request, rules: readonly HighImpactRule[]) {
   if (request.effect === "deny") return undefined
@@ -26,6 +28,12 @@ export function decide(request: Request, rules: readonly HighImpactRule[]) {
     ),
   )
   if (matched === undefined) return undefined
+  // OpenCode asks once when an automation is created, then its runs reuse that approval without asking again.
+  if (request.forAutomation === true)
+    return {
+      effect: "deny" as const,
+      message: `Your organisation requires a person to approve ${request.action} ${matched} each time, so an automation can't be given it`,
+    }
   if (unattended(request.messageID))
     return {
       effect: "deny" as const,
