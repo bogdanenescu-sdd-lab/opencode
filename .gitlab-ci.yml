@@ -67,10 +67,18 @@ unit-tests:
     # Electron's runtime libraries, which GitHub's Ubuntu runners have and the Bun image does not.
     - apt-get install -y -qq --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgbm1
       libgtk-3-0 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2 libpango-1.0-0 libcairo2
-      libxshmfence1 libx11-xcb1 >/dev/null
-    - git config --global user.email "ci@opencode.local" && git config --global user.name "opencode ci"
+      libxshmfence1 libx11-xcb1 xz-utils >/dev/null
+    # Node, which some tests run beside Bun, as GitHub's workflow sets up.
+    - curl -fsSL https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /usr/local
+      --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
+    # Tests run as an ordinary user, as on GitHub's runners: some check that unwritable folders are refused, which root
+    # can always write.
+    - useradd --create-home ci && chown -R ci "$CI_PROJECT_DIR"
+    - runuser -u ci -- git config --global user.email "ci@opencode.local"
+    - runuser -u ci -- git config --global user.name "opencode ci"
+    - runuser -u ci -- git config --global --add safe.directory "$CI_PROJECT_DIR"
     # --continue reports every package's failures, not only the first one's.
-    - bun turbo test --concurrency=3 --continue
+    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=3 --continue
 
 secrets:
   extends: .verify
