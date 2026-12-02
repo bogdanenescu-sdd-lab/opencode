@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { defaultText, defaultTitle, parseSettings, settingsPath } from "./settings.js"
+import { defaultHighImpact, defaultText, defaultTitle, parseSettings, settingsPath } from "./settings.js"
 
 const env = { HOME: "/home/ana" }
 const parse = (text: string) => parseSettings("/etc/opencode/ai-oversight.jsonc", text, env)
@@ -49,6 +49,15 @@ describe("parseSettings", () => {
       settings: { commitTrailer: { key: "Assisted-by" } },
     })
     expect(parse('{ "commitTrailer": { "key": "AI Assisted:" } }')).toMatchObject({ status: "invalid" })
+  })
+
+  test("high-impact actions are overseen only when asked, with the default commands unless rules are given", () => {
+    expect(parse("{}")).not.toHaveProperty("settings.highImpact")
+    expect(parse('{ "highImpact": {} }')).toMatchObject({ settings: { highImpact: { rules: defaultHighImpact } } })
+    expect(parse('{ "highImpact": { "rules": [{ "action": "shell", "resource": "make deploy*" }] } }')).toMatchObject({
+      settings: { highImpact: { rules: [{ action: "shell", resource: "make deploy*" }] } },
+    })
+    expect(parse('{ "highImpact": { "rules": [{ "action": "shell" }] } }')).toMatchObject({ status: "invalid" })
   })
 
   test("a file that can't be read as settings is reported, not guessed at", () => {

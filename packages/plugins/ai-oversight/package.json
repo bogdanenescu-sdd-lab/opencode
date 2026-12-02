@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@opencode/plugin-ai-oversight",
   "version": "2.4.3",
-  "description": "EU AI Act controls for people using OpenCode: a notice on AI use that each user acknowledges, with a record of who acknowledged which version, and a trailer marking the commits OpenCode's agent makes",
+  "description": "EU AI Act controls for people using OpenCode: a notice on AI use that each user acknowledges, approval by a person of each high-impact action, and a trailer marking the commits OpenCode's agent makes",
   "type": "module",
   "license": "MIT",
   "repository": {

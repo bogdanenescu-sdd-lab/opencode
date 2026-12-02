@@ -4,9 +4,10 @@ Controls for the people who use OpenCode, under the EU AI Act. It is part of thi
 
 It does nothing until an administrator installs its settings.
 
-It has two controls, each turned on by its own section of the settings:
+It has three controls, each turned on by its own section of the settings:
 
 - a [notice on AI use](#ai-use-notice) that each person acknowledges;
+- [approval of high-impact actions](#high-impact-actions) by a person, every time;
 - a [trailer marking the commits](#ai-assisted-commits) OpenCode's agent makes.
 
 ## AI use notice
@@ -25,6 +26,25 @@ Organisations that deploy AI must make sure their staff understand it well enoug
   The file is in `ai-oversight` in OpenCode's data folder (`~/.local/share/opencode/ai-oversight`), or in the `directory` you set. It only grows, and only its owner can read it. Closing the notice is not recorded.
 
 - **New versions:** changing the wording asks everyone again, because the version is derived from it. Set `version` to control that yourself, for example to fix a typo without asking again.
+
+## High-impact actions
+
+People who oversee an AI system must be able to stop it before it acts (human oversight, Article 14). With `highImpact` set, a person approves each high-impact action the agent takes, every time, whatever OpenCode's permissions allow:
+
+- **Asked every time:** an action OpenCode would allow, through a project's `"permission": "allow"` or a saved "Always allow", shows OpenCode's usual approval prompt instead. "Always allow" can still be chosen, but it doesn't stop the next prompt. The prompt doesn't say why it was asked.
+- **Refused where nobody can answer:**
+  - `opencode run` without `--auto` rejects the request, as it rejects every prompt;
+  - an automation's code is refused outright, since OpenCode would otherwise settle the request with the grants the automation was given when it was created. This is checked against OpenCode's code and in unit tests, not yet with a live automation.
+- **Only tightens:** an action OpenCode denies stays denied, and actions no rule matches are left to OpenCode's permissions.
+- **What is high-impact:** by default, shell commands that:
+  - publish work: `git push`, `npm`/`pnpm`/`yarn`/`bun publish`, `cargo publish`, `twine upload`, `gem push`, `docker push`, `gh pr merge` and `gh release create`;
+  - change shared infrastructure: `terraform`/`tofu apply` and `destroy`, `pulumi up` and `destroy`, `kubectl apply` and `delete`, and `helm install`, `upgrade` and `uninstall`;
+  - act as an administrator: `sudo`;
+  - delete work for good: `git reset --hard`, `git clean`, and recursive `rm` written as `rm -r…`, `rm -R…`, `rm -fr…`, `rm -fR…`, `rm -f -r`, `rm -f -R` or `rm --recursive`. Other spellings, such as `rm -vrf`, are not caught.
+
+  A command counts also when variables are set before it, as in `CI=1 git push`, and when it is one command of a list, as in `cd app && git push`.
+
+  Set `highImpact.rules` to replace that list. Each rule names an action and a pattern, in the syntax of OpenCode's `permission` configuration: `*` matches anything, and a trailing ` *` also matches the bare command. For example, `{ "action": "edit", "resource": ".github/workflows/*" }` makes every change to the project's CI workflows need approval: files in the project are named relative to it, and files outside it by their full path.
 
 ## AI-assisted commits
 
@@ -63,21 +83,24 @@ Start from the [template this fork ships](../../../compliance/ai-oversight.jsonc
     "policyUrl": "https://intranet.example/ai-policy",
     "required": true,
   },
+  "highImpact": {},
   "commitTrailer": {},
 }
 ```
 
-| Setting             | Default                                  | Meaning                                                                                                                        |
-| ------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `notice`            | none                                     | Without it, no notice is shown.                                                                                                |
-| `notice.title`      | `Using AI in OpenCode`                   | The notice's title.                                                                                                            |
-| `notice.text`       | A general notice                         | The wording.                                                                                                                   |
-| `notice.policyUrl`  | none                                     | A link shown under the text.                                                                                                   |
-| `notice.version`    | Derived from the title, text and link    | Changing it asks everyone again.                                                                                               |
-| `notice.required`   | `true`                                   | Whether the notice keeps coming back until acknowledged.                                                                       |
-| `commitTrailer`     | none                                     | Without it, commits are not marked.                                                                                            |
-| `commitTrailer.key` | `AI-Assisted`                            | The trailer's name, for example `Assisted-by`.                                                                                 |
-| `directory`         | `ai-oversight` in OpenCode's data folder | Where each user's acknowledgements are recorded. It must be each user's own folder, since only the record's owner can read it. |
+| Setting             | Default                                                  | Meaning                                                                                                                        |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `notice`            | none                                                     | Without it, no notice is shown.                                                                                                |
+| `notice.title`      | `Using AI in OpenCode`                                   | The notice's title.                                                                                                            |
+| `notice.text`       | A general notice                                         | The wording.                                                                                                                   |
+| `notice.policyUrl`  | none                                                     | A link shown under the text.                                                                                                   |
+| `notice.version`    | Derived from the title, text and link                    | Changing it asks everyone again.                                                                                               |
+| `notice.required`   | `true`                                                   | Whether the notice keeps coming back until acknowledged.                                                                       |
+| `highImpact`        | none                                                     | Without it, high-impact actions are left to OpenCode's permissions.                                                            |
+| `highImpact.rules`  | Publishing, infrastructure, `sudo` and recursive deletes | The actions a person approves every time, as `{ "action", "resource" }` patterns.                                              |
+| `commitTrailer`     | none                                                     | Without it, commits are not marked.                                                                                            |
+| `commitTrailer.key` | `AI-Assisted`                                            | The trailer's name, for example `Assisted-by`.                                                                                 |
+| `directory`         | `ai-oversight` in OpenCode's data folder                 | Where each user's acknowledgements are recorded. It must be each user's own folder, since only the record's owner can read it. |
 
 The default wording says that model output can be wrong and must be reviewed, that the person stays responsible and approves actions, that what they share goes to the provider the organisation approved, and that AI-generated work is marked as the organisation requires.
 
@@ -89,10 +112,15 @@ To try it before deploying the system copy, name a settings file in `OPENCODE_AI
 
 - **Notice in the terminal UI only:** the notice appears in OpenCode's terminal UI. The desktop app, `opencode run` and other clients don't show it.
 - **Not a lock:** an acknowledgement is a record that a person was informed, not a technical lock. A required notice keeps coming back, but OpenCode's plugin interface cannot stop someone from using it.
+- **Unattended runs that approve everything:** `opencode run --auto` (and `--yolo` or `--dangerously-skip-permissions`) approves every prompt itself, high-impact ones included. OpenCode's server cannot tell that approval from a person's, so the plugin cannot refuse it. Keep those options out of unattended jobs; making the server aware of them is a proposal for OpenCode.
+- **Patterns match the command as written:** a high-impact action reached another way, such as a script (`./deploy.sh`), an alias, or `git -C repo push`, is not recognised by the default rules. Add rules for your own scripts and tools.
+- **Only once loaded:** like every OpenCode plugin, it acts once it has loaded, which happens in the background after the service starts. In testing it was in place before the first request, even right after a restart, but OpenCode doesn't promise that.
+- **POSIX commands:** the default rules name POSIX commands. PowerShell's `Remove-Item -Recurse` and the like need rules of their own.
+- **Automations are recognised by name:** the plugin recognises an automation's code by the message ID OpenCode gives it (`msg_aut_…`). If OpenCode changes that naming, those requests would be asked instead of refused, and the automation would settle them itself.
 - **Commits only through the agent's shell:** a commit is marked only when OpenCode's agent makes it with its shell tool on this computer. Files the agent wrote and a person commits later, commands on a remote machine, and other tools that write to git are not marked.
 - **Commits on Windows:** not marked yet. The plugin logs a warning and leaves git alone until it is tested with Git for Windows.
 - **Git sees a hooks folder:** in the agent's commands, `core.hooksPath` is set, so every hook point git reaches, such as `reference-transaction` or `post-index-change`, starts a small script. Tools that refuse to install when `core.hooksPath` is set, such as `pre-commit install`, refuse there too.
-- **Settings changes:** changes to `commitTrailer` apply when OpenCode's service restarts.
+- **Settings changes:** changes to `highImpact` and `commitTrailer` apply when OpenCode's service restarts.
 - **Per computer:** acknowledgements are recorded on each person's computer. Collect them centrally if your organisation needs them in one place.
 
 ## Turn it off
