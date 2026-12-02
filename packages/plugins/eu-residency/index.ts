@@ -4,7 +4,8 @@ import { azureManagement } from "./src/features/azure/adapters.js"
 import type { AzureLookup } from "./src/features/azure/domain.js"
 import { watchAzure } from "./src/features/azure/watch.js"
 import { flagReason } from "./src/features/egress/domain.js"
-import { noteRequest, pruneDays, type EgressStore } from "./src/features/egress/use-case.js"
+import { noteRequest, pruneDays, recentRows, type EgressStore } from "./src/features/egress/use-case.js"
+import { residencyStatus } from "./src/features/compliance/status.js"
 import {
   azureResources,
   describe,
@@ -16,7 +17,11 @@ import {
 import { requestToken } from "./src/features/identity/adapters.js"
 import { requestScope, scopes, selectSource } from "./src/features/identity/domain.js"
 import { tokenCache } from "./src/features/identity/use-case.js"
+import { complianceDefinition, fingerprint } from "./src/shared/compliance.js"
 import { readPolicy } from "./src/shared/policy.js"
+
+/** How many days of the egress record a compliance report sums. */
+const reportDays = 30
 
 export default Plugin.define({
   id: "opencode.eu-residency",
@@ -62,7 +67,39 @@ export default Plugin.define({
       )
     }
 
+    // Where each model request really went, per day, kept about six months: the record of where data was sent.
+    const store: EgressStore = {
+      get: (key) => ctx.storage.get(key),
+      set: (key, value) => ctx.storage.set(key, value),
+      remove: (key) => ctx.storage.remove(key),
+      keys: (prefix) =>
+        Effect.gen(function* () {
+          const keys: string[] = []
+          for (let after: string | undefined; ; ) {
+            const page = yield* ctx.storage.scan({ prefix, limit: 200, ...(after === undefined ? {} : { after }) })
+            keys.push(...page.entries.map((entry) => entry.key))
+            if (page.next === undefined) return keys
+            after = page.next
+          }
+        }),
+    }
     const result = yield* Effect.promise(() => readPolicy(process.env, process.platform))
+    const sha256 = result.status === "off" ? undefined : yield* Effect.promise(() => fingerprint(result.path))
+    // Azure deployments are read from Azure Resource Manager in the background; until then that provider is hidden.
+    const azure = new Map<string, AzureLookup>()
+    const lookup = (resource: string) => azure.get(resource)
+    const seen: { providers: readonly ProviderInput[]; hidden: readonly Hidden[] } = { providers: [], hidden: [] }
+    // Registered first, so `/compliance` can tell a plugin that is off from one that is not installed.
+    yield* ctx.rpc
+      .register(complianceDefinition("opencode.eu-residency.compliance"), {
+        status: () =>
+          Effect.gen(function* () {
+            const now = yield* Clock.currentTimeMillis
+            const egress = yield* recentRows(store, now, reportDays)
+            return residencyStatus({ result, sha256, ...seen, azure: lookup, egress, egressDays: reportDays })
+          }),
+      })
+      .pipe(Effect.catchCause((cause) => Effect.logWarning("could not offer the compliance status", { cause })))
     if (result.status === "off") return
     if (result.status === "invalid")
       yield* Effect.logError(`EU residency policy ${result.path} is invalid, so every model is hidden: ${result.error}`)
@@ -72,10 +109,7 @@ export default Plugin.define({
     const runSync = Effect.runSyncWith(context)
     const runFork = Effect.runForkWith(context)
     const scope = yield* Effect.scope
-    // Azure deployments are read from Azure Resource Manager in the background; until then that provider is hidden.
-    const azure = new Map<string, AzureLookup>()
     const azurePorts = azureManagement({ timeoutMs: 20_000, token: () => token(scopes.management) })
-    const lookup = (resource: string) => azure.get(resource)
     const watch = (resources: readonly string[]) => {
       for (const resource of resources) {
         if (azure.has(resource)) continue
@@ -131,28 +165,14 @@ export default Plugin.define({
         for (const model of models.list(item.providerID)) models.remove(item.providerID, model.id)
       }
       hiddenModels.list = hidden
+      seen.providers = providers
+      seen.hidden = hidden
       const summary = describe(hidden)
       if (summary === reported.hidden) return
       reported.hidden = summary
       if (summary) runSync(Effect.logWarning(`EU residency policy hides ${summary}`))
     })
 
-    // Where each model request really went, per day, kept about six months: the record of where data was sent.
-    const store: EgressStore = {
-      get: (key) => ctx.storage.get(key),
-      set: (key, value) => ctx.storage.set(key, value),
-      remove: (key) => ctx.storage.remove(key),
-      keys: (prefix) =>
-        Effect.gen(function* () {
-          const keys: string[] = []
-          for (let after: string | undefined; ; ) {
-            const page = yield* ctx.storage.scan({ prefix, limit: 200, ...(after === undefined ? {} : { after }) })
-            keys.push(...page.entries.map((entry) => entry.key))
-            if (page.next === undefined) return keys
-            after = page.next
-          }
-        }),
-    }
     const writing = yield* Semaphore.make(1)
     yield* ctx.session.hook("http.request", (event) =>
       Effect.gen(function* () {
