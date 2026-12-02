@@ -15,7 +15,7 @@ describe("parseSettings", () => {
     expect(parseSettings("p", "{}")).toEqual({
       status: "on",
       path: "p",
-      settings: { pii: { mode: "mask", detectors: all } },
+      settings: { pii: { mode: "mask", detectors: all }, injection: { mode: "fence" } },
     })
   })
 
@@ -23,7 +23,16 @@ describe("parseSettings", () => {
     expect(parseSettings("p", `// warn only\n{ "pii": { "mode": "warn", "detectors": ["email", "iban"] }, }`)).toEqual({
       status: "on",
       path: "p",
-      settings: { pii: { mode: "warn", detectors: ["email", "iban"] } },
+      settings: { pii: { mode: "warn", detectors: ["email", "iban"] }, injection: { mode: "fence" } },
+    })
+  })
+
+  test("reads what to do with injected instructions", () => {
+    expect(parseSettings("p", `{ "injection": { "mode": "block" } }`)).toMatchObject({
+      settings: { injection: { mode: "block" } },
+    })
+    expect(parseSettings("p", `{ "injection": { "mode": "quarantine" } }`)).toMatchObject({
+      settings: { injection: { mode: "fence" } },
     })
   })
 
@@ -62,7 +71,7 @@ describe("the settings this fork ships", () => {
     expect(parseSettings(file, await Bun.file(file).text())).toEqual({
       status: "on",
       path: file,
-      settings: { pii: { mode: "mask", detectors: all } },
+      settings: { pii: { mode: "mask", detectors: all }, injection: { mode: "fence" } },
     })
   })
 })

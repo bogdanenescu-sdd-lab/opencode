@@ -1,5 +1,6 @@
 import path from "path"
 import { Result, Schema } from "effect"
+import type { InjectionMode } from "../features/injection/screen.js"
 import { detectorNames, type DetectorName } from "../features/pii/detectors.js"
 
 const SettingsFile = Schema.Struct({
@@ -11,10 +12,20 @@ const SettingsFile = Schema.Struct({
       detectors: Schema.optionalKey(Schema.Array(Schema.Literals(detectorNames)).check(Schema.isMinLength(1))),
     }),
   ),
+  injection: Schema.optionalKey(
+    Schema.Struct({
+      /**
+       * What happens to tool output that looks like instructions to an AI: `fence` sends it with a notice to treat it
+       * as data, `block` withholds it, `warn` only logs, `off` does nothing. Default `fence`.
+       */
+      mode: Schema.optionalKey(Schema.Literals(["fence", "block", "warn", "off"])),
+    }),
+  ),
 })
 
 export interface Settings {
   readonly pii: { readonly mode: "mask" | "warn" | "off"; readonly detectors: readonly DetectorName[] }
+  readonly injection: { readonly mode: InjectionMode }
 }
 
 export type SettingsResult =
@@ -23,7 +34,7 @@ export type SettingsResult =
 
 export const settingsFileName = "data-protection.jsonc"
 
-const defaults: Settings = { pii: { mode: "mask", detectors: [...detectorNames] } }
+const defaults: Settings = { pii: { mode: "mask", detectors: [...detectorNames] }, injection: { mode: "fence" } }
 
 /**
  * Reads the administrator's settings. No file means the plugin is off. A file that cannot be read still turns it on
@@ -50,6 +61,7 @@ export function parseSettings(file: string, text: string): SettingsResult {
         mode: decoded.success.pii?.mode ?? defaults.pii.mode,
         detectors: decoded.success.pii?.detectors ?? defaults.pii.detectors,
       },
+      injection: { mode: decoded.success.injection?.mode ?? defaults.injection.mode },
     },
   }
 }
