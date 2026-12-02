@@ -93,15 +93,17 @@ The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a lo
 
 The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind. It also screens tool output, such as web pages, files and MCP results, for instructions aimed at the model (prompt injection), and fences it as data or withholds it. With a retention period set, it removes sessions inactive for longer. `/gdpr-export` and `/gdpr-erase` answer a person's request for a copy or erasure of their data, for one session, every session, or the sessions that mention them.
 
+## Langfuse
+
+The [`langfuse` plugin](../packages/plugins/langfuse/README.md) sends traces to a Langfuse you choose. Deleting a session, by hand, with `/gdpr-erase` or through retention, deletes its traces there too, retried until Langfuse confirms none are left. The plugin warns when its host is a Langfuse Cloud region outside the EU. Use `https://cloud.langfuse.com` (EU) or a Langfuse hosted in the EU, and leave `captureContent` off unless prompts and answers may be stored there.
+
 ## What comes next
 
 These follow, one at a time:
 
-| Area                                | Controls                                                                                                                                                                                                            |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Data protection (`data-protection`) | Erasure of the copies Langfuse keeps.                                                                                                                                                                               |
-| AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
+| Area                    | Controls                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| AI Act (`ai-oversight`) | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence. |
 
 ## Known limits
 

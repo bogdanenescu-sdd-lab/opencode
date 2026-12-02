@@ -8,6 +8,7 @@ const Endpoints = Schema.Struct({
   projects: Schema.optionalKey(Schema.String),
   observations: Schema.optionalKey(Schema.String),
   scores: Schema.optionalKey(Schema.String),
+  deleteTraces: Schema.optionalKey(Schema.String),
   traceUrl: Schema.optionalKey(Schema.String),
   sessionUrl: Schema.optionalKey(Schema.String),
 })
@@ -19,6 +20,7 @@ const Options = Schema.Struct({
   environment: Schema.optionalKey(Schema.String),
   captureContent: Schema.optionalKey(Schema.Boolean),
   contentMaxChars: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 100_000 }))),
+  eraseWithSession: Schema.optionalKey(Schema.Boolean),
 })
 
 export const defaultHost = "http://localhost:3000"
@@ -32,6 +34,8 @@ export const defaultEndpoints = {
   observations: "/api/public/v2/observations",
   /** Where feedback on a turn is sent. */
   scores: "/api/public/scores",
+  /** Where the traces of a deleted session are deleted. */
+  deleteTraces: "/api/public/traces",
   /** A link to open a trace in the Langfuse UI. `{host}`, `{projectId}` and `{traceId}` are filled in. */
   traceUrl: "{host}/project/{projectId}/traces/{traceId}",
   /** A link to open a session, all the traces of one OpenCode session, in the Langfuse UI. `{sessionId}` is filled in too. */
@@ -53,6 +57,8 @@ export interface Settings {
   readonly captureContent: boolean
   /** Longest piece of content kept. Longer content is cut, with a note of how much was left out. */
   readonly contentMaxChars: number
+  /** Whether deleting an OpenCode session deletes its traces in Langfuse. On unless turned off. */
+  readonly eraseWithSession: boolean
 }
 
 export interface Credentials {
@@ -86,7 +92,7 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
   if (host === undefined) return { ok: false, errors }
 
   const configured = decoded.success.endpoints ?? {}
-  const resolved = (["traces", "health", "projects", "observations", "scores"] as const).map(
+  const resolved = (["traces", "health", "projects", "observations", "scores", "deleteTraces"] as const).map(
     (name) => [name, resolveEndpoint(host, configured[name] ?? defaultEndpoints[name])] as const,
   )
   const traceUrl = configured.traceUrl ?? defaultEndpoints.traceUrl
@@ -116,12 +122,14 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
         projects: urls.projects,
         observations: urls.observations,
         scores: urls.scores,
+        deleteTraces: urls.deleteTraces,
         traceUrl,
         sessionUrl,
       },
       environment,
       captureContent: decoded.success.captureContent ?? false,
       contentMaxChars: decoded.success.contentMaxChars ?? defaultContentMaxChars,
+      eraseWithSession: decoded.success.eraseWithSession ?? true,
     },
   }
 }

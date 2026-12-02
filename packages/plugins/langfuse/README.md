@@ -153,6 +153,23 @@ Traces are sent in batches every 2 seconds. Your sessions never wait for Langfus
 - When OpenCode stops, the plugin makes one last attempt, for up to 5 seconds, to send what is queued.
 - Turns that were running when OpenCode stopped normally are exported as interrupted. Turns lost to a crash or a kill are not exported.
 
+## Deleted sessions
+
+Deleting an OpenCode session deletes its traces in Langfuse, with their observations and scores, for erasure under GDPR Article 17. This covers every way a session goes: deleting it in OpenCode, [`/gdpr-erase`](../data-protection/README.md#export-and-erasure-on-request), and the data-protection plugin's [retention period](../data-protection/README.md#session-retention).
+
+- **Queued turns:** turns of the session still waiting to be sent are dropped, and so are any that finish after the deletion.
+- **Traces already sent:** the plugin asks Langfuse which traces hold the session's observations and deletes them, within about a minute.
+- **Late arrivals:** Langfuse takes in traces in the background, so a turn sent just before the deletion can appear a little later. The plugin checks again every minute until Langfuse has listed none for ten minutes in a row. The log then says `erased the traces of deleted session <id>`.
+- **Langfuse unreachable:** the erasure is kept in the plugin's storage and retried, across restarts. After 30 days it is given up, with an error naming the sessions.
+- **Subagents:** a subagent session deleted with its parent goes with the parent's traces. Deleted on its own, its turns nested in the parent's trace stay there: Langfuse deletes whole traces, not single observations.
+- **Turning it off:** set `eraseWithSession: false`, for example to keep cost history after sessions are cleaned up.
+
+The API keys need permission to delete traces. Langfuse's project keys have it.
+
+## Data residency
+
+Langfuse Cloud keeps data in the region its address names. When `host` is a Langfuse Cloud region outside the EU (`us.cloud.langfuse.com`, `jp.cloud.langfuse.com` or `hipaa.cloud.langfuse.com`), the server log warns at startup and says whether prompts and answers are among what is stored there. `https://cloud.langfuse.com` is the EU region. A self-hosted Langfuse is wherever you run it, so no warning is given.
+
 ## Install
 
 This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-langfuse`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins).
@@ -199,9 +216,11 @@ Every Langfuse address is configurable, so the plugin works behind a reverse pro
 | `endpoints.health`       | `/api/public/health`                          | Version check, needs no credentials.                                                                              |
 | `endpoints.projects`     | `/api/public/projects`                        | Used to validate the keys and find the project ID.                                                                |
 | `endpoints.observations` | `/api/public/v2/observations`                 | Where a session's past turns are read back from (see History).                                                    |
+| `endpoints.deleteTraces` | `/api/public/traces`                          | Where the traces of a deleted session are deleted (see Deleted sessions).                                         |
 | `endpoints.traceUrl`     | `{host}/project/{projectId}/traces/{traceId}` | Link template for opening a trace in the Langfuse UI. Must contain `{traceId}`.                                   |
 | `environment`            | `opencode`                                    | Langfuse environment name: lowercase letters, digits, `-` or `_`, at most 40 characters, not starting `langfuse`. |
 | `captureContent`         | `false`                                       | Reserved for LF-3: send prompts, answers and tool input and output.                                               |
+| `eraseWithSession`       | `true`                                        | Delete a session's traces in Langfuse when the session is deleted in OpenCode.                                    |
 
 A value for an endpoint is either a path starting with `/`, joined to `host`, or a full `http://` or `https://` URL that replaces the address entirely:
 
@@ -226,6 +245,9 @@ Invalid options turn the plugin off with a message naming every problem, instead
 | Keys refused (HTTP 401 or 403)  | Warning to check `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`; not retried |
 | Wrong address (for example 404) | Warning to check the host and endpoints; not retried                          |
 | Invalid options                 | `Langfuse plugin is off.` followed by what is wrong                           |
+| Host outside the EU             | Warning naming the Langfuse Cloud region and what is stored there             |
+| A deleted session's traces gone | `erased the traces of deleted session <id>`                                   |
+| Erasure not possible yet        | Warning; retried every minute, given up after 30 days with an error           |
 
 Startup never waits for the network, and error messages never contain the keys.
 

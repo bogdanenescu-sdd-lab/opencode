@@ -1,5 +1,6 @@
 import { Duration, Effect } from "effect"
 import type { LangfuseError } from "../../shared/langfuse-api.js"
+import { spanOfSession } from "../erasure/domain.js"
 import { resourceSpans, type OtlpSpan } from "./otlp.js"
 import type { TraceSink } from "./ports.js"
 
@@ -19,7 +20,15 @@ export interface Exporter {
   /** Adds the spans of one finished turn. Never blocks and never fails. */
   readonly enqueue: (spans: ReadonlyArray<OtlpSpan>) => Effect.Effect<void>
   readonly stats: () => ExporterStats
+  /**
+   * Drops the queued turns of deleted sessions, and those that arrive for them later, so nothing of them is sent after
+   * the deletion. Returns how many spans were dropped from the queue.
+   */
+  readonly discard: (sessionID: string) => Effect.Effect<number>
 }
+
+// Enough to cover the turns of recently deleted sessions still finishing; older IDs are forgotten first.
+const maxForgottenSessions = 1_000
 
 /**
  * Sends queued spans in batches from a background fiber in the surrounding scope. While Langfuse can't be reached the
@@ -39,6 +48,7 @@ export const startExporter = Effect.fn("Langfuse.exporter")(function* (ports: {
   readonly now: () => number
 }) {
   const queue: Array<ReadonlyArray<OtlpSpan>> = []
+  const forgotten = new Set<string>()
   const state = {
     queued: 0,
     sent: 0,
@@ -56,7 +66,7 @@ export const startExporter = Effect.fn("Langfuse.exporter")(function* (ports: {
 
   const enqueue: Exporter["enqueue"] = (spans) =>
     Effect.sync(() => {
-      if (spans.length === 0) return
+      if (spans.length === 0 || spans.some((span) => spanOfSession(span, forgotten))) return
       queue.push(spans)
       state.queued += spans.length
       while (state.queued > ports.maxQueuedSpans && queue.length > 1) {
@@ -100,8 +110,10 @@ export const startExporter = Effect.fn("Langfuse.exporter")(function* (ports: {
     state.lastError = failure.message
     const retry = retriable(failure)
     if (retry) {
-      queue.unshift(...batch)
-      state.queued += spans.length
+      // A session deleted while this batch was being sent is left out of the retry.
+      const kept = batch.filter((group) => !group.some((span) => spanOfSession(span, forgotten)))
+      queue.unshift(...kept)
+      state.queued += kept.flat().length
       state.retries++
       state.failing = true
       state.delayMs = Math.min(state.delayMs * 2, maxMs)
@@ -127,8 +139,20 @@ export const startExporter = Effect.fn("Langfuse.exporter")(function* (ports: {
     Effect.suspend(() => Effect.sleep(Duration.millis(state.delayMs)).pipe(Effect.andThen(drain))),
   ).pipe(Effect.forkScoped)
 
+  const discard: Exporter["discard"] = (sessionID) =>
+    Effect.sync(() => {
+      forgotten.add(sessionID)
+      if (forgotten.size > maxForgottenSessions) forgotten.delete(forgotten.values().next().value ?? sessionID)
+      const kept = queue.filter((group) => !group.some((span) => spanOfSession(span, forgotten)))
+      const dropped = queue.flat().length - kept.flat().length
+      queue.splice(0, queue.length, ...kept)
+      state.queued -= dropped
+      return dropped
+    })
+
   return {
     enqueue,
+    discard,
     stats: () => ({
       queuedSpans: state.queued,
       sentSpans: state.sent,

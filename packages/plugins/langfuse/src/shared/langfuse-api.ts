@@ -51,6 +51,10 @@ export interface LangfuseApi {
   readonly observations: (sessionId: string) => Effect.Effect<ReadonlyArray<Observation>, LangfuseError>
   /** Rates a trace. Rating it again replaces the earlier rating, because the score has one id per trace. */
   readonly score: (input: { readonly traceId: string; readonly rating: Rating }) => Effect.Effect<void, LangfuseError>
+  /** The traces that hold any observation of an OpenCode session, up to a limit. */
+  readonly traceIds: (sessionId: string) => Effect.Effect<ReadonlyArray<string>, LangfuseError>
+  /** Deletes traces with their observations and scores. Langfuse removes them in the background. */
+  readonly deleteTraces: (traceIds: ReadonlyArray<string>) => Effect.Effect<void, LangfuseError>
 }
 
 /** The name of the score a rating is stored under in Langfuse. */
@@ -59,6 +63,8 @@ export const feedbackScoreName = "user-feedback"
 // Pages of this size, at most this many: a session's history is bounded, so a huge one is cut rather than slow.
 const observationsPageSize = 1_000
 const observationsMaxPages = 5
+// Finding traces to delete reads further; what is beyond is found on the next attempt, once these are gone.
+const traceIdsMaxPages = 50
 
 const HealthBody = Schema.Struct({ version: Schema.String })
 const ProjectsBody = Schema.Struct({
@@ -84,6 +90,11 @@ const ObservationsBody = Schema.Struct({
       timeToFirstToken: Schema.NullOr(Schema.Number),
     }),
   ),
+  meta: Schema.optionalKey(Schema.Struct({ cursor: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
+})
+
+const TraceIdsBody = Schema.Struct({
+  data: Schema.Array(Schema.Struct({ traceId: Schema.String })),
   meta: Schema.optionalKey(Schema.Struct({ cursor: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
 })
 
@@ -121,6 +132,32 @@ export function httpLangfuseApi(input: {
       }
       return found
     })
+  const traceIds = (sessionId: string) =>
+    Effect.gen(function* () {
+      const found = new Set<string>()
+      let cursor: string | undefined
+      for (let page = 0; page < traceIdsMaxPages; page++) {
+        const url = new URL(input.settings.endpoints.observations)
+        url.searchParams.set("sessionId", sessionId)
+        url.searchParams.set("fields", "core")
+        url.searchParams.set("limit", String(observationsPageSize))
+        if (cursor !== undefined) url.searchParams.set("cursor", cursor)
+        const body = yield* get(url.href, TraceIdsBody, { authorization })
+        for (const observation of body.data) found.add(observation.traceId)
+        cursor = body.meta?.cursor ?? undefined
+        if (cursor === undefined || body.data.length === 0) break
+      }
+      return [...found]
+    })
+  const deleteTraces = (ids: ReadonlyArray<string>) =>
+    ids.length === 0
+      ? Effect.void
+      : request(input.settings.endpoints.deleteTraces, {
+          method: "DELETE",
+          headers: { authorization, "content-type": "application/json" },
+          body: JSON.stringify({ traceIds: ids }),
+          timeoutMs,
+        }).pipe(Effect.asVoid)
   const score = (scored: { readonly traceId: string; readonly rating: Rating }) =>
     request(input.settings.endpoints.scores, {
       method: "POST",
@@ -139,6 +176,8 @@ export function httpLangfuseApi(input: {
   return {
     score,
     observations,
+    traceIds,
+    deleteTraces,
     health: get(input.settings.endpoints.health, HealthBody, {}),
     project: get(input.settings.endpoints.projects, ProjectsBody, { authorization }).pipe(
       Effect.flatMap((body) => {
