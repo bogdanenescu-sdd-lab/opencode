@@ -739,6 +739,68 @@ test("space does not select a single-choice option", async () => {
   }
 })
 
+const plan = Array.from({ length: 60 }, (_, index) => `${index + 1}. Step ${index + 1} of the plan`).join("\n")
+const planQuestion: FormWithLocation["fields"] = [
+  {
+    key: "plan",
+    title: "Plan",
+    description: `Here is the plan:\n${plan}\nShall I proceed?`,
+    type: "string",
+    options: [
+      { value: "yes", label: "Approve the plan" },
+      { value: "no", label: "Revise it" },
+    ],
+    custom: true,
+  },
+]
+
+test.each([100, 44])("a long question keeps its answers and footer on screen at width %i", async (width) => {
+  await using tmp = await tmpdir()
+  const prompt = await mountForm(tmp.path, width, planQuestion, 24)
+  try {
+    await prompt.app.waitForFrame((frame) => frame.includes("pgdn"))
+    const frame = prompt.app.captureCharFrame()
+    expect(frame).toContain("Authorization required")
+    expect(frame).toContain("1. Approve the plan")
+    expect(frame).toContain("2. Revise it")
+    expect(frame).toContain("Type your own answer")
+    // A narrow footer wraps its hints, so check the words rather than the pairs.
+    expect(frame).toContain("dismiss")
+    expect(frame).not.toContain("Shall I proceed?")
+
+    // The terminal's Page Down sequence; the mock input has no name for it.
+    for (const _ of Array.from({ length: 6 })) prompt.app.mockInput.pressKey("\u001b[6~")
+    await prompt.app.waitForFrame((frame) => frame.includes("Shall I proceed?"))
+    expect(prompt.app.captureCharFrame()).toContain("1. Approve the plan")
+
+    prompt.app.mockInput.pressEnter()
+    await prompt.app.waitFor(() => prompt.replies.length === 1)
+    expect(prompt.replies).toEqual([{ answer: { plan: "yes" } }])
+  } finally {
+    prompt.app.renderer.destroy()
+  }
+})
+
+test("a short question takes only the lines it needs", async () => {
+  await using tmp = await tmpdir()
+  const prompt = await mountForm(tmp.path, 80, [
+    {
+      key: "target",
+      description: "Where to deploy?",
+      type: "string",
+      options: [{ value: "staging", label: "Staging" }],
+    },
+  ])
+  try {
+    const lines = prompt.app.captureCharFrame().split("\n")
+    const asked = lines.findIndex((line) => line.includes("Where to deploy?"))
+    expect(lines[asked + 2]).toContain("1. Staging")
+    expect(prompt.app.captureCharFrame()).not.toContain("pgdn")
+  } finally {
+    prompt.app.renderer.destroy()
+  }
+})
+
 async function mountDialogForm(root: string) {
   const state = path.join(root, "state")
   await mkdir(state, { recursive: true })

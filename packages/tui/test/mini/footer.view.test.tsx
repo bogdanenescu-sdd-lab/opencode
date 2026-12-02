@@ -2625,3 +2625,44 @@ test("direct variant panel renders current variant selector", async () => {
     app.renderer.destroy()
   }
 })
+
+test("direct footer keeps a long question's answers and footer reachable", async () => {
+  const plan = Array.from({ length: 60 }, (_, index) => `${index + 1}. Step ${index + 1} of the plan`).join("\n")
+  const request: FormInfo = {
+    id: "frm_plan",
+    sessionID: "ses_child",
+    title: "Plan",
+    fields: [
+      {
+        key: "plan",
+        type: "string",
+        description: `Here is the plan:\n${plan}\nShall I proceed?`,
+        options: [
+          { value: "yes", label: "Approve the plan" },
+          { value: "no", label: "Revise it" },
+        ],
+        custom: true,
+      },
+    ],
+  }
+  const app = await renderFooter({ height: 16, view: { type: "form", request } })
+  try {
+    await app.renderOnce()
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("1. Approve the plan")
+    expect(app.captureCharFrame()).toContain("esc dismiss")
+
+    app.mockInput.pressArrow("down")
+    app.mockInput.pressArrow("down")
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("3. Type your own answer")
+
+    // The terminal's Page Up sequence; the mock input has no name for it.
+    for (const _ of Array.from({ length: 12 })) app.mockInput.pressKey("\u001b[5~")
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("Here is the plan:")
+    expect(app.captureCharFrame()).toContain("esc dismiss")
+  } finally {
+    app.cleanup()
+  }
+})
