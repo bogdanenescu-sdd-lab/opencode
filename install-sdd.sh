@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency and audit-trail). Windows: install-sdd.ps1.
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail and data-protection). Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
-PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail"
+PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection"
 MARKER="// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 PROFILE_MARKER="OpenCode EU profile (sdd)"
@@ -26,8 +26,8 @@ Usage: install-sdd.sh [options]
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
       --eu-profile      Also install the EU profile as the system configuration, which users can't override,
-                        and the EU residency policy and audit trail settings beside it (asks for an
-                        administrator password); see compliance/README.md
+                        and the EU residency policy, audit trail and data protection settings beside it
+                        (asks for an administrator password); see compliance/README.md
   -h, --help            Show this help
 EOF
 }
@@ -136,6 +136,10 @@ install_eu_profile() {
   if [ -n "$(listed_checksum "$work/checksums.txt" opencode-audit-trail.jsonc)" ]; then
     download_checked "$work" "$base" "$tag" opencode-audit-trail.jsonc
     install_kept_file "$work/opencode-audit-trail.jsonc" "$dir" audit-trail.jsonc "audit trail settings"
+  fi
+  if [ -n "$(listed_checksum "$work/checksums.txt" opencode-data-protection.jsonc)" ]; then
+    download_checked "$work" "$base" "$tag" opencode-data-protection.jsonc
+    install_kept_file "$work/opencode-data-protection.jsonc" "$dir" data-protection.jsonc "data protection settings"
   fi
   say "Every provider is denied except local ones until you allow the ones your organisation approved in both files;"
   say "see compliance/README.md."
@@ -324,7 +328,7 @@ uninstall_opencode() {
       say "The EU profile in $(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
     fi
   done
-  for name in eu-residency.jsonc audit-trail.jsonc; do
+  for name in eu-residency.jsonc audit-trail.jsonc data-protection.jsonc; do
     if [ -f "$(system_config_dir)/$name" ]; then
       say "$(system_config_dir)/$name is kept; delete it by hand if it is no longer needed."
     fi

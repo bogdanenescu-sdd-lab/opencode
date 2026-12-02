@@ -1,0 +1,68 @@
+import { afterAll, describe, expect, test } from "bun:test"
+import { mkdtemp, rm, writeFile } from "fs/promises"
+import os from "os"
+import path from "path"
+import { detectorNames } from "../features/pii/detectors.js"
+import { parseSettings, readSettings, settingsPath } from "./settings.js"
+
+const directory = await mkdtemp(path.join(os.tmpdir(), "data-protection-settings-"))
+afterAll(() => rm(directory, { recursive: true, force: true }))
+
+const all = [...detectorNames]
+
+describe("parseSettings", () => {
+  test("masks every kind by default", () => {
+    expect(parseSettings("p", "{}")).toEqual({
+      status: "on",
+      path: "p",
+      settings: { pii: { mode: "mask", detectors: all } },
+    })
+  })
+
+  test("reads a mode and a choice of kinds", () => {
+    expect(parseSettings("p", `// warn only\n{ "pii": { "mode": "warn", "detectors": ["email", "iban"] }, }`)).toEqual({
+      status: "on",
+      path: "p",
+      settings: { pii: { mode: "warn", detectors: ["email", "iban"] } },
+    })
+  })
+
+  test("masks everything, with a warning, when the file cannot be read as settings", () => {
+    for (const text of ["{ broken", `{ "pii": { "mode": "redact" } }`, `{ "pii": { "detectors": ["passport"] } }`]) {
+      const result = parseSettings("p", text)
+      expect(result).toMatchObject({ status: "on", settings: { pii: { mode: "mask", detectors: all } } })
+      expect(result.status === "on" && result.warning).toBeTruthy()
+    }
+  })
+})
+
+describe("settingsPath and readSettings", () => {
+  test("sit beside OpenCode's system configuration, or name a trial file", async () => {
+    expect([
+      settingsPath({}, "darwin"),
+      settingsPath({}, "linux"),
+      settingsPath({ ProgramData: "D:\\P" }, "win32"),
+    ]).toEqual([
+      "/Library/Application Support/opencode/data-protection.jsonc",
+      "/etc/opencode/data-protection.jsonc",
+      "D:\\P\\opencode\\data-protection.jsonc",
+    ])
+    const file = path.join(directory, "data-protection.jsonc")
+    await writeFile(file, "{}")
+    expect(await readSettings({ OPENCODE_DATA_PROTECTION: path.join(directory, "none.jsonc") }, "linux")).toEqual({
+      status: "off",
+    })
+    expect(await readSettings({ OPENCODE_DATA_PROTECTION: file }, "linux")).toMatchObject({ status: "on" })
+  })
+})
+
+describe("the settings this fork ships", () => {
+  test("mask every kind", async () => {
+    const file = new URL("../../../../../compliance/data-protection.jsonc", import.meta.url).pathname
+    expect(parseSettings(file, await Bun.file(file).text())).toEqual({
+      status: "on",
+      path: file,
+      settings: { pii: { mode: "mask", detectors: all } },
+    })
+  })
+})

@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-r
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
 ```
 
-The installer downloads `opencode-eu-profile.jsonc`, `opencode-eu-residency.jsonc` and `opencode-audit-trail.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration. In the same folder it writes the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` and the [audit trail settings](audit-trail.jsonc) as `audit-trail.jsonc`:
+The installer downloads `opencode-eu-profile.jsonc`, `opencode-eu-residency.jsonc`, `opencode-audit-trail.jsonc` and `opencode-data-protection.jsonc` from the release and checks them against `checksums.txt`. It writes the profile as the system configuration. In the same folder it writes the [EU residency policy](eu-residency.jsonc) as `eu-residency.jsonc` the [audit trail settings](audit-trail.jsonc) as `audit-trail.jsonc`, and the [data protection settings](data-protection.jsonc) as `data-protection.jsonc`:
 
 | System  | Path                                                   |
 | ------- | ------------------------------------------------------ |
@@ -48,7 +48,7 @@ The installer protects an organisation's own settings:
 - **Running it again:** an EU profile it installed before is kept as it is, because it may list the providers you approved since.
 - **Uninstalling:** the profile is kept. Delete it by hand.
 
-To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, plus `eu-residency.jsonc` and `audit-trail.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
+To deploy them without the installer, copy `eu-profile.jsonc` as `opencode.jsonc`, plus `eu-residency.jsonc`, `audit-trail.jsonc` and `data-protection.jsonc`, to the folder above with your device management tool, such as Intune, Jamf or Ansible. On macOS, OpenCode also reads managed preferences (`ai.opencode.managed`) from an MDM profile. Those take the same settings as JSON keys.
 
 ### Approving a provider
 
@@ -89,6 +89,10 @@ OpenCode has no product analytics or error reporting. OpenTelemetry export is of
 
 The [`audit-trail` plugin](../packages/plugins/audit-trail/README.md) keeps a local, append-only record of sessions, prompts, model requests and responses, tool calls, and permission requests and decisions. It names who acted (user and host) and when. Every entry is metadata: no prompt, answer, tool content, file path or error message is written. Session IDs are hashed, so the record can stay when a session is erased. Lines are hash-chained and `/audit-verify` checks them, and the record is kept for 180 days by default. A copy can go to an OpenTelemetry collector in your EU region, so one is kept off the machine.
 
+## Data protection
+
+The [`data-protection` plugin](../packages/plugins/data-protection/README.md) masks personal data in every request before it reaches the model: emails, international phone numbers, IBANs, card numbers, public IP addresses and Romanian CNPs. The model sees placeholders such as `[EMAIL_1]`, and the session keeps the original. Detectors check checksums and ranges, so code and timestamps are left alone. In `warn` mode it only logs counts by kind.
+
 ## What comes next
 
 These follow, one at a time:
@@ -96,7 +100,7 @@ These follow, one at a time:
 | Area                                | Controls                                                                                                                                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Residency (`eu-residency`)          | A residency policy for every provider; region and deployment checks for Azure, Amazon Bedrock and Google Vertex AI; host rules for self-hosted servers; a record of where each request went; keyless Azure sign-in. |
-| Data protection (`data-protection`) | Masking personal data before it reaches a model, prompt-injection screening, session retention, and export and erasure of sessions.                                                                                 |
+| Data protection (`data-protection`) | Prompt-injection screening, session retention, and export and erasure of sessions.                                                                                                                                  |
 | AI Act (`ai-oversight`)             | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence.                                                                                    |
 
 ## Known limits

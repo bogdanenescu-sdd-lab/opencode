@@ -42,19 +42,19 @@ jobs:
           "$HOME/.opencode/bin/opencode" --version | tee /dev/stderr | grep -F -- "+sdd."
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
-          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
+          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection; do test -f "$HOME/.config/opencode/plugins/sdd-$plugin/package.json"; done
           ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
           grep -F '"update": "disable", // added by install-sdd' "$config"
-          # Plugins load in the background, so the list is read until the nine with a server part are there.
+          # Plugins load in the background, so the list is read until the ten with a server part are there.
           # session-cost has only a terminal UI part, so it is listed by its folder instead of an ID.
-          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail) ' | sort -u | wc -l | tr -d ' '; }
+          loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection) ' | sort -u | wc -l | tr -d ' '; }
           for attempt in $(seq 1 20); do
             list=$("$HOME/.opencode/bin/opencode" plugin list 2>&1 || true)
-            [ "$(loaded)" = 9 ] && break
+            [ "$(loaded)" = 10 ] && break
             sleep 3
           done
           printf '%s\n' "$list"
-          [ "$(loaded)" = 9 ]
+          [ "$(loaded)" = 10 ]
           printf '%s\n' "$list" | grep -F "/sdd-session-cost"
       # Runs the installer again with --eu-profile, which writes the system configuration with sudo. Releases before
       # sdd-v1.6.0 have no EU profile, and the installer then says so and fails; that is skipped.
@@ -80,6 +80,7 @@ jobs:
           head -1 "$dir/eu-residency.jsonc" | grep -F "OpenCode EU residency policy (sdd)"
           # Releases with an audit trail install its settings too.
           if [ -f "$dir/audit-trail.jsonc" ]; then head -1 "$dir/audit-trail.jsonc" | grep -F "OpenCode audit trail settings (sdd)"; fi
+          if [ -f "$dir/data-protection.jsonc" ]; then head -1 "$dir/data-protection.jsonc" | grep -F "OpenCode data protection settings (sdd)"; fi
           bin="$HOME/.opencode/bin/opencode"
           "$bin" service start
           # The system configuration loads with the rest; its websearch setting shows that OpenCode read it.
@@ -96,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           test ! -e "$HOME/.opencode/bin/opencode"
-          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail; do test ! -e "$HOME/.config/opencode/plugins/sdd-$plugin"; done
+          for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection; do test ! -e "$HOME/.config/opencode/plugins/sdd-$plugin"; done
           config="$HOME/.config/opencode/opencode.json"
           cat "$config"
           ! grep -F "bogdanenescu-sdd-lab/opencode.git" "$config"
@@ -122,21 +123,21 @@ jobs:
           if (-not $version.Contains("+sdd.")) { throw "Unexpected version: $version" }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
           Write-Host $config
-          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail")) {
+          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection")) {
             if (-not (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin\package.json"))) { throw "Plugin $plugin is not installed" }
           }
           if ($config.Contains("bogdanenescu-sdd-lab/opencode.git")) { throw "A Git plugin entry is still configured" }
           if (-not $config.Contains('"update": "disable", // added by install-sdd')) { throw "Updates are not disabled" }
-          # Plugins load in the background, so the list is read until the nine with a server part are there.
+          # Plugins load in the background, so the list is read until the ten with a server part are there.
           # session-cost has only a terminal UI part, so it is listed by its folder instead of an ID.
           for ($attempt = 1; $attempt -le 20; $attempt++) {
             $list = (& $exe plugin list 2>&1) -join "`n"
-            $ids = @([regex]::Matches($list, '(?m)^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail) ') | ForEach-Object { $_.Value } | Sort-Object -Unique)
-            if ($ids.Count -eq 9) { break }
+            $ids = @([regex]::Matches($list, '(?m)^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection) ') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+            if ($ids.Count -eq 10) { break }
             Start-Sleep -Seconds 3
           }
           Write-Host $list
-          if ($ids.Count -ne 9) { throw "OpenCode did not load all nine plugins" }
+          if ($ids.Count -ne 10) { throw "OpenCode did not load all ten plugins" }
           if (-not $list.Contains("sdd-session-cost")) { throw "OpenCode did not find the session-cost plugin" }
           $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
           if (-not $userPath.Contains(".opencode\bin")) { throw "Not on the user PATH" }
@@ -176,7 +177,7 @@ jobs:
         shell: pwsh
         run: |
           if (Test-Path (Join-Path $HOME ".opencode\bin\opencode.exe")) { throw "The binary is still there" }
-          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail")) {
+          foreach ($plugin in @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection")) {
             if (Test-Path (Join-Path $HOME ".config\opencode\plugins\sdd-$plugin")) { throw "Plugin $plugin is still there" }
           }
           $config = Get-Content (Join-Path $HOME ".config\opencode\opencode.json") -Raw
