@@ -1,0 +1,16 @@
+// OpenCode audit trail settings (sdd). Its presence turns on the audit-trail plugin, which keeps a local, append-only
+// record of sessions, model requests, tool calls and permission decisions: metadata only, never prompt, answer or
+// tool content. Install it next to the EU profile:
+//   macOS    /Library/Application Support/opencode/audit-trail.jsonc
+//   Linux    /etc/opencode/audit-trail.jsonc
+//   Windows  %ProgramData%\opencode\audit-trail.jsonc
+// install-sdd.sh --eu-profile and install-sdd.ps1 -EuProfile do this. See packages/plugins/audit-trail/README.md.
+{
+  // Where the daily record files go. By default, the audit folder in OpenCode's data folder of each user
+  // (~/.local/share/opencode/audit). Choose a folder your log collection or backup reads.
+  // "directory": "/var/log/opencode-audit",
+  //
+  // Whether each entry names the operating system user and host. An audit record says who acted, so this is on by
+  // default; turn it off only if your organisation records that elsewhere.
+  // "user": true,
+}
