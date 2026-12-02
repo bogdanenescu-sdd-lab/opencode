@@ -64,8 +64,13 @@ unit-tests:
     # Tests may not download ripgrep; same version as packages/core/src/ripgrep/binary.ts.
     - curl -fsSL https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz
       | tar -xz --strip-components=1 -C /usr/local/bin ripgrep-15.1.0-x86_64-unknown-linux-musl/rg
+    # Electron's runtime libraries, which GitHub's Ubuntu runners have and the Bun image does not.
+    - apt-get install -y -qq --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgbm1
+      libgtk-3-0 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2 libpango-1.0-0 libcairo2
+      libxshmfence1 libx11-xcb1 >/dev/null
     - git config --global user.email "ci@opencode.local" && git config --global user.name "opencode ci"
-    - bun turbo test --concurrency=3
+    # --continue reports every package's failures, not only the first one's.
+    - bun turbo test --concurrency=3 --continue
 
 secrets:
   extends: .verify
