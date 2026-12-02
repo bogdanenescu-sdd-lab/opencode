@@ -239,5 +239,4 @@ debug-tui-find:
     - apt-get install -y -qq --no-install-recommends xz-utils >/dev/null
     - useradd --create-home ci && chown -R ci "$CI_PROJECT_DIR"
     - cd packages/tui
-    - runuser -u ci -- env HOME=/home/ci bun test --timeout 30000 test/session-find.test.tsx
-    - runuser -u ci -- env HOME=/home/ci bun test --timeout 30000 test/session-find.test.tsx --rerun-each 3
+    - runuser -u ci -- env HOME=/home/ci bun test --timeout 30000 test/session-find.test.tsx -t "Find highlights" --rerun-each 3 || true

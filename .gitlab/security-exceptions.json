@@ -198,5 +198,306 @@
       "expires": "2027-01-02"
     }
   ],
-  "sast": []
+  "sast": [
+    {
+      "rule": "eslint.detect-eval-with-expression",
+      "file": "packages/app/perf/composer.bench.ts",
+      "reason": "page.eval in a browser performance benchmark: runs a fixed function in a test browser. Not shipped, no user input.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "eslint.detect-eval-with-expression",
+      "file": "packages/app/perf/fixtures/review.ts",
+      "reason": "page.eval in a browser performance benchmark: runs a fixed function in a test browser. Not shipped, no user input.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "eslint.detect-eval-with-expression",
+      "file": "packages/app/perf/stream.bench.ts",
+      "reason": "page.eval in a browser performance benchmark: runs a fixed function in a test browser. Not shipped, no user input.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "javascript_exec_rule-child-process",
+      "file": "packages/cli/bin/opencode.cjs",
+      "reason": "The npm launcher starting OpenCode's own platform binary, chosen from the installed package, with the user's own arguments.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-eval-rule-eval_nodejs",
+      "file": "packages/app/src/session/timeline/turn-diffs.ts",
+      "reason": "False positive: no eval; the rule matched a function passed to setTimeout or fetch.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-eval-rule-eval_nodejs",
+      "file": "packages/core/src/aisdk.ts",
+      "reason": "False positive: no eval; the rule matched a function passed to setTimeout or fetch.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-headers-rule-generic_header_injection",
+      "file": "packages/client/src/solid/data.ts",
+      "reason": "False positive: no HTTP header is set from input (an array push, a Map set in the Markdown parser), or a test fixture's redirect.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-headers-rule-generic_header_injection",
+      "file": "packages/gui-plugins/src/browser/electron-links.fixture.ts",
+      "reason": "False positive: no HTTP header is set from input (an array push, a Map set in the Markdown parser), or a test fixture's redirect.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-headers-rule-generic_header_injection",
+      "file": "packages/patchmark/src/inline.ts",
+      "reason": "False positive: no HTTP header is set from input (an array push, a Map set in the Markdown parser), or a test fixture's redirect.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-redirect-rule-express_open_redirect2",
+      "file": "packages/ai/src/providers/google-vertex.ts",
+      "reason": "False positive: builds a URL to OpenCode's own server or a provider endpoint and does not redirect anyone; one is a test fixture that redirects on purpose.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-redirect-rule-express_open_redirect2",
+      "file": "packages/gui-plugins/src/browser/artifact-preview.ts",
+      "reason": "False positive: builds a URL to OpenCode's own server or a provider endpoint and does not redirect anyone; one is a test fixture that redirects on purpose.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-redirect-rule-express_open_redirect2",
+      "file": "packages/gui-plugins/src/browser/electron-links.fixture.ts",
+      "reason": "False positive: builds a URL to OpenCode's own server or a provider endpoint and does not redirect anyone; one is a test fixture that redirects on purpose.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-redirect-rule-express_open_redirect2",
+      "file": "packages/gui-plugins/src/browser/remote-preview.ts",
+      "reason": "False positive: builds a URL to OpenCode's own server or a provider endpoint and does not redirect anyone; one is a test fixture that redirects on purpose.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": ".opencode/tool/github-pr-search.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/app/perf/fixtures/events.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/app/src/home/sessions/load-machine.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/app/src/runtime/persistence/drafts.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/cli-rs/parity/sim/run.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/cli-rs/script/gen/grammars.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/cli/script/build-node.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/cli/script/service-smoke.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/cli/src/commands/handlers/api.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/client/src/promise/generated/client.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/client/src/service-probe.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/mcp/oauth.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/plugin/provider/chatgpt.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/plugin/provider/github-copilot.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/plugin/provider/gitlab.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/plugin/provider/openai.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/plugin/provider/xai.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/data/core/src/database.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/src/renderer/platform/index.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/browser/artifact-preview.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/browser/remote-preview.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/goal/machine.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/review/folder-machine.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/review/machine.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/gui-plugins/src/wsl/sidecar.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/eu-residency/src/features/identity/adapters.ts",
+      "reason": "Requests to an address the machine's owner or administrator configures in settings (model discovery, skills catalogue, Langfuse, Azure identity). Untrusted input does not choose it.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/langfuse/src/shared/langfuse-api.ts",
+      "reason": "Requests to an address the machine's owner or administrator configures in settings (model discovery, skills catalogue, Langfuse, Azure identity). Untrusted input does not choose it.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/local-discovery/src/features/discovery/adapters.ts",
+      "reason": "Requests to an address the machine's owner or administrator configures in settings (model discovery, skills catalogue, Langfuse, Azure identity). Untrusted input does not choose it.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/skills/src/features/remote/adapters.ts",
+      "reason": "Requests to an address the machine's owner or administrator configures in settings (model discovery, skills catalogue, Langfuse, Azure identity). Untrusted input does not choose it.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/sdk/src/internal/host.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/util/src/no-timeout-fetch.ts",
+      "reason": "Requests to OpenCode's own server, or to provider, MCP and OAuth endpoints the user configures. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "script/github/close-prs.ts",
+      "reason": "A build, release, benchmark or maintenance script, run by developers; not shipped.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "services/site/script/retain-assets.ts",
+      "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "services/site/src/component/video-editor/editor.tsx",
+      "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "services/site/src/lib/github-api.ts",
+      "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "services/site/src/routes/api/voice/answer.ts",
+      "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "services/site/vite.config.ts",
+      "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
+      "expires": "2027-06-02"
+    }
+  ]
 }
