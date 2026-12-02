@@ -38,6 +38,11 @@ import type { FormAnswerField } from "../../util/form"
 
 export const FORM_MODE = "form"
 
+// Rows the session keeps above the form, so its header stays in view.
+const RESERVED_ROWS = 2
+// Lines of a long question shown at the least, however little room is left.
+const MIN_QUESTION_ROWS = 3
+
 function truncate(label: string, max: number) {
   return label.length > max ? label.slice(0, max - 1).trimEnd() + "…" : label
 }
@@ -76,6 +81,8 @@ export function FormPrompt(props: { form: FormWithLocation }) {
 
   const [tabHover, setTabHover] = createSignal<number | "confirm" | null>(null)
   const [reviewContentHeight, setReviewContentHeight] = createSignal(0)
+  const [questionHeight, setQuestionHeight] = createSignal(0)
+  const [questionViewport, setQuestionViewport] = createSignal(0)
   const [store, setStore] = createStore<FormDraft>(
     draft ?? {
       tab: 0,
@@ -91,6 +98,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
   let textarea: TextareaRenderable | undefined
   const [inputTarget, setInputTarget] = createSignal<TextareaRenderable>()
   let review: ScrollBoxRenderable | undefined
+  let question: ScrollBoxRenderable | undefined
 
   const message = createMemo(() => {
     const value = props.form.metadata?.["message"]
@@ -140,6 +148,12 @@ export function FormPrompt(props: { form: FormWithLocation }) {
   })
   const confirm = createMemo(() => !single() && store.tab >= fields().length)
   const reviewMaxHeight = createMemo(() => Math.max(3, dimensions().height - 14))
+  // A long question, such as a proposed plan, scrolls in the room left once the answers and footer are drawn.
+  const questionOverflows = createMemo(() => !confirm() && questionHeight() > questionViewport())
+  createEffect(() => {
+    store.tab
+    question?.scrollTo(0)
+  })
   const configuredRows = createMemo(() => {
     const current = answerField()
     return current ? formRows(current) : []
@@ -641,6 +655,15 @@ export function FormPrompt(props: { form: FormWithLocation }) {
     ],
   }))
 
+  Keymap.createLayer(() => ({
+    mode: FORM_MODE,
+    enabled: questionOverflows(),
+    commands: [
+      { bind: "pageup", title: "Scroll question", group: "Form", run: () => question?.scrollBy(-questionViewport()) },
+      { bind: "pagedown", title: "Scroll question", group: "Form", run: () => question?.scrollBy(questionViewport()) },
+    ],
+  }))
+
   Keymap.createLayer(() => {
     const total = rows().length + (custom() ? 1 : 0)
     const max = Math.min(total, 9)
@@ -772,18 +795,19 @@ export function FormPrompt(props: { form: FormWithLocation }) {
       border={["left"]}
       borderColor={theme.background.action.primary.focused}
       customBorderChars={SplitBorder.customBorderChars}
+      maxHeight={Math.max(1, dimensions().height - RESERVED_ROWS)}
     >
-      <box gap={1} paddingLeft={1} paddingRight={3} paddingTop={1} paddingBottom={1}>
-        <box paddingLeft={1}>
+      <box gap={1} paddingLeft={1} paddingRight={3} paddingTop={1} paddingBottom={1} flexShrink={1} minHeight={0}>
+        <box paddingLeft={1} flexShrink={0}>
           <text fg={theme.text.muted}>{props.form.title}</text>
         </box>
         <Show when={message()}>
-          <box paddingLeft={1}>
+          <box paddingLeft={1} flexShrink={0}>
             <text fg={theme.text.base}>{message()}</text>
           </box>
         </Show>
         <Show when={!single() && !tabbed()}>
-          <box flexDirection="row" gap={3} paddingLeft={1}>
+          <box flexDirection="row" gap={3} paddingLeft={1} flexShrink={0}>
             <text fg={theme.text.muted}>
               {confirm() ? "Review" : `Field ${Math.min(store.tab, fields().length - 1) + 1} of ${fields().length}`}
             </text>
@@ -795,7 +819,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
           </box>
         </Show>
         <Show when={!single() && tabbed()}>
-          <box flexDirection="row" paddingLeft={1}>
+          <box flexDirection="row" paddingLeft={1} flexShrink={0}>
             <For each={fields()}>
               {(item, index) => {
                 const isTab = () => index() === store.tab
@@ -850,7 +874,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
 
         <Show when={!confirm() && externalField()}>
           {(external) => (
-            <box paddingLeft={1} gap={1}>
+            <box paddingLeft={1} gap={1} flexShrink={0}>
               <Show when={external().title}>
                 <text fg={theme.text.base}>{external().title}</text>
               </Show>
@@ -880,12 +904,27 @@ export function FormPrompt(props: { form: FormWithLocation }) {
         </Show>
 
         <Show when={!confirm() && answerField()}>
-          <box paddingLeft={1} gap={1}>
-            <box>
-              <text fg={theme.text.base}>{answerField()!.description ?? formLabel(answerField()!)}</text>
-            </box>
+          <box paddingLeft={1} gap={1} flexShrink={1} minHeight={0}>
+            <scrollbox
+              flexShrink={1}
+              minHeight={Math.min(MIN_QUESTION_ROWS, questionHeight())}
+              contentOptions={{ minHeight: 0 }}
+              scrollbarOptions={{ visible: false }}
+              ref={(r: ScrollBoxRenderable) => (question = r)}
+              onSizeChange={function (this: BoxRenderable) {
+                setQuestionViewport(this.height)
+              }}
+            >
+              <box
+                onSizeChange={function (this: BoxRenderable) {
+                  setQuestionHeight(this.height)
+                }}
+              >
+                <text fg={theme.text.base}>{answerField()!.description ?? formLabel(answerField()!)}</text>
+              </box>
+            </scrollbox>
             <Show when={textual() ? answerField()!.key : undefined} keyed>
-              <box paddingLeft={1}>
+              <box paddingLeft={1} flexShrink={0}>
                 <textarea
                   cursorStyle={cursorStyle()}
                   ref={(val: TextareaRenderable) => {
@@ -911,7 +950,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
               </box>
             </Show>
             <Show when={!textual()}>
-              <box>
+              <box flexShrink={0}>
                 <For each={rows()}>
                   {(row, i) => {
                     const active = () => i() === store.selected
@@ -1147,6 +1186,11 @@ export function FormPrompt(props: { form: FormWithLocation }) {
           <Show when={confirm() && reviewContentHeight() > reviewMaxHeight()}>
             <text fg={theme.text.base}>
               {"↑↓"} <span style={{ fg: theme.text.muted }}>scroll</span>
+            </text>
+          </Show>
+          <Show when={questionOverflows()}>
+            <text fg={theme.text.base}>
+              pgup/pgdn <span style={{ fg: theme.text.muted }}>scroll</span>
             </text>
           </Show>
           <text
