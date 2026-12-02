@@ -1,17 +1,18 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with eight plugins included:
+This fork (`sdd-release`) ships its own OpenCode build with nine plugins included:
 
-| Plugin                                                        | What it adds                                                                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [skills](packages/plugins/skills/README.md)                   | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor` |
-| [skills-pack](packages/plugins/skills-pack/README.md)         | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                        |
-| [langfuse](packages/plugins/langfuse/README.md)               | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI                                                                         |
-| [plan-mode](packages/plugins/plan-mode/README.md)             | Lets the model enter Plan mode and leave it once you approve the plan                                                                                      |
-| [monitor](packages/plugins/monitor/README.md)                 | Watches a background command's output and wakes the session when matching lines appear                                                                     |
-| [lsp](packages/plugins/lsp/README.md)                         | Reports language server errors after each edit, for the language servers you have installed                                                                |
-| [local-discovery](packages/plugins/local-discovery/README.md) | Lists the models a local server (Unsloth Studio, llama.cpp, vLLM, LM Studio, Ollama) has loaded, with its real context window                              |
-| [session-cost](packages/plugins/session-cost/README.md)       | `/cost`: the session's tokens by model (input, output, reasoning, cache read and write), with cost and time, like Claude Code                              |
+| Plugin                                                        | What it adds                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [skills](packages/plugins/skills/README.md)                   | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor`                                                                                                                                          |
+| [skills-pack](packages/plugins/skills-pack/README.md)         | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                                                                                                                                                                 |
+| [langfuse](packages/plugins/langfuse/README.md)               | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI                                                                                                                                                                                                                  |
+| [plan-mode](packages/plugins/plan-mode/README.md)             | Lets the model enter Plan mode and leave it once you approve the plan                                                                                                                                                                                                                               |
+| [monitor](packages/plugins/monitor/README.md)                 | Watches a background command's output and wakes the session when matching lines appear                                                                                                                                                                                                              |
+| [lsp](packages/plugins/lsp/README.md)                         | Reports language server errors after each edit, for the language servers you have installed                                                                                                                                                                                                         |
+| [local-discovery](packages/plugins/local-discovery/README.md) | Lists the models a local server (Unsloth Studio, llama.cpp, vLLM, LM Studio, Ollama) has loaded, with its real context window                                                                                                                                                                       |
+| [session-cost](packages/plugins/session-cost/README.md)       | `/cost`: the session's tokens by model (input, output, reasoning, cache read and write), with cost and time, like Claude Code                                                                                                                                                                       |
+| [eu-residency](packages/plugins/eu-residency/README.md)       | Keeps AI processing in the EU: hides every model whose provider, region, location, Azure deployment or server address the organisation's residency policy doesn't approve, records where requests went, and signs Azure requests with managed or workload identity. Off until a policy is installed |
 
 Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
@@ -22,7 +23,7 @@ Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://gi
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The eight plugins, for macOS and Linux              |
+| `opencode-plugins.tar.gz`      | The nine plugins, for macOS and Linux               |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 
@@ -41,7 +42,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 
    ```sh
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, and sdd-session-cost listed by its folder
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, and sdd-session-cost listed by its folder
    ```
 
    The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
@@ -63,7 +64,7 @@ The same command works on Linux.
 
    ```powershell
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, and sdd-session-cost listed by its folder
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, and sdd-session-cost listed by its folder
    ```
 
 4. Start it in a project folder with `opencode`.
@@ -103,7 +104,7 @@ Windows runs the script as a script block:
 
 `--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch, with the EU residency policy the `eu-residency` plugin reads. Users can't override them. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, and in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, and `sdd-v1.6.0` adds eu-residency and the EU profile (`--eu-profile`).
 
 ## Configuring the plugins
 
