@@ -1,6 +1,7 @@
 import type { Policy } from "../../shared/policy.js"
 import { azureResourceName, type AzureLookup } from "../azure/domain.js"
 import { azureModelProblems, azureProviderProblem } from "./azure.js"
+import { hostProblem } from "./host.js"
 import { bedrockModelProblem, bedrockRegion, defaultBedrockRegions } from "./bedrock.js"
 import { defaultVertexLocations, vertexLocation } from "./vertex.js"
 
@@ -33,6 +34,7 @@ export function providerProblem(
   const rule = policy.providers[provider.id]
   if (rule === undefined) return "not in the EU residency policy"
   if (rule.rule === "trusted") return undefined
+  if (rule.rule === "host") return hostProblem(rule, provider.settings.baseURL)
   if (rule.rule === "azure") {
     const resource = azureResourceName(provider.settings)
     return azureProviderProblem(rule, resource, resource === undefined ? undefined : azure(resource))

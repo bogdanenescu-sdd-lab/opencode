@@ -7,11 +7,13 @@
 // profile's provider.use policies. See packages/plugins/eu-residency/README.md.
 {
   "providers": {
-    // Local and self-hosted servers: prompts stay on your machines or network.
-    "local": { "rule": "trusted" },
-    "ollama": { "rule": "trusted" },
-    "lmstudio": { "rule": "trusted" },
-    "vllm": { "rule": "trusted" },
+    // Local and self-hosted servers, allowed while their address is on your machine or private network (localhost,
+    // 10.x, 172.16-31.x, 192.168.x, the 100.64.x range VPNs such as Tailscale use, and unique-local IPv6). Add "hosts"
+    // for servers reached by name or public address, for example ["llm.example.eu", "*.gpu.example.eu"].
+    "local": { "rule": "host", "private": true },
+    "ollama": { "rule": "host", "private": true },
+    "lmstudio": { "rule": "host", "private": true },
+    "vllm": { "rule": "host", "private": true },
 
     // Providers based and hosting in the EU. Allow one only after your organisation has signed its data processing
     // agreement: remove the leading //, and replace the evidence with where that decision is recorded. Being listed
