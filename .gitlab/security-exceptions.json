@@ -1,0 +1,202 @@
+{
+  "$comment": "Accepted security findings, each with a reason and an expiry date. The pipeline fails on any finding not listed here, and again once its entry expires. Add an entry only after reviewing the finding; prefer fixing it.",
+  "dependencies": [
+    {
+      "advisory": "GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "severity": "critical",
+      "reason": "Reached through @electron/rebuild in electron-builder, the desktop app's build tooling, which is not in the opencode binary; affects spawning batch files on Windows. Same version upstream on 2026-12-02. Fix: lockfile update to 7.1.0 within the declared range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-5jgf-p345-68v8",
+      "package": "fast-uri",
+      "severity": "high",
+      "reason": "Reached through ajv (JSON schema validation), which ships. Same version upstream on 2026-12-02. Fix: lockfile update to 3.1.7 within ajv's range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-f65p-4m7j-42xc",
+      "package": "fast-uri",
+      "severity": "high",
+      "reason": "Reached through ajv (JSON schema validation), which ships. Same version upstream on 2026-12-02. Fix: lockfile update to 3.1.7 within ajv's range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-fph4-wmhf-6fwf",
+      "package": "fast-uri",
+      "severity": "high",
+      "reason": "Reached through ajv (JSON schema validation), which ships. Same version upstream on 2026-12-02. Fix: lockfile update to 3.1.7 within ajv's range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-jqff-g426-hqxp",
+      "package": "fast-uri",
+      "severity": "high",
+      "reason": "Reached through ajv (JSON schema validation), which ships. Same version upstream on 2026-12-02. Fix: lockfile update to 3.1.7 within ajv's range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-qw65-cvwx-89v3",
+      "package": "fast-uri",
+      "severity": "high",
+      "reason": "Reached through ajv (JSON schema validation), which ships. Same version upstream on 2026-12-02. Fix: lockfile update to 3.1.7 within ajv's range.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote and node-gyp (npm package fetching and native builds) and build tooling; pacote unpacks downloaded packages, so this is relevant if OpenCode installs plugins with it. Same version upstream on 2026-12-02. Fix: override to tar 8.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "severity": "high",
+      "reason": "Pinned to 8.21.0 by @opencode/cli, so it ships. Same pin upstream on 2026-12-02. Fix: raise the pin to 8.23.0 or later.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-37g9-w4hg-h9qr",
+      "package": "ws",
+      "severity": "high",
+      "reason": "Pinned to 8.21.0 by @opencode/cli, so it ships. Same pin upstream on 2026-12-02. Fix: raise the pin to 8.23.0 or later.",
+      "expires": "2027-01-02"
+    },
+    {
+      "advisory": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "severity": "high",
+      "reason": "An older zod that ships with the MCP and AI SDK dependencies. Same version upstream on 2026-12-02. Fix: lockfile update to 4.6.6 or later.",
+      "expires": "2027-01-02"
+    }
+  ],
+  "sast": []
+}

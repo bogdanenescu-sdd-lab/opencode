@@ -14,7 +14,15 @@ workflow:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
 
-stages: [sync, check, test, security]
+include:
+  # GitLab's free SAST (Semgrep); its report is gated by sast-gate below.
+  - template: Jobs/SAST.gitlab-ci.yml
+
+stages: [sync, check, test, security, gate]
+
+variables:
+  # SAST runs in merge request pipelines too, not only on branches.
+  AST_ENABLE_MR_PIPELINES: "true"
 
 default:
   tags: [docker]
@@ -77,8 +85,12 @@ unit-tests:
     - runuser -u ci -- git config --global user.email "ci@opencode.local"
     - runuser -u ci -- git config --global user.name "opencode ci"
     - runuser -u ci -- git config --global --add safe.directory "$CI_PROJECT_DIR"
+    # GitHub's runners give the suites 4 CPUs with three at a time; on fewer CPUs, frame-paced TUI tests run out of
+    # frames, so fewer suites run at once.
+    - echo "CPUs $(nproc), memory $(free -g 2>/dev/null | awk '/Mem/ {print $2}') GiB"
+    - suites=$(( $(nproc) / 2 )); [ "$suites" -lt 1 ] && suites=1; [ "$suites" -gt 3 ] && suites=3
     # --continue reports every package's failures, not only the first one's.
-    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=3 --continue
+    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue
 
 secrets:
   extends: .verify
@@ -90,9 +102,10 @@ secrets:
   variables:
     GIT_DEPTH: "0"
   script:
-    # Every commit, not only the latest: a secret must never have been committed.
-    - gitleaks git . --redact --no-banner --report-format json --report-path gitleaks.json --exit-code 0
-    - echo "findings $(grep -c '"RuleID"' gitleaks.json || true)"
+    # Every commit, not only the latest: a secret must never have been committed. Findings reviewed as not secrets are
+    # listed by fingerprint in upstream's .gitleaksignore and in .gitlab/gitleaksignore; anything else fails.
+    - mkdir -p /tmp/allow && cat .gitleaksignore .gitlab/gitleaksignore > /tmp/allow/.gitleaksignore
+    - gitleaks git . --redact --no-banner --gitleaks-ignore-path /tmp/allow --report-format json --report-path gitleaks.json
   artifacts:
     when: always
     paths: [gitleaks.json]
@@ -102,8 +115,9 @@ dependency-audit:
   stage: security
   needs: []
   script:
+    # bun audit exits non-zero whenever it finds anything; the gate decides.
     - bun audit --prod --json > bun-audit.json || true
-    - bun audit --prod --audit-level=high || true
+    - bun .gitlab/ci/audit-gate.ts bun-audit.json
   artifacts:
     when: always
     paths: [bun-audit.json]
@@ -121,11 +135,35 @@ trivy:
     key: trivy
     paths: [.cache/trivy]
   script:
+    # The full report, kept as an artifact: vulnerabilities, secrets and misconfigurations.
     - trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json .
     - trivy convert --format table trivy.json
+    # The gate: fixable high or critical vulnerabilities not accepted in .gitlab/trivyignore.yaml. Bun's lockfile is
+    # gated by dependency-audit, since Trivy does not read it.
+    - trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs node_modules
+      --ignorefile .gitlab/trivyignore.yaml --exit-code 1 .
   artifacts:
     when: always
     paths: [trivy.json]
+
+# The SAST template's job; keep it out of the nightly sync pipeline.
+semgrep-sast:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+sast-gate:
+  extends: .verify
+  stage: gate
+  image: oven/bun:1.4.4
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+  variables:
+    GIT_DEPTH: "1"
+  script:
+    - bun .gitlab/ci/sast-gate.ts gl-sast-report.json
 
 upstream-sync:
   stage: sync

@@ -1,0 +1,64 @@
+# Trivy findings accepted for the GitLab pipeline, each with a reason and an expiry date (expired_at). Trivy fails
+# the pipeline on any fixable high or critical finding not listed here, and again once its entry expires.
+vulnerabilities:
+  - id: CVE-2026-109383
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-109829
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-109869
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-13697
+    paths:
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-140009
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-19534
+    paths:
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-84961
+    paths:
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: CVE-2026-87018
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: GHSA-f88m-g3jw-g9cj
+    paths:
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: GHSA-rgj7-g3m4-5g8c
+    paths:
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
+  - id: GHSA-wq5f-xc86-pv6w
+    paths:
+      - .github/release/cf/package-lock.json
+      - .github/release/wrangler/package-lock.json
+    statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
+    expired_at: 2027-01-02
