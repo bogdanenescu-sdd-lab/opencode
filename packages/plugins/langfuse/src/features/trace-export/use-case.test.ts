@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test"
 import { Effect, Fiber, Stream } from "effect"
 import { createTracker, type Ids, type TraceEvent } from "../../shared/turns.js"
 import type { OtlpSpan } from "./otlp.js"
-import { closeOpenTurns, exportTraces } from "./use-case.js"
+import { sharedIds } from "./adapters.js"
+import { turnSpans } from "./otlp.js"
+import { closeOpenTurns, exportTraces, joinSenders, type Senders } from "./use-case.js"
 
 const ids: Ids = {
   trace: () => "t".repeat(32),
@@ -100,5 +102,61 @@ describe("closeOpenTurns", () => {
       stringValue: "Interrupted (shutdown)",
     })
     expect(tracker.active()).toBe(0)
+  })
+})
+
+describe("joinSenders", () => {
+  // Two copies of the plugin, as OpenCode runs one per open project, each following every session.
+  const copies = () => {
+    const senders: Senders = { copies: [], exporters: new Map() }
+    const known = new Map<string, string>()
+    const copy = (name: string) => {
+      const queued: ReadonlyArray<OtlpSpan>[] = []
+      const exporter = {
+        enqueue: (spans: ReadonlyArray<OtlpSpan>) => Effect.sync(() => void queued.push(spans)),
+        stats: () => ({ queuedSpans: 0, sentSpans: queued.length, droppedSpans: 0, failedSpans: 0, retries: 0, name }),
+      }
+      const tracker = createTracker(sharedIds(known))
+      const sender = joinSenders(senders, Symbol(name), exporter)
+      const feed = (events: readonly TraceEvent[]) =>
+        Effect.runPromise(
+          Effect.forEach(events, (event) => {
+            const finished = tracker.apply(event)
+            return finished === undefined ? Effect.void : sender.enqueue(turnSpans(finished, context))
+          }),
+        )
+      return { queued, sender, tracker, feed }
+    }
+    return { first: copy("first"), second: copy("second") }
+  }
+
+  test("only the oldest copy sends a turn, and both name it alike", async () => {
+    const { first, second } = copies()
+    await first.feed(turn)
+    await second.feed(turn)
+    expect(first.queued).toHaveLength(1)
+    expect(second.queued).toHaveLength(0)
+    expect(second.sender.stats()).toMatchObject({ name: "first", sentSpans: 1 })
+  })
+
+  test("when the oldest copy stops, the next oldest sends", async () => {
+    const { first, second } = copies()
+    first.sender.leave()
+    await first.feed(turn)
+    await second.feed(turn)
+    expect(first.queued).toHaveLength(0)
+    expect(second.queued).toHaveLength(1)
+  })
+
+  test("copies that share IDs give a turn the same trace and span IDs", async () => {
+    const known = new Map<string, string>()
+    const spans = (tracker: ReturnType<typeof createTracker>) =>
+      turn.flatMap((event) => {
+        const finished = tracker.apply(event)
+        return finished === undefined ? [] : turnSpans(finished, context)
+      })
+    const a = spans(createTracker(sharedIds(known)))
+    const b = spans(createTracker(sharedIds(known)))
+    expect(a.map((span) => [span.traceId, span.spanId])).toEqual(b.map((span) => [span.traceId, span.spanId]))
   })
 })

@@ -12,10 +12,10 @@ import { createHistory, type History } from "./src/features/history/use-case.js"
 import { createSummaries } from "./src/features/summary/domain.js"
 import { defaultInterval, startPublisher } from "./src/features/summary/publisher.js"
 import { observe } from "./src/features/summary/use-case.js"
-import { httpTraceSink, randomIds } from "./src/features/trace-export/adapters.js"
+import { httpTraceSink, sharedIds } from "./src/features/trace-export/adapters.js"
 import { eventTypesFor, toTraceEvents } from "./src/features/trace-export/events.js"
 import { startExporter, type Exporter } from "./src/features/trace-export/exporter.js"
-import { closeOpenTurns, exportTraces } from "./src/features/trace-export/use-case.js"
+import { closeOpenTurns, exportTraces, joinSenders, type Senders } from "./src/features/trace-export/use-case.js"
 import { httpLangfuseApi } from "./src/shared/langfuse-api.js"
 import { readCredentials, readSettings, sessionUrl, traceUrl } from "./src/shared/settings.js"
 import { statusStore, type ConnectionStatus } from "./src/shared/status.js"
@@ -34,9 +34,9 @@ export default Plugin.define({
     const status = statusStore(
       off === undefined ? { state: "connecting" } : ({ state: "disabled", reason: off } satisfies ConnectionStatus),
     )
-    const tracker = createTracker(randomIds)
+    const tracker = createTracker(sharedIds(shared("opencode.langfuse.ids", () => new Map<string, string>())))
     const summaries = createSummaries(Date.now())
-    const delivery: { exporter?: Exporter } = {}
+    const delivery: { exporter?: Pick<Exporter, "stats"> } = {}
     const past: { read?: History["read"] } = {}
     const feedback: { current?: Feedback } = {}
 
@@ -104,7 +104,12 @@ export default Plugin.define({
       shutdownTimeout: "5 seconds",
       now: Date.now,
     })
-    delivery.exporter = exporter
+    const senders = joinSenders(
+      shared("opencode.langfuse.senders", (): Senders => ({ copies: [], exporters: new Map() })),
+      Symbol("langfuse"),
+      exporter,
+    )
+    delivery.exporter = senders
     const publisher = yield* startPublisher({
       emit: (sessionID) => rpc.events.emit("changed", { sessionID }).pipe(Effect.ignore),
       interval: defaultInterval,
@@ -115,7 +120,9 @@ export default Plugin.define({
     const context = { environment: settings.settings.environment, release: ctx.app.version }
     // Added after the exporter, so on close it runs first: turns still running are queued as interrupted, and the
     // exporter's last flush then sends them.
-    yield* Effect.addFinalizer(() => closeOpenTurns({ tracker, exporter, context, now: Date.now }))
+    yield* Effect.addFinalizer(() => closeOpenTurns({ tracker, exporter: senders, context, now: Date.now }))
+    // Runs before the line above: a copy that stops while others carry on leaves its running turns to them.
+    yield* Effect.addFinalizer(() => Effect.sync(senders.leave))
     yield* exportTraces({
       subscribe: () =>
         ctx.event.subscribe({ types: eventTypesFor(settings.settings.captureContent) }).pipe(
@@ -129,7 +136,7 @@ export default Plugin.define({
           ),
         ),
       tracker,
-      exporter,
+      exporter: senders,
       context,
       retryDelay: "5 seconds",
       observe: (event, finished) => observe({ summaries, tracker, publisher }, event, finished),
@@ -205,3 +212,13 @@ const eraseDeletedSessions = Effect.fn("Langfuse.eraseDeletedSessions")(function
     Effect.forkScoped,
   )
 })
+
+/** A value every copy of the plugin in this process shares, through the global object they all see. */
+function shared<A>(name: string, make: () => A): A {
+  const key = Symbol.for(name)
+  const slots = globalThis as typeof globalThis & { [key: symbol]: unknown }
+  if (!(key in slots)) slots[key] = make()
+  // SAFETY: only this function writes the slot, and each name is used with one type.
+  // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+  return slots[key] as A
+}

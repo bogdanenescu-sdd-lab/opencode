@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { LangfuseError } from "../../shared/langfuse-api.js"
 import { readSettings, type Settings } from "../../shared/settings.js"
-import { httpTraceSink, randomIds } from "./adapters.js"
+import { httpTraceSink, sharedIds } from "./adapters.js"
 
 // A real HTTP server stands in for Langfuse, so the request the adapter sends is checked as it arrives.
 const credentials = { publicKey: "pk-test", secretKey: "sk-test-secret" }
@@ -107,10 +107,27 @@ describe("httpTraceSink", () => {
   })
 })
 
-describe("randomIds", () => {
-  test("makes lowercase hex ids of the OpenTelemetry sizes", () => {
-    expect(randomIds.trace()).toMatch(/^[0-9a-f]{32}$/)
-    expect(randomIds.span()).toMatch(/^[0-9a-f]{16}$/)
-    expect(randomIds.trace()).not.toBe(randomIds.trace())
+describe("sharedIds", () => {
+  test("makes lowercase hex ids of the OpenTelemetry sizes, one per key", () => {
+    const ids = sharedIds(new Map())
+    expect(ids.trace("turn:a")).toMatch(/^[0-9a-f]{32}$/)
+    expect(ids.span("step:a")).toMatch(/^[0-9a-f]{16}$/)
+    expect(ids.trace("turn:a")).toBe(ids.trace("turn:a"))
+    expect(ids.trace("turn:a")).not.toBe(ids.trace("turn:b"))
+  })
+
+  test("copies that share what they know name a turn alike", () => {
+    const known = new Map<string, string>()
+    expect(sharedIds(known).trace("turn:s:1")).toBe(sharedIds(known).trace("turn:s:1"))
+    expect(sharedIds(new Map()).trace("turn:s:1")).not.toBe(sharedIds(known).trace("turn:s:1"))
+  })
+
+  test("keeps only the most recent keys", () => {
+    const known = new Map<string, string>()
+    const ids = sharedIds(known, 2)
+    ids.span("a")
+    ids.span("b")
+    ids.span("c")
+    expect([...known.keys()]).toEqual(["span:b", "span:c"])
   })
 })
