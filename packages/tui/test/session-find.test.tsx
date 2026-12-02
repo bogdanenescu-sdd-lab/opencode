@@ -322,12 +322,13 @@ test("Find highlights prompts and markdown, moves between matches, and clears on
   await search("typescript")
   await app.waitForFrame((frame) => frame.includes("Find · 1 of 1"))
   await waitForHighlightedFrame(app, () => currentOn("typescript")[0] === "We use typescript, foobar.")
-  // A code block streamed in after the current match while Find is open is counted and painted.
+  // A code block streamed in after the current match while Find is open is counted and painted. Its language has a
+  // built-in parser, so the test never downloads one.
   app.events.emit({
     id: "evt_find_stream",
     created: 100,
     type: "session.text.delta",
-    data: { sessionID, assistantMessageID: "message-01a", ordinal: 0, delta: "\n\n```sh\necho typescript\n```" },
+    data: { sessionID, assistantMessageID: "message-01a", ordinal: 0, delta: "\n\n```ts\necho typescript\n```" },
   })
   // The count includes the new block once it renders, which waits for its highlighting.
   await waitForHighlightedFrame(app, (frame) => frame.includes("Find · 1 of 2"))

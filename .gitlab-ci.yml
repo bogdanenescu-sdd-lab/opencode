@@ -377,15 +377,3 @@ upstream-sync:
       fi
       echo "Merging conflicts; see the issue \"$title\""
       exit 1
-
-# TEMPORARY: times the downloads the TUI's shell highlighting needs, then runs the TUI Find test alone.
-debug-tui-find:
-  extends: .bun
-  stage: test
-  needs: []
-  script:
-    - for url in https://github.com/tree-sitter/tree-sitter-bash/releases/download/v0.25.0/tree-sitter-bash.wasm https://raw.githubusercontent.com/nvim-treesitter/nvim-treesitter/refs/heads/master/queries/bash/highlights.scm; do curl -sS -L -o /dev/null -w "%{http_code} %{time_total}s $url\n" --max-time 60 "$url" || echo "FAILED $url"; done
-    - useradd --create-home ci && chown -R ci "$CI_PROJECT_DIR"
-    - cd packages/tui
-    - runuser -u ci -- env HOME=/home/ci bun test --timeout 60000 test/session-find.test.tsx -t "Find highlights" || true
-    - ls -la /home/ci/.local/share/opentui 2>/dev/null | head; find /home/ci -name '*.wasm' 2>/dev/null | head
