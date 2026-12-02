@@ -618,6 +618,21 @@
         "typescript": "catalog:",
       },
     },
+    "packages/plugins/ai-oversight": {
+      "name": "@opencode/plugin-ai-oversight",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/plugins/audit-trail": {
       "name": "@opencode/plugin-audit-trail",
       "version": "2.4.3",
@@ -2089,6 +2104,8 @@
     "@opencode/patchmark": ["@opencode/patchmark@workspace:packages/patchmark"],
 
     "@opencode/plugin": ["@opencode/plugin@workspace:packages/plugin"],
+
+    "@opencode/plugin-ai-oversight": ["@opencode/plugin-ai-oversight@workspace:packages/plugins/ai-oversight"],
 
     "@opencode/plugin-audit-trail": ["@opencode/plugin-audit-trail@workspace:packages/plugins/audit-trail"],
 

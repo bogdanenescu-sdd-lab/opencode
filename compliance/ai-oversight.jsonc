@@ -1,0 +1,23 @@
+// OpenCode AI oversight settings (sdd). Its presence turns on the ai-oversight plugin, which shows each person a notice
+// on using AI and records who acknowledged which version of it. Install it next to the EU profile:
+//   macOS    /Library/Application Support/opencode/ai-oversight.jsonc
+//   Linux    /etc/opencode/ai-oversight.jsonc
+//   Windows  %ProgramData%\opencode\ai-oversight.jsonc
+// See packages/plugins/ai-oversight/README.md.
+{
+  "notice": {
+    // The notice's wording. Without "text", a general notice is shown: AI output can be wrong, people stay
+    // responsible, and what they share goes to the approved provider.
+    // "title": "Using AI at <organisation>",
+    // "text": "...",
+    // A link to your AI policy, shown under the notice.
+    // "policyUrl": "https://intranet.example/ai-policy",
+    // Change it to ask everyone again. Without it, changing the wording does.
+    // "version": "2026-12",
+    // Whether the notice keeps coming back until it is acknowledged.
+    "required": true,
+  },
+  // Where each user's acknowledgements are recorded. Default: ai-oversight in OpenCode's data folder in their home.
+  // A folder set here must be one each user can write to and that is theirs alone, since only its owner can read
+  // the record: a folder shared by several users would lock the others out.
+}

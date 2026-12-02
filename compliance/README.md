@@ -97,13 +97,17 @@ The [`data-protection` plugin](../packages/plugins/data-protection/README.md) ma
 
 The [`langfuse` plugin](../packages/plugins/langfuse/README.md) sends traces to a Langfuse you choose. Deleting a session, by hand, with `/gdpr-erase` or through retention, deletes its traces there too, retried until Langfuse confirms none are left. The plugin warns when its host is a Langfuse Cloud region outside the EU. Use `https://cloud.langfuse.com` (EU) or a Langfuse hosted in the EU, and leave `captureContent` off unless prompts and answers may be stored there.
 
+## AI oversight
+
+The [`ai-oversight` plugin](../packages/plugins/ai-oversight/README.md) shows each person a notice on using AI when they open the terminal UI, for AI literacy and informing workers under AI Act Articles 4 and 26(7). It records who acknowledged which version, and asks again when the wording changes. The settings file is [`ai-oversight.jsonc`](ai-oversight.jsonc). It is not yet included in the releases or installed by `--eu-profile`.
+
 ## What comes next
 
 These follow, one at a time:
 
-| Area                    | Controls                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| AI Act (`ai-oversight`) | An AI-use notice, marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence. |
+| Area                    | Controls                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| AI Act (`ai-oversight`) | Marking AI-assisted commits, human approval for high-impact actions, and a `/compliance` report with evidence. |
 
 ## Known limits
 
