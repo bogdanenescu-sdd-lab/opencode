@@ -25,6 +25,17 @@ describe("decide", () => {
     })
   })
 
+  test("giving it to an automation, which would run it later without a person, is refused", () => {
+    expect(decide({ ...shell("git push origin HEAD:main"), forAutomation: true }, defaultHighImpact)).toEqual({
+      effect: "deny",
+      message:
+        "Your organisation requires a person to approve shell git push origin HEAD:main each time, so an automation can't be given it",
+    })
+    const tool = { action: "ops_deploy", resources: ["*"], effect: "allow" as const, forAutomation: true }
+    expect(decide(tool, [{ action: "ops_deploy", resource: "*" }])).toMatchObject({ effect: "deny" })
+    expect(decide({ ...shell("git status"), forAutomation: true }, defaultHighImpact)).toBeUndefined()
+  })
+
   test("only tightens: denied stays denied, and other requests are left alone", () => {
     expect(decide(shell("git push", "deny"), defaultHighImpact)).toBeUndefined()
     expect(decide(shell("git status"), defaultHighImpact)).toBeUndefined()

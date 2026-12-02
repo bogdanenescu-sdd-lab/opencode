@@ -11,7 +11,14 @@ export const overseeHighImpact = Effect.fn("AiOversight.highImpact")(function* (
   yield* ctx.permission.hook("evaluate", (event) =>
     Effect.sync(() => {
       const decision = decide(
-        { action: event.action, resources: event.resources, messageID: event.source?.messageID, effect: event.effect },
+        {
+          action: event.action,
+          resources: event.resources,
+          messageID: event.source?.messageID,
+          // OpenCode marks the approval it asks for when an automation is created.
+          forAutomation: event.metadata?.unattended === true,
+          effect: event.effect,
+        },
         rules,
       )
       if (decision === undefined) return
