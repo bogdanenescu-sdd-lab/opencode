@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@opencode/plugin-data-protection",
   "version": "2.4.3",
-  "description": "Masks personal data such as emails, phone numbers, IBANs, card numbers, public IP addresses and national IDs before a request reaches the model",
+  "description": "Masks personal data before a request reaches the model, screens tool output for injected instructions, removes old sessions, and exports or erases a person's sessions on request",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -15,10 +15,12 @@
   },
   "exports": {
     ".": "./index.ts",
-    "./server": "./index.ts"
+    "./server": "./index.ts",
+    "./tui": "./tui.tsx"
   },
   "files": [
     "index.ts",
+    "tui.tsx",
     "src"
   ],
   "scripts": {
