@@ -101,7 +101,9 @@ unit-tests:
     # the run stops right after loading.
     - (cd packages/cli && runuser -u ci -- env HOME=/home/ci BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/opencode-test-transpiler-cache
       bun --config=bunfig.toml run src/index.ts run --server http://127.0.0.1:9 warm-up < /dev/null > /dev/null 2>&1 || true)
-    - runuser -u ci -- env HOME=/home/ci bun turbo test --filter=@opencode/cli || status=1
+    # A test the CLI's tests start the CLI for can miss its time limit when the runner is busy: a cold start took 15
+    # seconds there, a warm one under a second. Each failed CLI test gets one retry; a real failure fails twice.
+    - runuser -u ci -- env HOME=/home/ci bun turbo test --filter=@opencode/cli -- --retry=1 || status=1
     - exit $status
   # The runner reuses the build folder, so it goes back to root for the jobs after this one, failed tests included.
   after_script:
