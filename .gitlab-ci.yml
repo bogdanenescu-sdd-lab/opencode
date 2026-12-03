@@ -96,6 +96,11 @@ unit-tests:
     # in child processes under fixed time limits, so they run afterwards, alone, without other suites taking the CPU.
     - status=0
     - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue --filter='!@opencode/cli' || status=1
+    # The CLI tests share one transpiler cache (packages/cli/test/fixture/environment.ts). Filled once here, the first
+    # CLI a test starts doesn't compile the whole source within its time limit. The address refuses connections, so
+    # the run stops right after loading.
+    - (cd packages/cli && runuser -u ci -- env HOME=/home/ci BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/opencode-test-transpiler-cache
+      bun --config=bunfig.toml run src/index.ts run --server http://127.0.0.1:9 warm-up < /dev/null > /dev/null 2>&1 || true)
     - runuser -u ci -- env HOME=/home/ci bun turbo test --filter=@opencode/cli || status=1
     - exit $status
   # The runner reuses the build folder, so it goes back to root for the jobs after this one, failed tests included.
