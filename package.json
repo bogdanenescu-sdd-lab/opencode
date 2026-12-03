@@ -78,7 +78,7 @@
       "drizzle-orm": "1.0.0-rc.5-169397b",
       "effect": "4.1.0",
       "fast-check": "4.9.0",
-      "cross-spawn": "7.0.6",
+      "cross-spawn": "7.1.2",
       "hono": "4.13.13",
       "fuzzysort": "3.1.0",
       "get-east-asian-width": "1.6.0",
@@ -155,7 +155,10 @@
     "bun-types": "1.4.4",
     "effect": "catalog:",
     "open": "11.0.4",
-    "solid-js": "catalog:"
+    "solid-js": "catalog:",
+    "fast-uri": "3.1.9",
+    "tar": "7.5.24",
+    "ws": "8.23.1"
   },
   "patchedDependencies": {
     "@ai-sdk/openai-compatible@2.0.41": "patches/@ai-sdk%2Fopenai-compatible@2.0.41.patch",
