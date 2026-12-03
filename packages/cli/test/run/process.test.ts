@@ -200,16 +200,26 @@ posix(
     expect(Bun.spawnSync(["mkfifo", fifo]).exitCode).toBe(0)
     const writer = openSync(fifo, "r+")
     const fake = await serve(directory.path)
+    // The second CLI starts once the first is waiting on its stdin. Two CLIs starting from source at once can take
+    // longer than spawnRun's 25 second limit to connect, and are then killed before the test can signal them.
     const pipeChild = spawnRun(fake.server.url.toString(), directory.path, [], "pipe")
+    const pipeStderr = await readUntil(pipeChild.stderr, "Continuing anyway.")
     const fifoChild = spawnRun(fake.server.url.toString(), directory.path, ["hello"], Bun.file(fifo))
     try {
-      const cancel = async (child: typeof pipeChild, signal: "SIGTERM" | "SIGINT") => {
-        const stderr = await readUntil(child.stderr, "Continuing anyway.")
+      const fifoStderr = await readUntil(fifoChild.stderr, "Continuing anyway.")
+      const cancel = async (
+        child: typeof pipeChild,
+        stderr: Awaited<ReturnType<typeof readUntil>>,
+        signal: "SIGTERM" | "SIGINT",
+      ) => {
         child.kill(signal)
         const [out, err, exitCode] = await Promise.all([new Response(child.stdout).text(), stderr.rest(), child.exited])
         return { out, err, exitCode }
       }
-      const [pipeResult, fifoResult] = await Promise.all([cancel(pipeChild, "SIGTERM"), cancel(fifoChild, "SIGINT")])
+      const [pipeResult, fifoResult] = await Promise.all([
+        cancel(pipeChild, pipeStderr, "SIGTERM"),
+        cancel(fifoChild, fifoStderr, "SIGINT"),
+      ])
       expect(pipeResult.err).not.toContain("shutdown did not finish")
       expect(pipeResult.out).toBe("")
       expect(pipeResult.exitCode).toBe(143)
