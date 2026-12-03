@@ -200,7 +200,8 @@ release-build:
     paths: [.cache/bun]
     policy: pull
   script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip >/dev/null
+    # The build unpacks the Bun releases it compiles with using unzip.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip unzip >/dev/null
     - bun install --frozen-lockfile
     # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
     # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
