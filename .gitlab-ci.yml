@@ -347,17 +347,24 @@ upstream-sync:
     - |
       if git merge --no-ff --no-edit -m "chore: merge upstream OpenCode $UPSTREAM_BRANCH" "upstream/$UPSTREAM_BRANCH"; then
         git push --force "$repo" HEAD:refs/heads/upstream-sync
-        open=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests?state=opened&source_branch=upstream-sync&target_branch=$CI_DEFAULT_BRANCH" | jq length)
+        open=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests?state=opened&source_branch=upstream-sync&target_branch=$CI_DEFAULT_BRANCH" | jq length) || open=0
         if [ "$open" -gt 0 ]; then echo "The open merge request now has the latest upstream merge"; exit 0; fi
-        api --request POST \
-          --data-urlencode "source_branch=upstream-sync" \
-          --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
-          --data-urlencode "title=chore: sync with upstream OpenCode" \
-          --data-urlencode "description=Merges upstream OpenCode's $UPSTREAM_BRANCH ($UPSTREAM_URL) into $CI_DEFAULT_BRANCH. The nightly upstream-sync pipeline refreshes this merge request; its pipeline must pass before it can be merged." \
-          --data-urlencode "remove_source_branch=false" \
-          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests" >/dev/null
-        echo "Opened a merge request from upstream-sync into $CI_DEFAULT_BRANCH"
-        exit 0
+        # GitLab may not know a branch pushed a moment ago yet, so opening the merge request is tried a few times.
+        for attempt in 1 2 3 4 5 6; do
+          if api --request POST \
+            --data-urlencode "source_branch=upstream-sync" \
+            --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
+            --data-urlencode "title=chore: sync with upstream OpenCode" \
+            --data-urlencode "description=Merges upstream OpenCode's $UPSTREAM_BRANCH ($UPSTREAM_URL) into $CI_DEFAULT_BRANCH. The nightly upstream-sync pipeline refreshes this merge request; its pipeline must pass before it can be merged." \
+            --data-urlencode "remove_source_branch=false" \
+            "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests" >/dev/null; then
+            echo "Opened a merge request from upstream-sync into $CI_DEFAULT_BRANCH"
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "Could not open the merge request from upstream-sync" >&2
+        exit 1
       fi
       # A conflict needs a person: upstream-sync is left as it is, so work pushed there by hand survives, and an issue
       # says what conflicts and how to merge.
