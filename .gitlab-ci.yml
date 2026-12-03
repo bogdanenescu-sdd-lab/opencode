@@ -71,6 +71,9 @@ unit-tests:
   stage: test
   needs: []
   timeout: 90 minutes
+  # One unit-test job at a time across all pipelines: the CLI tests start real processes with tight time limits, and
+  # two runs side by side (a merge and its release tag) slow each other past those limits.
+  resource_group: unit-tests
   script:
     # Tests may not download ripgrep; same version as packages/core/src/ripgrep/binary.ts.
     - curl -fsSL https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz
