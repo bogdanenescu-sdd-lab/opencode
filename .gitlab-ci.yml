@@ -96,6 +96,11 @@ unit-tests:
     # in child processes under fixed time limits, so they run afterwards, alone, without other suites taking the CPU.
     - status=0
     - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue --filter='!@opencode/cli' || status=1
+    # The CLI tests share one transpiler cache (packages/cli/test/fixture/environment.ts). Filled once here, the first
+    # CLI a test starts doesn't compile the whole source within its time limit. The address refuses connections, so
+    # the run stops right after loading.
+    - (cd packages/cli && runuser -u ci -- env HOME=/home/ci BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/opencode-test-transpiler-cache
+      bun --config=bunfig.toml run src/index.ts run --server http://127.0.0.1:9 warm-up < /dev/null > /dev/null 2>&1 || true)
     - runuser -u ci -- env HOME=/home/ci bun turbo test --filter=@opencode/cli || status=1
     - exit $status
   # The runner reuses the build folder, so it goes back to root for the jobs after this one, failed tests included.
@@ -195,7 +200,8 @@ release-build:
     paths: [.cache/bun]
     policy: pull
   script:
-    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip >/dev/null
+    # The build unpacks the Bun releases it compiles with using unzip.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip unzip >/dev/null
     - bun install --frozen-lockfile
     # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
     # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
