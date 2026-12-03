@@ -5,6 +5,9 @@
 #   merge request; that merge request then runs everything above.
 # - A tag such as sdd-v1.2.3 runs everything above, then builds, checks and publishes a release: binaries, plugins,
 #   compliance settings, SBOMs and scan reports, with checksums, in the package registry and as a GitLab release.
+# - Strix, an AI penetration tester, attacks each published release (deep scan) and, on the schedule with
+#   STRIX_SCAN=true, a nightly build of the default branch (standard scan). It reports and never blocks: findings show
+#   as a warning, and only a scan that could not run fails.
 
 workflow:
   rules:
@@ -21,7 +24,7 @@ include:
   # GitLab's free SAST (Semgrep); its report is gated by sast-gate below.
   - template: Jobs/SAST.gitlab-ci.yml
 
-stages: [sync, check, test, security, gate, build, verify, publish]
+stages: [sync, check, test, security, gate, build, verify, publish, pentest]
 
 variables:
   # SAST runs in merge request pipelines too, not only on branches.
@@ -404,3 +407,76 @@ upstream-sync:
       fi
       echo "Merging conflicts; see the issue \"$title\""
       exit 1
+
+# Strix runs on its own runner (tag strix), which must be privileged for Docker-in-Docker and share /certs/client with
+# its services. Its model settings are CI variables of the strix environment, so no other job can read the key.
+.strix:
+  stage: pentest
+  tags: [strix]
+  image: python:3.13-slim-bookworm
+  services:
+    - name: docker:28-dind
+      alias: dind
+  environment:
+    name: strix
+    action: verify
+  timeout: 6 hours
+  interruptible: false
+  variables:
+    DOCKER_HOST: tcp://dind:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+    STRIX_VERSION: "1.8.0"
+    STRIX_IMAGE: ghcr.io/usestrix/strix-sandbox:1.4.2@sha256:3f1bf575830745935d8102aadcf70de66e4c3df174ecc375c715c51bf81ca719
+    STRIX_TELEMETRY: "false"
+    STRIX_MAX_TURNS: "300"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates >/dev/null
+    - pip install --quiet --no-cache-dir "strix-agent==$STRIX_VERSION"
+  # Exit code 2 means findings: a warning, not a failure.
+  allow_failure:
+    exit_codes: [2]
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: [strix/out/]
+
+strix-release:
+  extends: .strix
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
+  needs:
+    - job: release-build
+      artifacts: true
+    - job: release-publish
+      artifacts: false
+  script:
+    - .gitlab/ci/strix.sh deep release/opencode-linux-x64.tar.gz
+
+strix-nightly-build:
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $STRIX_SCAN == "true"
+  image: oven/bun:1.4.4
+  timeout: 30 minutes
+  variables:
+    GIT_DEPTH: "20"
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates unzip >/dev/null
+    - bun install --frozen-lockfile
+    - (cd packages/cli && OPENCODE_CHANNEL=sdd-nightly BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build --single)
+    - mkdir -p release && tar -czf release/opencode-linux-x64.tar.gz -C packages/cli/dist/cli-linux-x64/bin opencode
+  artifacts:
+    paths: [release/opencode-linux-x64.tar.gz]
+    expire_in: 1 day
+
+strix-nightly:
+  extends: .strix
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $STRIX_SCAN == "true"
+  needs:
+    - job: strix-nightly-build
+      artifacts: true
+  script:
+    - .gitlab/ci/strix.sh standard release/opencode-linux-x64.tar.gz
