@@ -91,6 +91,8 @@ Running it again updates to the latest release.
 | `--no-plugins`         | `-NoPlugins`          | OpenCode only                                                                                                                                                                      |
 | `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                                                                                                                                                                  |
 | `--uninstall`          | `-Uninstall`          | Remove it again                                                                                                                                                                    |
+| `--gitlab <url>`       | `-GitLab <url>`       | Install from a GitLab copy of the fork, with a token in `OPENCODE_SDD_GITLAB_TOKEN`; see [README.md](README.md#installing-from-a-gitlab-copy)                                      |
+| `--project <path>`     | `-Project <path>`     | The GitLab project, when it isn't `sd/opencode`                                                                                                                                    |
 | `--eu-profile`         | `-EuProfile`          | Also install the EU profile as the system configuration, and the EU residency policy, audit trail and data protection settings beside it (administrator rights; from `sdd-v1.6.0`) |
 
 With options, macOS and Linux add `bash -s --`:
@@ -227,6 +229,26 @@ HOME=$(mktemp -d) bash -c 'curl -fsSL https://raw.githubusercontent.com/bogdanen
 ```
 
 If the release build fails with `Failed to resolve Bun release ...: 403`, GitHub's API refused the request for a while; run the failed job again (`gh run rerun <run> --failed`).
+
+### On a GitLab copy
+
+A GitLab copy runs [.gitlab-ci.yml](.gitlab-ci.yml). A tag such as `sdd-v1.6.0` runs the checks, unit tests and security gates first. Only if they all pass does it build the same files as the GitHub workflow, then:
+
+- checks that the Linux binary starts with the release's version and loads its plugins;
+- fails if any file it ships contains a secret;
+- adds SBOMs and vulnerability reports: one of the JavaScript packages in `bun.lock`, made by `.gitlab/ci/sbom.ts` because Trivy and Syft don't read `bun.lock`, and one of the other lockfiles;
+- uploads every file, with `checksums.txt`, to the project's generic package registry and creates a GitLab release that links them.
+
+The installers' `--gitlab` / `-GitLab` option installs from there.
+
+Merges into `sdd-release` need a passing pipeline. Besides lint, typecheck and the unit tests, it runs these gates:
+
+- **secrets:** gitleaks over every commit; reviewed findings are listed by fingerprint in `.gitlab/gitleaksignore`.
+- **dependency-audit:** `bun audit` of production dependencies, failing on high or critical advisories.
+- **trivy:** fixable high or critical vulnerabilities in the other lockfiles.
+- **SAST:** high or critical Semgrep findings.
+
+An accepted finding needs an entry with a reason and an expiry date, in `.gitlab/security-exceptions.json` or `.gitlab/trivyignore.yaml`, and fails again once it expires. A nightly schedule merges upstream OpenCode into `upstream-sync` and opens a merge request, which runs the same pipeline. If the merge conflicts, it opens an issue with the commands to merge by hand.
 
 ## Checks on pull requests
 

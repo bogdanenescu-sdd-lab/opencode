@@ -6,6 +6,11 @@
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
 #   curl -fsSL .../install-sdd.sh | bash -s -- --uninstall
 #   curl -fsSL .../install-sdd.sh | bash -s -- --eu-profile
+#
+# From a GitLab copy of the fork, with a token that can read it in OPENCODE_SDD_GITLAB_TOKEN (see README.md):
+#   curl -fsSL -H "PRIVATE-TOKEN: $OPENCODE_SDD_GITLAB_TOKEN" \
+#     "https://gitlab.example.com/api/v4/projects/sd%2Fopencode/repository/files/install-sdd.sh/raw?ref=sdd-release" \
+#     | bash -s -- --gitlab https://gitlab.example.com
 set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
@@ -22,6 +27,9 @@ OpenCode (sdd-release) installer
 Usage: install-sdd.sh [options]
 
   -v, --version <tag>   Install this release, such as sdd-v1.0.0 (default: the latest)
+      --gitlab <url>    Install from a GitLab server's copy of the fork instead of GitHub; reads a token that can
+                        read the project from OPENCODE_SDD_GITLAB_TOKEN
+      --project <path>  The project on that GitLab server (default: sd/opencode)
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
@@ -43,11 +51,23 @@ uninstall=false
 plugins=true
 modify_path=true
 eu_profile=false
+gitlab=""
+project="sd/opencode"
 while [ $# -gt 0 ]; do
   case "$1" in
     -v | --version)
       [ $# -ge 2 ] || fail "--version needs a tag, such as sdd-v1.0.0"
       version="$2"
+      shift 2
+      ;;
+    --gitlab)
+      [ $# -ge 2 ] || fail "--gitlab needs the server's address, such as https://gitlab.example.com"
+      gitlab="${2%/}"
+      shift 2
+      ;;
+    --project)
+      [ $# -ge 2 ] || fail "--project needs the project's path, such as sd/opencode"
+      project="$2"
       shift 2
       ;;
     --uninstall) uninstall=true && shift ;;
@@ -203,7 +223,22 @@ platform() {
 }
 
 download() {
-  curl -fL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 -C - --progress-bar "$1" -o "$2"
+  with_token curl -fL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 20 -C - --progress-bar "$1" -o "$2"
+}
+
+# Runs curl with the GitLab token, when installing from GitLab. The token goes in through standard input, so it never
+# shows in the process list or the shell's history.
+with_token() {
+  if [ -z "$gitlab" ]; then
+    "$@"
+    return
+  fi
+  printf 'header = "PRIVATE-TOKEN: %s"\n' "$OPENCODE_SDD_GITLAB_TOKEN" | "$@" -K -
+}
+
+# The GitLab project's API address, with its path encoded as GitLab expects.
+gitlab_project_api() {
+  printf '%s/api/v4/projects/%s' "$gitlab" "$(printf '%s' "$project" | sed 's|/|%2F|g')"
 }
 
 sha256() {
@@ -270,16 +305,35 @@ add_to_path() {
 install_opencode() {
   command -v curl >/dev/null 2>&1 || fail "curl is needed"
   command -v tar >/dev/null 2>&1 || fail "tar is needed"
-  local target tag base work archive expected actual
+  local target tag base work archive expected actual latest source
   target=$(platform)
+  if [ -n "$gitlab" ]; then
+    [ -n "${OPENCODE_SDD_GITLAB_TOKEN:-}" ] || fail "set OPENCODE_SDD_GITLAB_TOKEN to a token that can read $project on $gitlab"
+    case "$gitlab" in
+      https://*) ;;
+      *) say "Warning: $gitlab is not HTTPS, so the token and the downloads cross the network unencrypted." ;;
+    esac
+    latest="$(gitlab_project_api)/releases/permalink/latest"
+    source="$project on $gitlab"
+  else
+    latest="https://api.github.com/repos/$REPO/releases/latest"
+    source="$REPO"
+  fi
   if [ -n "$version" ]; then
     tag="$version"
   else
-    tag=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
-    [ -n "$tag" ] || fail "could not find the latest release of $REPO"
+    tag=$(with_token curl -fsSL "$latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1) ||
+      fail "could not read the latest release of $source (check the address, and that the token can read the project)"
+    [ -n "$tag" ] || fail "could not find the latest release of $source"
+  fi
+  # GitLab keeps a release's files in the project's generic package registry, under the release's tag.
+  if [ -n "$gitlab" ]; then
+    base="$(gitlab_project_api)/packages/generic/opencode/$tag"
+  else
+    base="https://github.com/$REPO/releases/download/$tag"
   fi
   # OPENCODE_SDD_BASE_URL serves the files from elsewhere, such as a local copy for testing.
-  base="${OPENCODE_SDD_BASE_URL:-https://github.com/$REPO/releases/download/$tag}"
+  base="${OPENCODE_SDD_BASE_URL:-$base}"
   archive="opencode-$target.tar.gz"
   work=$(mktemp -d)
   # Expanded now: the trap runs after this function's locals are gone.

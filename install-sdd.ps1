@@ -7,6 +7,10 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.0.0
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Uninstall
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
+#
+# From a GitLab copy of the fork, with a token that can read it in OPENCODE_SDD_GITLAB_TOKEN (see README.md):
+#   $h = @{ "PRIVATE-TOKEN" = $env:OPENCODE_SDD_GITLAB_TOKEN }
+#   & ([scriptblock]::Create((irm -Headers $h "https://gitlab.example.com/api/v4/projects/sd%2Fopencode/repository/files/install-sdd.ps1/raw?ref=sdd-release"))) -GitLab https://gitlab.example.com
 param(
   # A release such as sdd-v1.0.0; the latest when empty.
   [string]$Version = $env:OPENCODE_SDD_VERSION,
@@ -18,7 +22,12 @@ param(
   [switch]$NoModifyPath,
   # Also install the EU profile as the system configuration, which users can't override, and the EU residency policy
   # beside it. Needs an Administrator PowerShell. See compliance/README.md.
-  [switch]$EuProfile
+  [switch]$EuProfile,
+  # Install from a GitLab server's copy of the fork instead of GitHub, such as https://gitlab.example.com. Reads a token
+  # that can read the project from OPENCODE_SDD_GITLAB_TOKEN.
+  [string]$GitLab = "",
+  # The project on that GitLab server.
+  [string]$Project = "sd/opencode"
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,7 +81,7 @@ function Disable-Updates {
 function Get-File([string]$Url, [string]$OutFile) {
   for ($attempt = 1; $attempt -le 5; $attempt++) {
     try {
-      Invoke-WebRequest -UseBasicParsing $Url -OutFile $OutFile
+      Invoke-WebRequest -UseBasicParsing $Url -OutFile $OutFile -Headers (Get-TokenHeaders)
       return
     }
     catch {
@@ -80,6 +89,18 @@ function Get-File([string]$Url, [string]$OutFile) {
       Start-Sleep -Seconds (2 * $attempt)
     }
   }
+}
+
+# The GitLab token as a request header when installing from GitLab. It stays in this process, so it never shows in the
+# process list or the shell's history.
+function Get-TokenHeaders {
+  if (-not $GitLab) { return @{} }
+  return @{ "PRIVATE-TOKEN" = $env:OPENCODE_SDD_GITLAB_TOKEN }
+}
+
+# The GitLab project's API address, with its path encoded as GitLab expects.
+function Get-GitLabProjectApi {
+  return "$($GitLab.TrimEnd('/'))/api/v4/projects/$([Uri]::EscapeDataString($Project))"
 }
 
 # The checksum checksums.txt lists for a release file, or nothing when the release doesn't have it.
@@ -210,13 +231,27 @@ function Remove-FromPath {
 function Install-OpenCode {
   # Windows on Arm runs the x64 build.
   if (-not [Environment]::Is64BitOperatingSystem) { throw "OpenCode needs 64-bit Windows." }
+  if ($GitLab) {
+    if (-not $env:OPENCODE_SDD_GITLAB_TOKEN) { throw "Set OPENCODE_SDD_GITLAB_TOKEN to a token that can read $Project on $GitLab." }
+    if (-not $GitLab.StartsWith("https://")) {
+      Write-Host "Warning: $GitLab is not HTTPS, so the token and the downloads cross the network unencrypted."
+    }
+    $latest = "$(Get-GitLabProjectApi)/releases/permalink/latest"
+    $source = "$Project on $GitLab"
+  }
+  else {
+    $latest = "https://api.github.com/repos/$Repo/releases/latest"
+    $source = $Repo
+  }
   $tag = $Version
   if (-not $tag) {
-    $tag = (Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$Repo/releases/latest").tag_name
-    if (-not $tag) { throw "Could not find the latest release of $Repo." }
+    $tag = (Invoke-RestMethod -UseBasicParsing $latest -Headers (Get-TokenHeaders)).tag_name
+    if (-not $tag) { throw "Could not find the latest release of $source." }
   }
+  # GitLab keeps a release's files in the project's generic package registry, under the release's tag.
+  $base = if ($GitLab) { "$(Get-GitLabProjectApi)/packages/generic/opencode/$tag" } else { "https://github.com/$Repo/releases/download/$tag" }
   # OPENCODE_SDD_BASE_URL serves the files from elsewhere, such as a local copy for testing.
-  $base = if ($env:OPENCODE_SDD_BASE_URL) { $env:OPENCODE_SDD_BASE_URL } else { "https://github.com/$Repo/releases/download/$tag" }
+  if ($env:OPENCODE_SDD_BASE_URL) { $base = $env:OPENCODE_SDD_BASE_URL }
   $archive = "opencode-windows-x64.zip"
   $work = Join-Path ([IO.Path]::GetTempPath()) ("opencode-sdd-" + [Guid]::NewGuid())
   New-Item -ItemType Directory -Force -Path $work | Out-Null

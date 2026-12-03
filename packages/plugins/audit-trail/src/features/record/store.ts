@@ -97,7 +97,8 @@ async function newestChainFile(directory: string, except: string) {
   const dated = await Promise.all(
     names.map(async (name) => ({ name, modified: (await stat(path.join(directory, name))).mtimeMs })),
   )
-  const newest = dated.toSorted((a, b) => b.modified - a.modified)[0]
+  // Files written within one clock tick share a modification time; their names, which start with the date, then decide.
+  const newest = dated.toSorted((a, b) => b.modified - a.modified || b.name.localeCompare(a.name))[0]
   return newest ? { name: newest.name, hash: await lastHash(path.join(directory, newest.name)) } : undefined
 }
 

@@ -74,6 +74,32 @@ On Windows (PowerShell):
 irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 ```
 
+#### Installing from a GitLab copy
+
+An organisation can keep its own copy of this fork on GitLab, which builds and publishes the same releases after its checks and security scans pass. A private project needs a token for each install:
+
+1. In GitLab, create a token that can read the project: a personal access token with the `read_api` scope, or a project access token with the Reporter role and `read_api`.
+2. Put it in `OPENCODE_SDD_GITLAB_TOKEN`, without typing it into the command itself, so it stays out of your shell history. Replace `https://gitlab.example.com` with your server's address and `sd%2Fopencode` with the project's path, its `/` written as `%2F`.
+
+On macOS or Linux:
+
+```bash
+read -rs OPENCODE_SDD_GITLAB_TOKEN && export OPENCODE_SDD_GITLAB_TOKEN
+curl -fsSL -H "PRIVATE-TOKEN: $OPENCODE_SDD_GITLAB_TOKEN" \
+  "https://gitlab.example.com/api/v4/projects/sd%2Fopencode/repository/files/install-sdd.sh/raw?ref=sdd-release" \
+  | bash -s -- --gitlab https://gitlab.example.com
+```
+
+On Windows (PowerShell):
+
+```powershell
+$env:OPENCODE_SDD_GITLAB_TOKEN = Read-Host -MaskInput "GitLab token"
+$h = @{ "PRIVATE-TOKEN" = $env:OPENCODE_SDD_GITLAB_TOKEN }
+& ([scriptblock]::Create((irm -Headers $h "https://gitlab.example.com/api/v4/projects/sd%2Fopencode/repository/files/install-sdd.ps1/raw?ref=sdd-release"))) -GitLab https://gitlab.example.com
+```
+
+The installers take the same options as above (`--version`, `--eu-profile`, `--uninstall`, and `-Version`, `-EuProfile`, `-Uninstall` on Windows), plus `--project` / `-Project` when the project isn't `sd/opencode`. They check every file against the release's `checksums.txt`. Use an HTTPS address: over plain HTTP the token and the downloads cross the network unencrypted, and the installers warn about it.
+
 To use a local model server such as Unsloth Studio, point the local-discovery plugin at it when you launch. On macOS or Linux:
 
 ```bash

@@ -1,36 +1,379 @@
-# Keeps a GitLab copy of this fork in step with upstream OpenCode. A scheduled pipeline (variable UPSTREAM_SYNC=true)
-# copies upstream's dev branch to `upstream-dev` and opens a merge request from it into the default branch, which a
-# person reviews and merges. An open merge request picks up later copies by itself. The job needs
-# UPSTREAM_SYNC_TOKEN, a project access token with the api and write_repository scopes. Nothing else runs on GitLab.
+# CI for the GitLab copy of this fork. GitHub ignores this file.
+#
+# - Merge requests and the default branch run the checks, the unit tests and the security scans.
+# - The nightly schedule (UPSTREAM_SYNC=true) only runs upstream-sync, which proposes upstream OpenCode's changes as a
+#   merge request; that merge request then runs everything above.
+# - A tag such as sdd-v1.2.3 runs everything above, then builds, checks and publishes a release: binaries, plugins,
+#   compliance settings, SBOMs and scan reports, with checksums, in the package registry and as a GitLab release.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request is tested by the merge request's pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^sdd-v/
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+include:
+  # GitLab's free SAST (Semgrep); its report is gated by sast-gate below.
+  - template: Jobs/SAST.gitlab-ci.yml
+
+stages: [sync, check, test, security, gate, build, verify, publish]
+
+variables:
+  # SAST runs in merge request pipelines too, not only on branches.
+  AST_ENABLE_MR_PIPELINES: "true"
+
+default:
+  tags: [docker]
+  interruptible: true
+
+.verify:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+.bun:
+  extends: .verify
+  image: oven/bun:1.4.4
+  variables:
+    GIT_DEPTH: "20"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+  cache:
+    key:
+      files: [bun.lock]
+    paths: [.cache/bun]
+    policy: pull-push
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl >/dev/null
+    - bun install --frozen-lockfile
+
+lint:
+  extends: .bun
+  stage: check
+  script:
+    - bun run lint
+    - bun run test:effect-simplification-rules
+    - bun run lint:effect-simplifications
+
+typecheck:
+  extends: .bun
+  stage: check
+  script:
+    - bun run typecheck:tsc
+
+unit-tests:
+  extends: .bun
+  stage: test
+  needs: []
+  timeout: 90 minutes
+  script:
+    # Tests may not download ripgrep; same version as packages/core/src/ripgrep/binary.ts.
+    - curl -fsSL https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz
+      | tar -xz --strip-components=1 -C /usr/local/bin ripgrep-15.1.0-x86_64-unknown-linux-musl/rg
+    # Electron's runtime libraries, which GitHub's Ubuntu runners have and the Bun image does not.
+    - apt-get install -y -qq --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgbm1
+      libgtk-3-0 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2 libpango-1.0-0 libcairo2
+      libxshmfence1 libx11-xcb1 xz-utils >/dev/null
+    # Node, which some tests run beside Bun, as GitHub's workflow sets up.
+    - curl -fsSL https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /usr/local
+      --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
+    # Tests run as an ordinary user, as on GitHub's runners: some check that unwritable folders are refused, which root
+    # can always write.
+    - useradd --create-home ci && chown -R ci "$CI_PROJECT_DIR"
+    - runuser -u ci -- git config --global user.email "ci@opencode.local"
+    - runuser -u ci -- git config --global user.name "opencode ci"
+    - runuser -u ci -- git config --global --add safe.directory "$CI_PROJECT_DIR"
+    # GitHub's runners give the suites 4 CPUs with three at a time; on fewer CPUs, frame-paced TUI tests run out of
+    # frames, so fewer suites run at once.
+    - echo "CPUs $(nproc), memory $(free -g 2>/dev/null | awk '/Mem/ {print $2}') GiB"
+    - suites=$(( $(nproc) / 2 )); [ "$suites" -lt 1 ] && suites=1; [ "$suites" -gt 3 ] && suites=3
+    # --continue reports every package's failures, not only the first one's.
+    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue
+
+secrets:
+  extends: .verify
+  stage: security
+  needs: []
+  image:
+    name: zricethezav/gitleaks:v8.28.0
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    # Every commit, not only the latest: a secret must never have been committed. Findings reviewed as not secrets are
+    # listed by fingerprint in upstream's .gitleaksignore and in .gitlab/gitleaksignore; anything else fails.
+    - mkdir -p /tmp/allow && cat .gitleaksignore .gitlab/gitleaksignore > /tmp/allow/.gitleaksignore
+    - gitleaks git . --redact --no-banner --gitleaks-ignore-path /tmp/allow --report-format json --report-path gitleaks.json
+  artifacts:
+    when: always
+    paths: [gitleaks.json]
+
+dependency-audit:
+  extends: .bun
+  stage: security
+  needs: []
+  script:
+    # bun audit exits non-zero whenever it finds anything; the gate decides.
+    - bun audit --prod --json > bun-audit.json || true
+    - bun .gitlab/ci/audit-gate.ts bun-audit.json
+  artifacts:
+    when: always
+    paths: [bun-audit.json]
+
+trivy:
+  extends: .verify
+  stage: security
+  needs: []
+  image:
+    name: aquasec/trivy:0.69.1
+    entrypoint: [""]
+  variables:
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.cache/trivy
+  cache:
+    key: trivy
+    paths: [.cache/trivy]
+  script:
+    # The full report, kept as an artifact: vulnerabilities, secrets and misconfigurations.
+    - trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json .
+    - trivy convert --format table trivy.json
+    # The gate: fixable high or critical vulnerabilities not accepted in .gitlab/trivyignore.yaml. Bun's lockfile is
+    # gated by dependency-audit, since Trivy does not read it.
+    - trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs node_modules
+      --ignorefile .gitlab/trivyignore.yaml --exit-code 1 .
+  artifacts:
+    when: always
+    paths: [trivy.json]
+
+# The SAST template's job; keep it out of the nightly sync pipeline.
+semgrep-sast:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+sast-gate:
+  extends: .verify
+  stage: gate
+  image: oven/bun:1.4.4
+  needs:
+    - job: semgrep-sast
+      artifacts: true
+  variables:
+    GIT_DEPTH: "1"
+  script:
+    - bun .gitlab/ci/sast-gate.ts gl-sast-report.json
+
+.release:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
+
+# Builds the release only once every check, test and security gate of this tag's pipeline has passed.
+release-build:
+  extends: .release
+  stage: build
+  image: oven/bun:1.4.4
+  needs: [lint, typecheck, unit-tests, secrets, dependency-audit, trivy, sast-gate]
+  timeout: 60 minutes
+  variables:
+    GIT_DEPTH: "20"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+  cache:
+    key:
+      files: [bun.lock]
+    paths: [.cache/bun]
+    policy: pull
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl jq zip >/dev/null
+    - bun install --frozen-lockfile
+    # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
+    # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
+    - export VERSION="$(jq -r .version packages/cli/package.json)+sdd.${CI_COMMIT_TAG#sdd-v}"
+    # Its own channel, so a build is never taken for the public release and never updates itself to it.
+    - (cd packages/cli && OPENCODE_CHANNEL=sdd-release OPENCODE_VERSION="$VERSION" BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build)
+    - rm -rf packages/cli/dist/.bun && mkdir -p release
+    - |
+      for target in darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64; do
+        bin="packages/cli/dist/cli-$target/bin"
+        if [ "$target" = windows-x64 ]; then
+          (cd "$bin" && zip -q "$CI_PROJECT_DIR/release/opencode-$target.zip" opencode.exe)
+        else
+          tar -czf "release/opencode-$target.tar.gz" -C "$bin" opencode
+        fi
+      done
+      echo "$VERSION" > release/version.txt
+    # The installers unpack this into OpenCode's global plugins folder: each plugin's package.json, README and the files
+    # it publishes; OpenCode supplies effect and @opencode/plugin, and the terminal UI solid-js and @opentui.
+    - |
+      out=/tmp/plugins
+      for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight; do
+        src="packages/plugins/$plugin"
+        dest="$out/sdd-$plugin"
+        mkdir -p "$dest"
+        cp "$src/package.json" "$src/README.md" "$dest/"
+        jq -r '.files[]' "$src/package.json" | while read -r item; do
+          mkdir -p "$dest/$(dirname "$item")"
+          cp -R "$src/$item" "$dest/$item"
+        done
+      done
+      find "$out" -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) -delete
+      if grep -rlE "from \"(solid-js|@opentui/)" "$out" --include='*.ts'; then
+        echo "These .ts files import solid-js or @opentui; rename them to .tsx" >&2
+        exit 1
+      fi
+      tar -czf release/opencode-plugins.tar.gz -C "$out" .
+      (cd "$out" && zip -qr "$CI_PROJECT_DIR/release/opencode-plugins.zip" .)
+      for name in eu-profile eu-residency audit-trail data-protection ai-oversight; do
+        cp "compliance/$name.jsonc" "release/opencode-$name.jsonc"
+      done
+    # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
+    - bun .gitlab/ci/sbom.ts "$VERSION" > release/opencode-sbom-bun.cdx.json
+    # The binary starts with this release's version and loads the eleven plugins with a server part, in a fresh home.
+    - |
+      mkdir -p /tmp/smoke/home/.config/opencode/plugins
+      tar -xzf release/opencode-linux-x64.tar.gz -C /tmp/smoke
+      /tmp/smoke/opencode --version | tee /dev/stderr | grep -F "$VERSION"
+      tar -xzf release/opencode-plugins.tar.gz -C /tmp/smoke/home/.config/opencode/plugins
+      export HOME=/tmp/smoke/home
+      unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight) ' | sort -u | wc -l | tr -d ' '; }
+      for attempt in $(seq 1 20); do
+        list=$(/tmp/smoke/opencode plugin list 2>&1 || true)
+        [ "$(loaded)" = 11 ] && break
+        sleep 3
+      done
+      printf '%s\n' "$list"
+      /tmp/smoke/opencode service stop || true
+      [ "$(loaded)" = 11 ]
+      printf '%s\n' "$list" | grep -F "/sdd-session-cost"
+  artifacts:
+    paths: [release/]
+    expire_in: 1 week
+
+# Scans what the release ships: no secret in any file, and an SBOM and vulnerability report for each dependency set.
+release-scan:
+  extends: .release
+  stage: verify
+  needs: [release-build]
+  image:
+    name: aquasec/trivy:0.69.1
+    entrypoint: [""]
+  variables:
+    GIT_DEPTH: "1"
+    TRIVY_CACHE_DIR: $CI_PROJECT_DIR/.cache/trivy
+  cache:
+    key: trivy
+    paths: [.cache/trivy]
+  script:
+    - mkdir -p /tmp/unpacked/plugins
+    - for archive in release/*.tar.gz; do mkdir -p "/tmp/unpacked/$(basename "$archive" .tar.gz)" && tar -xzf "$archive" -C "/tmp/unpacked/$(basename "$archive" .tar.gz)"; done
+    - cp release/*.jsonc /tmp/unpacked/
+    # The gate: no secret anywhere in what is shipped.
+    - trivy fs --scanners secret --exit-code 1 /tmp/unpacked
+    # Reports published with the release: the Bun packages' vulnerabilities, and an SBOM of the other lockfiles.
+    - trivy sbom --format json --output release/opencode-sbom-bun.vulnerabilities.json release/opencode-sbom-bun.cdx.json
+    - trivy fs --format cyclonedx --skip-dirs node_modules --output release/opencode-sbom-other.cdx.json .
+  artifacts:
+    paths: [release/]
+    expire_in: 1 week
+
+# Publishes the release: every file with its checksum in the package registry, and a GitLab release linking them.
+release-publish:
+  extends: .release
+  stage: publish
+  needs: [release-scan]
+  image: alpine:3.21
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - apk add --no-cache curl jq coreutils
+    - (cd release && sha256sum opencode-* version.txt > checksums.txt && cat checksums.txt)
+    - registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/opencode/$CI_COMMIT_TAG"
+    - |
+      for file in release/*; do
+        curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" "$registry/$(basename "$file")" >/dev/null
+        echo "Uploaded $(basename "$file")"
+      done
+    - |
+      links=$(for file in release/*; do
+        name=$(basename "$file")
+        jq -n --arg name "$name" --arg url "$registry/$name" '{name: $name, url: $url, link_type: (if ($name | test("^opencode-(darwin|linux|windows)")) then "package" else "other" end)}'
+      done | jq -s .)
+      jq -n --arg tag "$CI_COMMIT_TAG" --arg sha "$CI_COMMIT_SHA" --arg version "$(cat release/version.txt)" --argjson links "$links" '{
+        tag_name: $tag,
+        name: ("OpenCode " + $version),
+        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s twelve plugins (opencode-plugins.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
+        assets: {links: $links}
+      }' > release.json
+      curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @release.json \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" >/dev/null
+      echo "Published release $CI_COMMIT_TAG"
 
 upstream-sync:
+  stage: sync
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_SYNC == "true"
-  tags: [docker]
   image: alpine:3.21
   variables:
     GIT_DEPTH: "0"
     UPSTREAM_URL: https://github.com/sst/opencode.git
     UPSTREAM_BRANCH: dev
   script:
-    - apk add --no-cache git curl
+    - apk add --no-cache git curl jq
+    - git config user.email "ci@opencode.local" && git config user.name "upstream sync"
     - git fetch --no-tags "$UPSTREAM_URL" "+refs/heads/$UPSTREAM_BRANCH:refs/remotes/upstream/$UPSTREAM_BRANCH"
     - behind=$(git rev-list --count "HEAD..upstream/$UPSTREAM_BRANCH")
     - echo "$CI_DEFAULT_BRANCH is $behind commits behind upstream $UPSTREAM_BRANCH"
-    # upstream-dev is a copy of upstream, so it follows upstream even if upstream rewrites history.
-    - git push --force -o ci.skip
-      "$CI_SERVER_PROTOCOL://oauth2:$UPSTREAM_SYNC_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git"
-      "refs/remotes/upstream/$UPSTREAM_BRANCH:refs/heads/upstream-dev"
+    - repo="$CI_SERVER_PROTOCOL://oauth2:$UPSTREAM_SYNC_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git"
+    # upstream-dev is an exact copy of upstream, so it follows upstream even if upstream rewrites history.
+    - git push --force -o ci.skip "$repo" "refs/remotes/upstream/$UPSTREAM_BRANCH:refs/heads/upstream-dev"
+    - if [ "$behind" -eq 0 ]; then exit 0; fi
+    - 'api() { curl -sf --header "PRIVATE-TOKEN: $UPSTREAM_SYNC_TOKEN" "$@"; }'
+    # The merge request comes from upstream-sync, the default branch with upstream merged in: it carries this pipeline
+    # file, so its pipeline tests exactly what merging would produce.
     - |
-      if [ "$behind" -eq 0 ]; then exit 0; fi
-      open=$(curl -sf --header "PRIVATE-TOKEN: $UPSTREAM_SYNC_TOKEN" \
-        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests?state=opened&source_branch=upstream-dev&target_branch=$CI_DEFAULT_BRANCH")
-      if [ "$open" != "[]" ]; then echo "The merge request is open and now has the latest upstream commits"; exit 0; fi
-      curl -sf --request POST --header "PRIVATE-TOKEN: $UPSTREAM_SYNC_TOKEN" \
-        --data-urlencode "source_branch=upstream-dev" \
-        --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
-        --data-urlencode "title=chore: sync with upstream OpenCode" \
-        --data-urlencode "description=Brings in upstream OpenCode's $UPSTREAM_BRANCH branch ($UPSTREAM_URL). The scheduled upstream-sync pipeline keeps this merge request current; review and merge it to update $CI_DEFAULT_BRANCH." \
-        --data-urlencode "remove_source_branch=false" \
-        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests" >/dev/null
-      echo "Opened a merge request from upstream-dev into $CI_DEFAULT_BRANCH"
+      if git merge --no-ff --no-edit -m "chore: merge upstream OpenCode $UPSTREAM_BRANCH" "upstream/$UPSTREAM_BRANCH"; then
+        git push --force "$repo" HEAD:refs/heads/upstream-sync
+        open=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests?state=opened&source_branch=upstream-sync&target_branch=$CI_DEFAULT_BRANCH" | jq length)
+        if [ "$open" -gt 0 ]; then echo "The open merge request now has the latest upstream merge"; exit 0; fi
+        api --request POST \
+          --data-urlencode "source_branch=upstream-sync" \
+          --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
+          --data-urlencode "title=chore: sync with upstream OpenCode" \
+          --data-urlencode "description=Merges upstream OpenCode's $UPSTREAM_BRANCH ($UPSTREAM_URL) into $CI_DEFAULT_BRANCH. The nightly upstream-sync pipeline refreshes this merge request; its pipeline must pass before it can be merged." \
+          --data-urlencode "remove_source_branch=false" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests" >/dev/null
+        echo "Opened a merge request from upstream-sync into $CI_DEFAULT_BRANCH"
+        exit 0
+      fi
+      # A conflict needs a person: upstream-sync is left as it is, so work pushed there by hand survives, and an issue
+      # says what conflicts and how to merge.
+      files=$(git diff --name-only --diff-filter=U | sed 's/^/- /')
+      git merge --abort
+      title="Upstream sync needs a manual merge"
+      body="Merging upstream OpenCode's $UPSTREAM_BRANCH into $CI_DEFAULT_BRANCH conflicts in:
+
+      $files
+
+      Merge it by hand, then push; the merge request from upstream-sync runs the pipeline:
+
+          git fetch gitlab
+          git checkout -B upstream-sync gitlab/$CI_DEFAULT_BRANCH
+          git merge gitlab/upstream-dev
+          # resolve, commit
+          git push --force gitlab upstream-sync"
+      issue=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues?state=opened&search=$(printf %s "$title" | jq -sRr @uri)&in=title" | jq '.[0].iid // empty')
+      if [ -n "$issue" ]; then
+        api --request POST --data-urlencode "body=Still conflicting on $(date -u +%F):
+
+      $files" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues/$issue/notes" >/dev/null
+      else
+        api --request POST --data-urlencode "title=$title" --data-urlencode "description=$body" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues" >/dev/null
+      fi
+      echo "Merging conflicts; see the issue \"$title\""
+      exit 1
