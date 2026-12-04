@@ -18,7 +18,7 @@ case "$code" in
     ;;
 esac
 
-if [ -n "${CI_COMMIT_TAG:-}" ]; then title="Release $CI_COMMIT_TAG deep scan"; else title="Nightly $CI_COMMIT_REF_NAME standard scan"; fi
+title="$CI_COMMIT_REF_NAME $STRIX_MODE scan"
 run="$(date -u +%Y%m%dT%H%M%SZ)-$CI_PIPELINE_ID"
 python3 .gitlab/ci/strix-report.py run strix/out "history/runs/$run" "$title"
 python3 .gitlab/ci/strix-report.py site history public

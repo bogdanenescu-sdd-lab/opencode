@@ -141,8 +141,8 @@ def render_site(history, public):
         public / "index.html",
         "Strix security scans",
         "<h1>Strix security scans</h1>"
-        '<p class="muted">AI penetration tests of OpenCode: a deep scan of every release and a standard scan of the '
-        "default branch every night. Findings are the model's claims and need checking before they are acted on.</p>"
+        '<p class="muted">AI penetration tests of OpenCode, run on demand from GitLab. Findings are the model\'s claims '
+        "and need checking before they are acted on.</p>"
         + (
             f"<table><tr><th>Scan</th><th>Date</th><th>Commit</th><th>Result</th>{headers}</tr>{rows}</table>"
             if rows

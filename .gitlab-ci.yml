@@ -5,10 +5,10 @@
 #   merge request; that merge request then runs everything above.
 # - A tag such as sdd-v1.2.3 runs everything above, then builds, checks and publishes a release: binaries, plugins,
 #   compliance settings, SBOMs and scan reports, with checksums, in the package registry and as a GitLab release.
-# - Strix, an AI penetration tester, attacks each published release (deep scan), a nightly build of the default branch
-#   (standard scan, on the schedule with STRIX_SCAN=true) and each merge request (quick scan, in a child pipeline once
-#   the checks pass). It reports and never blocks: findings show as a warning, and only a scan that could not run
-#   fails. Release and nightly reports are published on the project's GitLab Pages site.
+# - Strix, an AI penetration tester, runs only on demand: Build > Pipelines > Run pipeline on a protected branch or tag
+#   with STRIX_SCAN=true. That pipeline only builds, scans and publishes the report on the project's GitLab Pages site;
+#   the checks above are skipped. It reports and never blocks: findings show as a warning, and only a scan that could
+#   not run fails.
 
 workflow:
   rules:
@@ -31,6 +31,15 @@ stages: [sync, check, test, security, gate, build, verify, publish, pentest, rep
 variables:
   # SAST runs in merge request pipelines too, not only on branches.
   AST_ENABLE_MR_PIPELINES: "true"
+  # Offered in the Run pipeline form.
+  STRIX_SCAN:
+    value: "false"
+    options: ["false", "true"]
+    description: Run only a Strix penetration test of this branch or tag (protected refs only) and publish its report.
+  STRIX_MODE:
+    value: standard
+    options: [quick, standard, deep]
+    description: Depth of the Strix scan when STRIX_SCAN is true.
 
 default:
   tags: [docker]
@@ -38,7 +47,7 @@ default:
 
 .verify:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $STRIX_SCAN == "true"
       when: never
     - when: on_success
 
@@ -174,7 +183,7 @@ trivy:
 # The SAST template's job; keep it out of the nightly sync pipeline.
 semgrep-sast:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $STRIX_SCAN == "true"
       when: never
     - when: on_success
 
@@ -410,53 +419,35 @@ upstream-sync:
       echo "Merging conflicts; see the issue \"$title\""
       exit 1
 
-# Strix: the job templates and the Strix runner's requirements are in .gitlab/ci/strix.yml.
-strix-release:
-  extends: .strix
-  stage: pentest
-  rules:
-    - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
-  needs:
-    - job: release-build
-      artifacts: true
-    - job: release-publish
-      artifacts: false
-  script:
-    - .gitlab/ci/strix.sh deep release/opencode-linux-x64.tar.gz
-
-strix-nightly-build:
+# Strix, on demand only: the job templates and the Strix runner's requirements are in .gitlab/ci/strix.yml.
+strix-build:
   extends: .strix-build
   stage: build
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
 
-strix-nightly:
+strix-scan:
   extends: .strix
   stage: pentest
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
   needs:
-    - job: strix-nightly-build
+    - job: strix-build
       artifacts: true
   script:
-    - .gitlab/ci/strix.sh standard release/opencode-linux-x64.tar.gz
+    - .gitlab/ci/strix.sh "$STRIX_MODE" release/opencode-linux-x64.tar.gz
 
-# Publishes the release and nightly scans as a GitLab Pages site. Each deployment replaces the whole site, so the
-# rendered history of earlier scans is kept as a generic package and extended here; one job at a time updates it.
+# Publishes the scan on the project's GitLab Pages site, even when it found something or could not run. Each
+# deployment replaces the whole site, so the rendered history of earlier scans is kept as a generic package and
+# extended here; one job at a time updates it.
 pages:
   extends: .strix-report
   stage: report
   rules:
-    - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
-      when: always
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
       when: always
   needs:
-    - job: strix-release
-      optional: true
-      artifacts: true
-    - job: strix-nightly
-      optional: true
+    - job: strix-scan
       artifacts: true
   resource_group: strix-pages
   script:
@@ -464,14 +455,3 @@ pages:
   artifacts:
     paths: [public]
     expire_in: 30 days
-
-# Each merge request pipeline ends with a quick Strix scan in a child pipeline (.gitlab/ci/strix-mr.yml). The merge
-# request pipeline does not wait for it; its report is an artifact of the child pipeline's strix-mr-report job.
-strix-mr:
-  stage: pentest
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  variables:
-    STRIX_MR_IID: $CI_MERGE_REQUEST_IID
-  trigger:
-    include: .gitlab/ci/strix-mr.yml

@@ -1,5 +1,4 @@
-# Strix job templates, shared by the main pipeline (releases, nightly) and the merge request child pipeline
-# (.gitlab/ci/strix-mr.yml).
+# Strix job templates for the on-demand scan in .gitlab-ci.yml.
 
 # Strix runs on its own runner (tag strix), which must be privileged for Docker-in-Docker and share /certs/client with
 # its services. Its model settings are CI variables of the strix environment, so no other job can read the key.
@@ -43,7 +42,7 @@
     expire_in: 90 days
     paths: [strix/out/]
 
-# A Linux build of the commit under test, for scans that do not have a release build.
+# A Linux build of the commit under test.
 .strix-build:
   image: oven/bun:1.4.4
   timeout: 30 minutes
