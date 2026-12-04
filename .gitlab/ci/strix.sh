@@ -26,6 +26,10 @@ for attempt in $(seq 1 60); do
   fi
   if [ "$attempt" = 60 ]; then
     echo "Docker did not start; the strix runner must be privileged and share /certs/client with its services" >&2
+    echo "dind resolves to: $(getent hosts dind || echo nothing)" >&2
+    ls -l "$DOCKER_CERT_PATH" >&2 || true
+    curl -sS --cacert "$DOCKER_CERT_PATH/ca.pem" --cert "$DOCKER_CERT_PATH/cert.pem" --key "$DOCKER_CERT_PATH/key.pem" \
+      "https://dind:2376/_ping" >&2 || true
     exit 1
   fi
   sleep 2
