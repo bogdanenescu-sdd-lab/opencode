@@ -18,7 +18,7 @@ case "$code" in
     ;;
 esac
 
-title="$CI_COMMIT_REF_NAME $STRIX_MODE scan"
+title="$CI_COMMIT_REF_NAME $(cat release/strix-mode) scan"
 run="$(date -u +%Y%m%dT%H%M%SZ)-$CI_PIPELINE_ID"
 python3 .gitlab/ci/strix-report.py run strix/out "history/runs/$run" "$title"
 python3 .gitlab/ci/strix-report.py site history public

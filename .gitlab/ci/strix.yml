@@ -54,7 +54,7 @@
     - (cd packages/cli && OPENCODE_CHANNEL=sdd-nightly BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build --single)
     - mkdir -p release && tar -czf release/opencode-linux-x64.tar.gz -C packages/cli/dist/cli-linux-x64/bin opencode
   artifacts:
-    paths: [release/opencode-linux-x64.tar.gz]
+    paths: [release/opencode-linux-x64.tar.gz, release/strix-mode]
     expire_in: 1 day
 
 # Renders a scan's results as HTML (.gitlab/ci/strix-report.py). It runs even when the scan found something or failed,

@@ -5,10 +5,9 @@
 #   merge request; that merge request then runs everything above.
 # - A tag such as sdd-v1.2.3 runs everything above, then builds, checks and publishes a release: binaries, plugins,
 #   compliance settings, SBOMs and scan reports, with checksums, in the package registry and as a GitLab release.
-# - Strix, an AI penetration tester, runs only on demand: Build > Pipelines > Run pipeline on a protected branch or tag
-#   with STRIX_SCAN=true. That pipeline only builds, scans and publishes the report on the project's GitLab Pages site;
-#   the checks above are skipped. It reports and never blocks: findings show as a warning, and only a scan that could
-#   not run fails.
+# - Strix, an AI penetration tester, runs only on demand: the manual job strix-scan in the default branch and release
+#   tag pipelines builds that commit, then strix-run scans it and pages publishes the report on the project's GitLab
+#   Pages site. It reports and never blocks: findings show as a warning, and only a scan that could not run fails.
 
 workflow:
   rules:
@@ -26,20 +25,13 @@ include:
   - template: Jobs/SAST.gitlab-ci.yml
   - local: .gitlab/ci/strix.yml
 
-stages: [sync, check, test, security, gate, build, verify, publish, pentest, report]
+stages: [sync, check, test, security, gate, build, verify, publish, strix, pentest, report]
 
 variables:
   # SAST runs in merge request pipelines too, not only on branches.
   AST_ENABLE_MR_PIPELINES: "true"
-  # Offered in the Run pipeline form.
-  STRIX_SCAN:
-    value: "false"
-    options: ["false", "true"]
-    description: Run only a Strix penetration test of this branch or tag (protected refs only) and publish its report.
-  STRIX_MODE:
-    value: standard
-    options: [quick, standard, deep]
-    description: Depth of the Strix scan when STRIX_SCAN is true.
+  # Depth of a Strix scan: quick, standard or deep. It can be changed when starting the manual strix-scan job.
+  STRIX_MODE: standard
 
 default:
   tags: [docker]
@@ -47,7 +39,7 @@ default:
 
 .verify:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" || $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - when: on_success
 
@@ -183,7 +175,7 @@ trivy:
 # The SAST template's job; keep it out of the nightly sync pipeline.
 semgrep-sast:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" || $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
     - when: on_success
 
@@ -420,34 +412,41 @@ upstream-sync:
       exit 1
 
 # Strix, on demand only: the job templates and the Strix runner's requirements are in .gitlab/ci/strix.yml.
-strix-build:
-  extends: .strix-build
-  stage: build
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
-
+# strix-scan waits for someone to start it. It is offered only on protected refs (the default branch and release tags),
+# because the Strix runner and the model key are limited to those. strix-run and pages follow it.
 strix-scan:
+  extends: .strix-build
+  stage: strix
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
+      when: manual
+      allow_failure: true
+  after_script:
+    # The scan depth chosen when starting this job, for the jobs after it.
+    - echo "$STRIX_MODE" > release/strix-mode
+
+strix-run:
   extends: .strix
   stage: pentest
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
   needs:
-    - job: strix-build
+    - job: strix-scan
       artifacts: true
   script:
-    - .gitlab/ci/strix.sh "$STRIX_MODE" release/opencode-linux-x64.tar.gz
+    - .gitlab/ci/strix.sh "$(cat release/strix-mode)" release/opencode-linux-x64.tar.gz
 
-# Publishes the scan on the project's GitLab Pages site, even when it found something or could not run. Each
-# deployment replaces the whole site, so the rendered history of earlier scans is kept as a generic package and
-# extended here; one job at a time updates it.
+# Publishes the scan on the project's GitLab Pages site. Each deployment replaces the whole site, so the rendered
+# history of earlier scans is kept as a generic package and extended here; one job at a time updates it.
 pages:
   extends: .strix-report
   stage: report
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web" && $STRIX_SCAN == "true"
-      when: always
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
   needs:
     - job: strix-scan
+      artifacts: true
+    - job: strix-run
       artifacts: true
   resource_group: strix-pages
   script:
