@@ -1,0 +1,60 @@
+# Strix job templates, shared by the main pipeline (releases, nightly) and the merge request child pipeline
+# (.gitlab/ci/strix-mr.yml).
+
+# Strix runs on its own runner (tag strix), which must be privileged for Docker-in-Docker and share /certs/client with
+# its services. Its model settings are CI variables of the strix environment, so no other job can read the key.
+.strix:
+  tags: [strix]
+  image: python:3.13-slim-bookworm
+  services:
+    - name: docker:28-dind
+      alias: dind
+  environment:
+    name: strix
+    action: verify
+  timeout: 6 hours
+  interruptible: false
+  variables:
+    DOCKER_HOST: tcp://dind:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+    STRIX_VERSION: "1.8.0"
+    STRIX_IMAGE: ghcr.io/usestrix/strix-sandbox:1.4.2@sha256:3f1bf575830745935d8102aadcf70de66e4c3df174ecc375c715c51bf81ca719
+    STRIX_TELEMETRY: "false"
+    STRIX_MAX_TURNS: "300"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates >/dev/null
+    - pip install --quiet --no-cache-dir "strix-agent==$STRIX_VERSION"
+  # Exit code 2 means findings: a warning, not a failure.
+  allow_failure:
+    exit_codes: [2]
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: [strix/out/]
+
+# A Linux build of the commit under test, for scans that do not have a release build.
+.strix-build:
+  image: oven/bun:1.4.4
+  timeout: 30 minutes
+  variables:
+    GIT_DEPTH: "20"
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates unzip >/dev/null
+    - bun install --frozen-lockfile
+    - (cd packages/cli && OPENCODE_CHANNEL=sdd-nightly BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build --single)
+    - mkdir -p release && tar -czf release/opencode-linux-x64.tar.gz -C packages/cli/dist/cli-linux-x64/bin opencode
+  artifacts:
+    paths: [release/opencode-linux-x64.tar.gz]
+    expire_in: 1 day
+
+# Renders a scan's results as HTML (.gitlab/ci/strix-report.py). It runs even when the scan found something or failed,
+# so every scan leaves a report.
+.strix-report:
+  image: python:3.13-slim-bookworm
+  interruptible: false
+  variables:
+    MARKDOWN_IT_VERSION: "3.0.0"
+  before_script:
+    - pip install --quiet --no-cache-dir "markdown-it-py==$MARKDOWN_IT_VERSION"

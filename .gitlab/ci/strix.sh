@@ -81,4 +81,6 @@ strix --non-interactive \
 cp /tmp/server.log "$work/out/opencode-server.log"
 # The reports name the server's password; it changes every run and the server is gone, but keep it out anyway.
 find "$work/out" -type f -exec sed -i "s|$password|[server password]|g" {} +
+# The report jobs read this to tell a clean scan (0) and one with findings (2) from one that could not run.
+echo "$status" > "$work/out/exit-code"
 exit "$status"
