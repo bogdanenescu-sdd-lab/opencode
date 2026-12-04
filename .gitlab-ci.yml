@@ -34,7 +34,8 @@ variables:
   STRIX_MODE: standard
 
 default:
-  tags: [docker]
+  # The desktop runner only (danube also has the docker tag). Strix jobs set their own tag.
+  tags: [docker-desktop]
   interruptible: true
 
 .verify:
