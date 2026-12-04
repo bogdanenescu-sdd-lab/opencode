@@ -14,7 +14,7 @@
 
 # Test fixtures: fake or placeholder tokens in tests and redaction tests, WebSocket handshake examples, message IDs,
 # keyboard shortcuts, and recorded HTTP traffic whose signed download tokens expired on 2026-09-24.
-# 333 findings.
+# 334 findings.
 3b38a77c0977b03972ffd080e060e60743920ed2:packages/core/test/fixture/machine-v3.json:generic-api-key:40
 3b38a77c0977b03972ffd080e060e60743920ed2:packages/core/test/fixture/machine-v3.json:generic-api-key:46
 3cf71808c4c6cef68b57cd04cd02ae5d644582e5:packages/app/e2e/performance/timeline-stability/context-matrix.spec.ts:generic-api-key:136
@@ -43,6 +43,7 @@
 8decb0211f2eefaad13c8b6400717ca10331a0f8:packages/plugins/langfuse/src/features/trace-export/content.test.ts:private-key:52
 9e0d3976e1b45a92e51dc9a8870ab28d9de11f81:packages/app/e2e/performance/timeline-stability/context-matrix.spec.ts:generic-api-key:136
 ab20a7b4a38de6df3f4745272d13f892874417cb:packages/tui/test/config.test.tsx:generic-api-key:124
+b554ad2dedec78673d311955093147716de8c2fa:packages/server/test/defect-response.test.ts:generic-api-key:97
 badd3ea1cdbbeaf6e8d7ae73c5866cfb2a1eda0b:packages/plugin-browser/test/stream-tunnel.test.ts:generic-api-key:663
 badd3ea1cdbbeaf6e8d7ae73c5866cfb2a1eda0b:packages/server/test/browser-tunnel.test.ts:generic-api-key:37
 cc8886c8bb738a0c7e7075a57af6dedd6c4f6508:packages/ai/test/fixtures/recordings/runway-video/generates-a-video.json:jwt:172
