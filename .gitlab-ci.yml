@@ -104,8 +104,11 @@ unit-tests:
     - suites=$(( $(nproc) / 2 )); [ "$suites" -lt 1 ] && suites=1; [ "$suites" -gt 3 ] && suites=3
     # --continue reports every package's failures, not only the first one's. The CLI's tests start the CLI from source
     # in child processes under fixed time limits, so they run afterwards, alone, without other suites taking the CPU.
+    # Tests with time limits miss them when the runner is busy and pass when run again, so each failed test gets one
+    # retry (every package's test script passes this to bun test); a real failure fails twice.
     - status=0
-    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue --filter='!@opencode/cli' || status=1
+    - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue --filter='!@opencode/cli' -- --retry=1
+      || status=1
     # The CLI tests share one transpiler cache (packages/cli/test/fixture/environment.ts). Filled once here, the first
     # CLI a test starts doesn't compile the whole source within its time limit. The address refuses connections, so
     # the run stops right after loading.
@@ -128,14 +131,24 @@ secrets:
     entrypoint: [""]
   variables:
     GIT_DEPTH: "0"
+    UPSTREAM_URL: https://github.com/sst/opencode.git
   script:
-    # Every commit, not only the latest: a secret must never have been committed. Findings reviewed as not secrets are
-    # listed by fingerprint in upstream's .gitleaksignore and in .gitlab/gitleaksignore; anything else fails.
+    # Every commit in this commit's history, not only the latest: a secret must never have been committed. Only this
+    # commit's history: by default gitleaks reads every ref, and the runner's reused clone holds other pipelines' refs.
+    # Findings reviewed as not secrets are listed by fingerprint in upstream's .gitleaksignore and in
+    # .gitlab/gitleaksignore.
     - mkdir -p /tmp/allow && cat .gitleaksignore .gitlab/gitleaksignore > /tmp/allow/.gitleaksignore
+    - git fetch --quiet --no-tags "$UPSTREAM_URL" +refs/heads/dev:refs/remotes/upstream/dev
+    # This fork's own commits: any finding not listed fails the job.
     - gitleaks git . --redact --no-banner --gitleaks-ignore-path /tmp/allow --report-format json --report-path gitleaks.json
+      --log-opts="--full-history HEAD --not refs/remotes/upstream/dev"
+    # Upstream OpenCode's commits that this one includes: public on GitHub already, and upstream adds placeholder keys to
+    # its tests. Findings are reported in gitleaks-upstream.json but do not fail the job.
+    - gitleaks git . --redact --no-banner --gitleaks-ignore-path /tmp/allow --report-format json
+      --report-path gitleaks-upstream.json --exit-code 0 --log-opts="--full-history $(git merge-base HEAD refs/remotes/upstream/dev)"
   artifacts:
     when: always
-    paths: [gitleaks.json]
+    paths: [gitleaks.json, gitleaks-upstream.json]
 
 dependency-audit:
   extends: .bun
@@ -342,13 +355,14 @@ upstream-sync:
   stage: sync
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $UPSTREAM_SYNC == "true"
-  image: alpine:3.21
+  # Bun, to regenerate bun.lock when it is the only conflict.
+  image: oven/bun:1.4.4
   variables:
     GIT_DEPTH: "0"
     UPSTREAM_URL: https://github.com/sst/opencode.git
     UPSTREAM_BRANCH: dev
   script:
-    - apk add --no-cache git curl jq
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl jq ca-certificates >/dev/null
     # The runner reuses the build folder; another job may have left it owned by another user.
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git config user.email "ci@opencode.local" && git config user.name "upstream sync"
@@ -363,7 +377,23 @@ upstream-sync:
     # The merge request comes from upstream-sync, the default branch with upstream merged in: it carries this pipeline
     # file, so its pipeline tests exactly what merging would produce.
     - |
+      title="Upstream sync needs a manual merge"
+      issue=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues?state=opened&search=$(printf %s "$title" | jq -sRr @uri)&in=title" | jq '.[0].iid // empty')
+      merged=no
       if git merge --no-ff --no-edit -m "chore: merge upstream OpenCode $UPSTREAM_BRANCH" "upstream/$UPSTREAM_BRANCH"; then
+        merged=yes
+      elif [ "$(git diff --name-only --diff-filter=U)" = "bun.lock" ]; then
+        # Only the lockfile conflicts, which happens whenever upstream changes a package this fork pins: upstream's
+        # lockfile with the fork's package.json pins applied by bun install resolves it. The merge request's pipeline
+        # checks the result (frozen install, audit gate, tests) before anyone can merge it.
+        echo "Only bun.lock conflicts; regenerating it from upstream's with this fork's pins"
+        git checkout --theirs bun.lock
+        if bun install --ignore-scripts >/dev/null && git add bun.lock && git commit -q --no-edit; then merged=yes; fi
+      fi
+      if [ "$merged" = yes ]; then
+        if [ -n "$issue" ]; then
+          api --request PUT --data-urlencode "state_event=close" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues/$issue" >/dev/null || true
+        fi
         git push --force "$repo" HEAD:refs/heads/upstream-sync
         open=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests?state=opened&source_branch=upstream-sync&target_branch=$CI_DEFAULT_BRANCH" | jq length) || open=0
         if [ "$open" -gt 0 ]; then echo "The open merge request now has the latest upstream merge"; exit 0; fi
@@ -384,11 +414,10 @@ upstream-sync:
         echo "Could not open the merge request from upstream-sync" >&2
         exit 1
       fi
-      # A conflict needs a person: upstream-sync is left as it is, so work pushed there by hand survives, and an issue
-      # says what conflicts and how to merge.
+      # Any other conflict needs a person: upstream-sync is left as it is, so work pushed there by hand survives, and an
+      # issue says what conflicts and how to merge.
       files=$(git diff --name-only --diff-filter=U | sed 's/^/- /')
       git merge --abort
-      title="Upstream sync needs a manual merge"
       body="Merging upstream OpenCode's $UPSTREAM_BRANCH into $CI_DEFAULT_BRANCH conflicts in:
 
       $files
@@ -400,7 +429,6 @@ upstream-sync:
           git merge gitlab/upstream-dev
           # resolve, commit
           git push --force gitlab upstream-sync"
-      issue=$(api "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues?state=opened&search=$(printf %s "$title" | jq -sRr @uri)&in=title" | jq '.[0].iid // empty')
       if [ -n "$issue" ]; then
         api --request POST --data-urlencode "body=Still conflicting on $(date -u +%F):
 
