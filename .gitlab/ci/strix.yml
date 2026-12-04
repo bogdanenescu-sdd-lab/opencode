@@ -17,6 +17,8 @@
   variables:
     DOCKER_HOST: tcp://dind:2376
     DOCKER_TLS_CERTDIR: /certs
+    # Docker-in-Docker's certificate names only "docker" and its own host name; the service is reached as dind.
+    DOCKER_TLS_SAN: DNS:dind
     DOCKER_TLS_VERIFY: "1"
     DOCKER_CERT_PATH: /certs/client
     STRIX_VERSION: "1.8.0"
@@ -57,4 +59,5 @@
   variables:
     MARKDOWN_IT_VERSION: "3.0.0"
   before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
     - pip install --quiet --no-cache-dir "markdown-it-py==$MARKDOWN_IT_VERSION"
