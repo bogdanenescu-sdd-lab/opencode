@@ -19,6 +19,13 @@ chmod 0700 "$CI_PROJECT_DIR"
 if [ -d "$CI_PROJECT_DIR.tmp" ]; then chmod 0700 "$CI_PROJECT_DIR.tmp"; fi
 chmod -R go-rwx "$DOCKER_CERT_PATH"
 
+# The model endpoint must answer before a scan is worth starting; Strix itself only reports a timeout.
+code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $LLM_API_KEY" "$LLM_API_BASE/models" || true)
+if [ "$code" != 200 ]; then
+  echo "The model endpoint $LLM_API_BASE answered HTTP $code (000: unreachable from this job)" >&2
+  exit 1
+fi
+
 for attempt in $(seq 1 60); do
   if curl -sf --cacert "$DOCKER_CERT_PATH/ca.pem" --cert "$DOCKER_CERT_PATH/cert.pem" --key "$DOCKER_CERT_PATH/key.pem" \
     "https://dind:2376/_ping" >/dev/null; then
