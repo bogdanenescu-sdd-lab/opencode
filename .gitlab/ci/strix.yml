@@ -24,7 +24,8 @@
     STRIX_VERSION: "1.8.0"
     STRIX_IMAGE: ghcr.io/usestrix/strix-sandbox:1.4.2@sha256:3f1bf575830745935d8102aadcf70de66e4c3df174ecc375c715c51bf81ca719
     STRIX_TELEMETRY: "false"
-    STRIX_MAX_TURNS: "300"
+    # Model turns per scan; each turn is one request to the model, so this bounds how long a scan runs.
+    STRIX_MAX_TURNS: "10"
   before_script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl ca-certificates >/dev/null
     # Strix drives its sandbox with the docker command; only the client is installed, from Docker's signed repository.

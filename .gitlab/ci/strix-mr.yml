@@ -24,8 +24,6 @@ strix-quick:
   # A newer push to the merge request replaces this scan.
   interruptible: true
   timeout: 2 hours
-  variables:
-    STRIX_MAX_TURNS: "100"
   needs:
     - job: strix-mr-build
       artifacts: true
