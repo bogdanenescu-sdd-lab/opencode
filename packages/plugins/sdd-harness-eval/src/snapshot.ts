@@ -23,6 +23,8 @@ const DROP = new Set(["ts", "updated_at", "approved_at", "duration_s", "duration
 const ENGINE_SPECIFIC = new Set(["engine", "config_sha", "(engine code)", "(engine contract templates)"])
 const TIMESTAMP = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?/g
 const SECONDS = /\b\d+(?:\.\d+)?s\b/g
+// A day on its own (a stage contract names today; a decision record its date): after TIMESTAMP, which keeps the time.
+const DATE = /\b\d{4}-\d\d-\d\d\b/g
 // The folder an engine builds each task in, under the user's cache folder: gen-harness names it after a hash of the
 // project's path, and each engine keeps it in its own place.
 // A commit that isn't in the final history (an attempt's own commit that was never integrated) has no place to name.
@@ -120,7 +122,7 @@ function textNormaliser(paths: string[], ids: Map<string, string>) {
     const replaced = spellings.reduce((out, [from, to]) => out.replaceAll(from, to), input)
     return [...ids].reduce(
       (out, [sha, id]) => out.replaceAll(sha, id).replace(new RegExp(`\\b${sha.slice(0, 7)}[0-9a-f]{0,33}\\b`, "g"), id),
-      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(SECONDS, "<seconds>").replace(COMMAND, "harness"),
+      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(DATE, "<date>").replace(SECONDS, "<seconds>").replace(COMMAND, "harness"),
     ).replace(OTHER_COMMIT, "<commit>")
   }
 }

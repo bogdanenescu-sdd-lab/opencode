@@ -2,7 +2,7 @@
   "blocked": [
     {
       "file": "CAL-06.md",
-      "text": "# CAL-06 - Power of two numbers\n\nStatus: BLOCKED\n\n## Last failure\n\n```\nGate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n```\n\n## Attempt history\n\n- attempt 1 (implement): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 2 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 3 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 4 (diagnose): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 5 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n\nRuns: `04_build/runs/CAL-06/`\n\nTo retry after fixing the spec/backlog/environment: `harness unblock CAL-06`\n"
+      "text": "# CAL-06 - Power of two numbers\n\nStatus: BLOCKED\n\n## Last failure\n\n```\nGate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n```\n\n## Attempt history\n\n- attempt 1 (implement): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 2 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 3 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 4 (diagnose): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n- attempt 5 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n\nRuns: `04_build/runs/CAL-06/`\n\nTo retry after fixing the spec/backlog/environment: `harness unblock CAL-06`\n"
     }
   ],
   "calls": [
@@ -27,7 +27,7 @@
     {
       "attempt": 2,
       "heading": "# Fix task CAL-03 - Subtract two numbers",
-      "prompt": "bb36cc984de616ac",
+      "prompt": "77c387fc56aa8f6d",
       "task": "CAL-03"
     },
     {
@@ -39,19 +39,19 @@
     {
       "attempt": 2,
       "heading": "# Fix task CAL-04 - Multiply two numbers",
-      "prompt": "4d87daa1960bb306",
+      "prompt": "642e736f18fbb951",
       "task": "CAL-04"
     },
     {
       "attempt": 3,
       "heading": "# Fix task CAL-04 - Multiply two numbers",
-      "prompt": "f20a1783dd046459",
+      "prompt": "f549ed8ace65e682",
       "task": "CAL-04"
     },
     {
       "attempt": 4,
       "heading": "# Fresh start on task CAL-04 - Multiply two numbers",
-      "prompt": "c9d55e22ebb3e438",
+      "prompt": "6c019fece9f2481a",
       "task": "CAL-04"
     },
     {
@@ -63,31 +63,31 @@
     {
       "attempt": 2,
       "heading": "# Fix task CAL-05 - Divide two numbers",
-      "prompt": "ffabba01a5701bb0",
+      "prompt": "f9fa5231de2d1eb2",
       "task": "CAL-05"
     },
     {
       "attempt": 3,
       "heading": "# Fix task CAL-05 - Divide two numbers",
-      "prompt": "964c7297c1416a4d",
+      "prompt": "34cc16b80b53d0cb",
       "task": "CAL-05"
     },
     {
       "attempt": 4,
       "heading": "# Fresh start on task CAL-05 - Divide two numbers",
-      "prompt": "4d14c42b316a3f24",
+      "prompt": "4f995f79d500ba02",
       "task": "CAL-05"
     },
     {
       "attempt": 5,
       "heading": "# Fix task CAL-05 - Divide two numbers",
-      "prompt": "2b01988cd11274f9",
+      "prompt": "a7659591f8e1817d",
       "task": "CAL-05"
     },
     {
       "attempt": 6,
       "heading": "# Split task CAL-05 - Divide two numbers",
-      "prompt": "3da76f6a5234917b",
+      "prompt": "f80d9ed8e331d649",
       "task": "CAL-05"
     },
     {
@@ -111,25 +111,25 @@
     {
       "attempt": 2,
       "heading": "# Fix task CAL-06 - Power of two numbers",
-      "prompt": "b53e1723aa510660",
+      "prompt": "e05a5d3041fe7b49",
       "task": "CAL-06"
     },
     {
       "attempt": 3,
       "heading": "# Fix task CAL-06 - Power of two numbers",
-      "prompt": "07d13309e15d4508",
+      "prompt": "803215f24f5c4ef9",
       "task": "CAL-06"
     },
     {
       "attempt": 4,
       "heading": "# Fresh start on task CAL-06 - Power of two numbers",
-      "prompt": "bb803254013a3ea3",
+      "prompt": "085567b66ba550c3",
       "task": "CAL-06"
     },
     {
       "attempt": 5,
       "heading": "# Fix task CAL-06 - Power of two numbers",
-      "prompt": "1f049b406cc4055d",
+      "prompt": "b988eba78c4cf98b",
       "task": "CAL-06"
     }
   ],
@@ -2025,7 +2025,7 @@
     {
       "engine": "<engine>",
       "event": "task_blocked",
-      "reason": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in t",
+      "reason": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line ",
       "task": "CAL-06"
     }
   ],
@@ -2215,7 +2215,7 @@
     },
     "CAL-03/attempt-1-implement": {
       "contract": "4a7f7750e064bb5b",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_sub.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_sub.SubTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-03/tests/test_sub.py\", line 8, in test_1\n    self.assertEqual(sub(3, 1), 2)\nAssertionError: 104 != 2\n\nFAILED (failures=1)\n\n",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_sub.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_sub.SubTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-03/tests/test_sub.py\", line 8, in test_1\n    self.assertEqual(sub(3, 1), 2)\nAssertionError: 104 != 2\n\nFAILED (failures=1)\n\n",
       "prompt": "ad32529c629b9cc7",
       "result": {
         "attempt": 1,
@@ -2321,12 +2321,12 @@
       }
     },
     "CAL-03/attempt-2-fix": {
-      "contract": "fdca4a061e220b43",
+      "contract": "7d74ddec9193dd87",
       "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
-      "prompt": "bb36cc984de616ac",
+      "prompt": "77c387fc56aa8f6d",
       "result": {
         "attempt": 2,
-        "contract_tokens_est": 565,
+        "contract_tokens_est": 567,
         "gates": [
           {
             "flaky": false,
@@ -2429,7 +2429,7 @@
     },
     "CAL-04/attempt-1-implement": {
       "contract": "6715810c6a273ab7",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: 105 != 6\n\nFAILED (failures=1)\n\n",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: 105 != 6\n\nFAILED (failures=1)\n\n",
       "prompt": "8b992507cbecd736",
       "result": {
         "attempt": 1,
@@ -2535,12 +2535,12 @@
       }
     },
     "CAL-04/attempt-2-fix": {
-      "contract": "da30c459df594a5e",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: 5 != 6\n\nFAILED (failures=1)\n\n",
-      "prompt": "4d87daa1960bb306",
+      "contract": "bdcf3bd14d81b6c7",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: 5 != 6\n\nFAILED (failures=1)\n\n",
+      "prompt": "642e736f18fbb951",
       "result": {
         "attempt": 2,
-        "contract_tokens_est": 565,
+        "contract_tokens_est": 567,
         "gates": [
           {
             "flaky": false,
@@ -2642,12 +2642,12 @@
       }
     },
     "CAL-04/attempt-3-fix": {
-      "contract": "0fe9e2c9fddd430f",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: -8 != 6\n\nFAILED (failures=1)\n\n",
-      "prompt": "f20a1783dd046459",
+      "contract": "4a29c5e72d43ee26",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: -8 != 6\n\nFAILED (failures=1)\n\n",
+      "prompt": "f549ed8ace65e682",
       "result": {
         "attempt": 3,
-        "contract_tokens_est": 594,
+        "contract_tokens_est": 596,
         "gates": [
           {
             "flaky": false,
@@ -2749,12 +2749,12 @@
       }
     },
     "CAL-04/attempt-4-diagnose": {
-      "contract": "eb27f0179d54e223",
+      "contract": "306e6740cbd38ec7",
       "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
-      "prompt": "c9d55e22ebb3e438",
+      "prompt": "6c019fece9f2481a",
       "result": {
         "attempt": 4,
-        "contract_tokens_est": 769,
+        "contract_tokens_est": 771,
         "gates": [
           {
             "flaky": false,
@@ -3071,7 +3071,7 @@
     },
     "CAL-05/attempt-1-implement": {
       "contract": "e2e4c4da10562817",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
       "prompt": "c0f17e5ddb867076",
       "result": {
         "attempt": 1,
@@ -3177,12 +3177,12 @@
       }
     },
     "CAL-05/attempt-2-fix": {
-      "contract": "3a5f1ca46cedb554",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
-      "prompt": "ffabba01a5701bb0",
+      "contract": "f88a7244a1093620",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
+      "prompt": "f9fa5231de2d1eb2",
       "result": {
         "attempt": 2,
-        "contract_tokens_est": 571,
+        "contract_tokens_est": 573,
         "gates": [
           {
             "flaky": false,
@@ -3284,12 +3284,12 @@
       }
     },
     "CAL-05/attempt-3-fix": {
-      "contract": "13f03c4143cd532b",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
-      "prompt": "964c7297c1416a4d",
+      "contract": "3948edbdac34aefb",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
+      "prompt": "34cc16b80b53d0cb",
       "result": {
         "attempt": 3,
-        "contract_tokens_est": 602,
+        "contract_tokens_est": 604,
         "gates": [
           {
             "flaky": false,
@@ -3391,12 +3391,12 @@
       }
     },
     "CAL-05/attempt-4-diagnose": {
-      "contract": "2d1ea6bd734b78f8",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
-      "prompt": "4d14c42b316a3f24",
+      "contract": "d15b334ada1b1860",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
+      "prompt": "4f995f79d500ba02",
       "result": {
         "attempt": 4,
-        "contract_tokens_est": 782,
+        "contract_tokens_est": 784,
         "gates": [
           {
             "flaky": false,
@@ -3498,12 +3498,12 @@
       }
     },
     "CAL-05/attempt-5-fix": {
-      "contract": "d2fadcb73782a891",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
-      "prompt": "2b01988cd11274f9",
+      "contract": "c5134fee3988a5ce",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)\n\n",
+      "prompt": "a7659591f8e1817d",
       "result": {
         "attempt": 5,
-        "contract_tokens_est": 665,
+        "contract_tokens_est": 667,
         "gates": [
           {
             "flaky": false,
@@ -3605,9 +3605,9 @@
       }
     },
     "CAL-05/split": {
-      "contract": "0e50f1fcf5b39cb8",
+      "contract": "bd5c3ca7c4496678",
       "gates": null,
-      "prompt": "3da76f6a5234917b",
+      "prompt": "f80d9ed8e331d649",
       "result": null,
       "scope": {
         "allowed": [
@@ -3619,7 +3619,7 @@
     },
     "CAL-06/attempt-1-implement": {
       "contract": "0f7189464b605fc0",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
       "prompt": "45434c2764ab1248",
       "result": {
         "attempt": 1,
@@ -3725,12 +3725,12 @@
       }
     },
     "CAL-06/attempt-2-fix": {
-      "contract": "fa7430476610e825",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
-      "prompt": "b53e1723aa510660",
+      "contract": "c0b1c0654877e0af",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
+      "prompt": "e05a5d3041fe7b49",
       "result": {
         "attempt": 2,
-        "contract_tokens_est": 570,
+        "contract_tokens_est": 572,
         "gates": [
           {
             "flaky": false,
@@ -3832,12 +3832,12 @@
       }
     },
     "CAL-06/attempt-3-fix": {
-      "contract": "f42033b54f0deb0a",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
-      "prompt": "07d13309e15d4508",
+      "contract": "4b5cba49a1fda550",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
+      "prompt": "803215f24f5c4ef9",
       "result": {
         "attempt": 3,
-        "contract_tokens_est": 601,
+        "contract_tokens_est": 603,
         "gates": [
           {
             "flaky": false,
@@ -3939,12 +3939,12 @@
       }
     },
     "CAL-06/attempt-4-diagnose": {
-      "contract": "339ed4d7ff368bb1",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
-      "prompt": "bb803254013a3ea3",
+      "contract": "ba4b69f11308d9da",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
+      "prompt": "085567b66ba550c3",
       "result": {
         "attempt": 4,
-        "contract_tokens_est": 793,
+        "contract_tokens_est": 796,
         "gates": [
           {
             "flaky": false,
@@ -4046,12 +4046,12 @@
       }
     },
     "CAL-06/attempt-5-fix": {
-      "contract": "cbf736e19e5cafc1",
-      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
-      "prompt": "1f049b406cc4055d",
+      "contract": "da179e99b3df2cbd",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: FAIL (task) - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)\n\n",
+      "prompt": "b988eba78c4cf98b",
       "result": {
         "attempt": 5,
-        "contract_tokens_est": 664,
+        "contract_tokens_est": 666,
         "gates": [
           {
             "flaky": false,
@@ -4258,7 +4258,7 @@
         "history": [
           "attempt 1 (implement): tests - `python3 -m unittest discover -s tests -t . -p 'test_sub.py'` failed (exit 1)"
         ],
-        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_sub.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_sub.SubTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-03/tests/test_sub.py\", line 8, in test_1\n    self.assertEqual(sub(3, 1), 2)\nAssertionError: 104 != 2\n\nFAILED (failures=1)",
+        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_sub.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_sub.SubTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-03/tests/test_sub.py\", line 8, in test_1\n    self.assertEqual(sub(3, 1), 2)\nAssertionError: 104 != 2\n\nFAILED (failures=1)",
         "reason": null,
         "spec_sha": {},
         "status": "DONE",
@@ -4282,7 +4282,7 @@
           "attempt 2 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)",
           "attempt 3 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)"
         ],
-        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: -8 != 6\n\nFAILED (failures=1)",
+        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_mul.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_mul.MulTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-04/tests/test_mul.py\", line 8, in test_1\n    self.assertEqual(mul(2, 3), 6)\nAssertionError: -8 != 6\n\nFAILED (failures=1)",
         "reason": null,
         "spec_sha": {},
         "status": "DONE",
@@ -4307,7 +4307,7 @@
           "attempt 4 (diagnose): tests - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)",
           "attempt 5 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)"
         ],
-        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)",
+        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_div*.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_div.DivTest.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-05/tests/test_div.py\", line 8, in test_1\n    self.assertEqual(div(6, 3), 2)\nAssertionError: 109 != 2\n\nFAILED (failures=1)",
         "reason": null,
         "status": "DONE",
         "usage": {
@@ -4367,8 +4367,8 @@
           "attempt 4 (diagnose): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)",
           "attempt 5 (fix): tests - `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)"
         ],
-        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)",
-        "reason": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)",
+        "last_failure": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)",
+        "reason": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8, in test_1\n    self.assertEqual(pow2(2, 3), 8)\nAssertionError: 105 != 8\n\nFAILED (failures=1)",
         "status": "BLOCKED",
         "usage": {
           "attempts": 5,

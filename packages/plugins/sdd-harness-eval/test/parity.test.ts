@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { readdirSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { deliberate, differences } from "../src/compare.js"
 import { BASELINE, baseline, runScenario, SCENARIOS } from "../src/scenario.js"
@@ -10,7 +10,12 @@ const NAMES = readdirSync(BASELINE)
   .filter((file) => file.startsWith("d") && file !== "d4-gates.json")
   .map((file) => file.replace(/\.json$/, ""))
 
-describe("parity with gen-harness 1.14.2", () => {
+// The gates run python3's unittest, whose failure output (quoted into the next contract) differs between Python
+// versions; the baseline was recorded with the Python CI has.
+const RECORDED = JSON.parse(readFileSync(path.join(BASELINE, "engine.json"), "utf8")).python as string
+const LOCAL = Bun.spawnSync(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]).stdout.toString().trim()
+
+describe.skipIf(LOCAL !== RECORDED)(`parity with gen-harness 1.14.2 (needs Python ${RECORDED} as python3, found ${LOCAL || "none"})`, () => {
   test.each(NAMES)(
     "%s",
     (name) => {
