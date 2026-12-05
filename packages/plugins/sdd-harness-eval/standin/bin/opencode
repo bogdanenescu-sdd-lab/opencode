@@ -1,0 +1,3 @@
+#!/bin/sh
+# The harness finds this first on PATH as `opencode`.
+exec bun "$(dirname "$0")/../opencode.ts" "$@"

@@ -1,0 +1,25 @@
+# D1, test-first: the implementing task changes only the code, as a test-first workflow intends. In gen-harness
+# 1.14.2 it can't pass: the `hastests` gate wants a changed test file, and the tests it would change are locked
+# because CAL-01 wrote them. Recorded as it is; the port decides deliberately (sdd-harness/differences.md).
+version: 1
+
+tasks:
+  - id: CAL-01
+    title: Specify addition
+    phase: 1
+    kind: test-first
+    goal: Write the tests for add(a, b) in calc.py before it exists.
+    acceptance:
+      - "add(1, 2) returns 3"
+    paths: [calc.py, tests/**]
+    tests: test_calc.py
+  - id: CAL-02
+    title: Implement addition
+    phase: 1
+    deps: [CAL-01]
+    goal: Make the addition tests pass.
+    acceptance:
+      - "add(1, 2) returns 3"
+    paths: [calc.py, tests/**]
+    tests: test_calc.py
+    splittable: false

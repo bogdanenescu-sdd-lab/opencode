@@ -1,0 +1,1070 @@
+{
+ "CoverageTest.test_changed_lines_need_coverage#1": {
+  "detail": "m.py:4",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 50% (need 50%)"
+ },
+ "CoverageTest.test_changed_lines_need_coverage#2": {
+  "detail": "m.py:3\nm.py:4",
+  "kind": "task",
+  "ok": false,
+  "summary": "changed-line coverage 0% (need 50%)"
+ },
+ "CoverageTest.test_changed_lines_need_coverage#3": {
+  "detail": "nope.info",
+  "kind": "task",
+  "ok": false,
+  "summary": "lcov report not found - the test command must produce it"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#1": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#10": {
+  "detail": "src/app/orders/service.py:2: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#11": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#12": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#13": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#14": {
+  "detail": "src/app/orders/service.py:2: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#15": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#16": {
+  "detail": "src/app/orders/service.py:2: a dynamic import with a computed name cannot be checked; import the module by name",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#17": {
+  "detail": "src/app/orders/service.py:1: a dynamic import with a computed name cannot be checked; import the module by name",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#18": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#19": {
+  "detail": "src/app/orders/service.py:1: a dynamic import with a computed name cannot be checked; import the module by name",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#2": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#20": {
+  "detail": "src/app/shared/util.py:1: shared code imports the slice 'orders'",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#3": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#4": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#5": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#6": {
+  "detail": "src/app/orders/service.py:1: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#7": {
+  "detail": "src/app/orders/service.py:2: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#8": {
+  "detail": "src/app/orders/service.py:2: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_another_slice_cannot_be_reached_by_any_form_of_import#9": {
+  "detail": "src/app/orders/service.py:2: slice 'orders' imports slice 'billing' (move what both need into shared)",
+  "kind": "task",
+  "ok": false,
+  "summary": "slice boundaries broken"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#10": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#11": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#4": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#5": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#6": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#7": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#8": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "EveryWayToImport.test_what_a_slice_may_import_passes#9": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "slice boundaries hold"
+ },
+ "LicenceTest.test_header_required_on_configured_extensions#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "licence headers ok"
+ },
+ "LicenceTest.test_header_required_on_configured_extensions#2": {
+  "detail": "b.py",
+  "kind": "task",
+  "ok": false,
+  "summary": "licence header missing"
+ },
+ "LicenceTest.test_header_required_on_configured_extensions#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": false,
+  "summary": "catalog.licence.header and catalog.licence.extensions are not configured"
+ },
+ "MigrationsTest.test_naming_duplicates_and_ordering#1": {
+  "detail": "db/bad name.sql: does not match ^V(\\d+)__[a-z0-9_]+\\.sql$\nnew migration version 4 is not newer than existing version 5",
+  "kind": "task",
+  "ok": false,
+  "summary": "migration problems"
+ },
+ "MigrationsTest.test_new_migration_must_be_newer_and_old_ones_immutable#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "migrations ok"
+ },
+ "MigrationsTest.test_new_migration_must_be_newer_and_old_ones_immutable#2": {
+  "detail": "db/V2__b.sql: an existing migration was changed or removed (add a new migration instead)",
+  "kind": "task",
+  "ok": false,
+  "summary": "migration problems"
+ },
+ "NoSpringBoot.test_plain_spring_libraries_an_engine_brings_are_allowed#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "NoSpringBoot.test_spring_boot_is_refused_by_every_door#1": {
+  "detail": "org.springframework.boot:spring-boot-starter-parent: not part of this stack (declared as parent)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "NoSpringBoot.test_spring_boot_is_refused_by_every_door#2": {
+  "detail": "org.springframework.boot:spring-boot-maven-plugin: not part of this stack (declared as plugin)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "NoSpringBoot.test_spring_boot_is_refused_by_every_door#3": {
+  "detail": "org.springframework.boot:spring-boot-loader: not part of this stack (declared as build extension)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "NoSpringBoot.test_spring_boot_is_refused_by_every_door#4": {
+  "detail": "org.springframework.boot:spring-boot-autoconfigure: not part of this stack, and a dependency brings it in - exclude it, or use a library made for this stack (the tree file shows which one)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_a_clean_manifest_and_tree_pass#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneCoherentStack.test_a_configured_tree_that_was_not_produced_is_a_failure#1": {
+  "detail": "missing.txt: dependency tree not found - the gate before this one must produce it",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_a_library_built_for_another_quarkus_line_is_refused#1": {
+  "detail": "io.quarkus:quarkus-arc: a library in the stack was built for 3.8.4, the stack runs 3.15.1 - use the release of that library made for this version",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_a_library_built_for_another_quarkus_line_is_refused#2": {
+  "detail": "io.quarkus:quarkus-core: a library in the stack was built for 2.16.0, the stack runs 3.15.1 - use the release of that library made for this version",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_a_second_import_of_the_platform_is_refused#1": {
+  "detail": "io.quarkus.platform:quarkus-bom: must be imported exactly once in dependencyManagement (found 2), Maven profiles included",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_a_version_written_on_a_managed_dependency_is_refused#1": {
+  "detail": "io.quarkus:quarkus-rest: states version '3.8.4'; versions of this family come from the BOM only",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_spring_starters_are_not_part_of_the_stack#1": {
+  "detail": "org.flowable:flowable-spring-boot-starter: not part of this stack",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_the_platform_version_lives_in_one_property_and_the_plugin_follows_it#1": {
+  "detail": "io.quarkus.platform:quarkus-bom: its version must be a single property (found '3.15.1'), so the stack has one place to change it",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_the_platform_version_lives_in_one_property_and_the_plugin_follows_it#2": {
+  "detail": "plugin io.quarkus.platform:quarkus-maven-plugin: version '3.14.0' must be the same expression as io.quarkus.platform:quarkus-bom ('${quarkus.platform.version}')",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneCoherentStack.test_two_quarkus_versions_in_the_tree_are_refused#1": {
+  "detail": "io.quarkus: 2 versions in the stack: 3.15.1 (e.g. quarkus-rest), 3.8.4 (e.g. quarkus-vertx)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_plain_manifest_and_the_usual_variations_pass#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneQuarkusVersion.test_a_plain_manifest_and_the_usual_variations_pass#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneQuarkusVersion.test_a_plain_manifest_and_the_usual_variations_pass#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneQuarkusVersion.test_a_plain_manifest_and_the_usual_variations_pass#4": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneQuarkusVersion.test_a_plain_manifest_and_the_usual_variations_pass#5": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent stack"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#1": {
+  "detail": "io.quarkus:quarkus-bom: a second BOM of the stack's family with version '3.2.0'; it must use the same version expression as io.quarkus.platform:quarkus-bom",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#2": {
+  "detail": "io.quarkus:quarkus-bom: a second BOM of the stack's family with version '${old.version}'; it must use the same version expression as io.quarkus.platform:quarkus-bom",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#3": {
+  "detail": "io.quarkus.platform:quarkus-bom: must be imported exactly once in dependencyManagement (found 2), Maven profiles included",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#4": {
+  "detail": "io.quarkus.platform:quarkus-bom: the property ${quarkus.platform.version} is set 2 times in the file (a profile sets it again); the stack has one version",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#5": {
+  "detail": "plugin io.quarkus:quarkus-maven-plugin: this stack uses io.quarkus.platform:quarkus-maven-plugin only",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#6": {
+  "detail": "plugin io.quarkus.platform:quarkus-maven-plugin: version '3.2.0' must be the same expression as io.quarkus.platform:quarkus-bom ('${quarkus.platform.version}')",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#7": {
+  "detail": "plugin io.quarkus.platform:quarkus-maven-plugin: version '3.2.0' must be the same expression as io.quarkus.platform:quarkus-bom ('${quarkus.platform.version}')",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#8": {
+  "detail": "io.quarkus.platform:quarkus-bom: the property ${quarkus.platform.version} is set 2 times in the file (a profile sets it again); the stack has one version",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "OneQuarkusVersion.test_a_second_quarkus_cannot_enter_through_the_manifest#9": {
+  "detail": "plugin io.quarkus:quarkus-maven-plugin: this stack uses io.quarkus.platform:quarkus-maven-plugin only",
+  "kind": "task",
+  "ok": false,
+  "summary": "the stack is not coherent"
+ },
+ "PinnedTest.test_manifests#1": {
+  "detail": "requirements.txt:2: not pinned: requests>=2\npackage.json:0: not pinned: dependencies: b: ^2.0.0\npom.xml:7: not pinned: 2.0-SNAPSHOT",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedTest.test_manifests#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#10": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#11": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#12": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#13": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#14": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#15": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#4": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#5": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#6": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#7": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#8": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_pinned_forms_pass#9": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "dependencies pinned"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#1": {
+  "detail": "requirements.txt:1: not pinned: requests>=2.0",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#10": {
+  "detail": "package.json:0: not pinned: dependencies: a: *",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#11": {
+  "detail": "package.json:0: not pinned: dependencies: a: 1.x",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#12": {
+  "detail": "package.json:0: not pinned: dependencies: a: github:x/y",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#13": {
+  "detail": "package.json:0: not pinned: optionalDependencies: a: >=1",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#14": {
+  "detail": "package.json:0: not pinned: overrides: a > b: ^2.0.0",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#15": {
+  "detail": "pom.xml:1: not pinned: [1.0,)",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#16": {
+  "detail": "pom.xml:1: not pinned: LATEST",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#17": {
+  "detail": "pom.xml:1: not pinned: 1.0-SNAPSHOT",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#18": {
+  "detail": "pom.xml:1: not pinned: plugin b has no version",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#19": {
+  "detail": "pom.xml:1: not pinned: ${a.version} (= LATEST)",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#2": {
+  "detail": "requirements.txt:1: not pinned: requests",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#20": {
+  "detail": "pom.xml:3: not pinned: ${a.version} (= [1.0,))",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#21": {
+  "detail": "pom.xml:1: not pinned: ${a} (= 2.0-SNAPSHOT)",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#22": {
+  "detail": "pom.xml:1: not pinned: 1.0-SNAPSHOT",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#23": {
+  "detail": "app/src/main/docker/Dockerfile.jvm:1: not pinned: base image eclipse-temurin:latest",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#24": {
+  "detail": "Dockerfile:1: not pinned: base image registry.example.com:5000/base/ubuntu",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#25": {
+  "detail": "Dockerfile:2: not pinned: base image ubuntu",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#26": {
+  "detail": "build.gradle:1: not pinned: a:b:1.+",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#27": {
+  "detail": "build.gradle.kts:1: not pinned: a:b:latest.release",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#3": {
+  "detail": "requirements.txt:1: not pinned: requests==2.*",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#4": {
+  "detail": "requirements.txt:1: not pinned: requests~=2.1",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#5": {
+  "detail": "requirements.txt:1: not pinned: git+https://example.com/x/y.git",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#6": {
+  "detail": "pyproject.toml:3: not pinned: requests>=2",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#7": {
+  "detail": "pyproject.toml:3: not pinned: requests = ^2.31",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#8": {
+  "detail": "package.json:0: not pinned: dependencies: a: ^1.0.0",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "PinnedVersions.test_unpinned_forms_are_found#9": {
+  "detail": "package.json:0: not pinned: devDependencies: a: latest",
+  "kind": "task",
+  "ok": false,
+  "summary": "unpinned dependencies"
+ },
+ "ProcessDefinitions.test_a_service_task_must_call_an_injected_delegate#1": {
+  "detail": "p.bpmn20.xml: service task 'reserve' names a class; use a delegate expression (an injected bean)",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "ProcessDefinitions.test_a_service_task_must_call_an_injected_delegate#2": {
+  "detail": "p.bpmn20.xml: service task 'reserve' does not say what it runs",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "ProcessDefinitions.test_a_sound_process_passes#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "1 process file(s) ok"
+ },
+ "ProcessDefinitions.test_broken_xml_and_files_of_other_kinds#1": {
+  "detail": "p.bpmn: not well-formed XML (no element found: line 1, column 22)",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "ProcessDefinitions.test_user_tasks_gateways_and_flows_are_checked#1": {
+  "detail": "p.bpmn20.xml: user task 'approve' has no assignee or candidates",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "ProcessDefinitions.test_user_tasks_gateways_and_flows_are_checked#2": {
+  "detail": "p.bpmn20.xml: flow 'f3' out of gateway 'check' has no condition and is not the default",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "ProcessDefinitions.test_user_tasks_gateways_and_flows_are_checked#3": {
+  "detail": "p.bpmn20.xml: flow f5 refers to 'nowhere', which is not a node of orders-fulfil",
+  "kind": "task",
+  "ok": false,
+  "summary": "process definitions are not sound"
+ },
+ "RealPackageNames.test_an_alias_is_judged_by_the_package_it_installs#1": {
+  "detail": "react: 2 versions installed: 17.0.2 (1 place(s)), 18.3.1 (1 place(s))",
+  "kind": "task",
+  "ok": false,
+  "summary": "the web UI's packages are not coherent"
+ },
+ "RealPackageNames.test_an_alias_is_judged_by_the_package_it_installs#2": {
+  "detail": "react: installed a second time under node_modules/react-two",
+  "kind": "task",
+  "ok": false,
+  "summary": "the web UI's packages are not coherent"
+ },
+ "RealPackageNames.test_an_alias_is_judged_by_the_package_it_installs#3": {
+  "detail": "vue: not part of this stack (installed as node_modules/my-view)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the web UI's packages are not coherent"
+ },
+ "RealPackageNames.test_an_alias_is_judged_by_the_package_it_installs#4": {
+  "detail": "@vue/runtime-dom: not part of this stack (installed as node_modules/widgets)",
+  "kind": "task",
+  "ok": false,
+  "summary": "the web UI's packages are not coherent"
+ },
+ "RealPackageNames.test_ordinary_entries_pass#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "one coherent set of packages"
+ },
+ "RealmAsCode.test_a_development_realm_may_carry_test_users#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "1 realm file(s) ok"
+ },
+ "RealmAsCode.test_a_safe_realm_passes#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "1 realm file(s) ok"
+ },
+ "RealmAsCode.test_unsafe_settings_are_refused#1": {
+  "detail": "deploy/keycloak/realm.json: realm shop: sslRequired must be external or all\ndeploy/keycloak/realm.json: realm shop: bruteForceProtected must be true\ndeploy/keycloak/realm.json: realm shop: self-registration is on\ndeploy/keycloak/realm.json: client web: redirectUris '*' is too wide or not TLS\ndeploy/keycloak/realm.json: client web: the implicit flow is enabled\ndeploy/keycloak/realm.json: client web: a public client must not use the password grant\ndeploy/keycloak/realm.json: user admin is shipped with credentials\ndeploy/keycloak/realm.json: shop.clients[1].secret: a secret is written in the file; use a ${placeholder}",
+  "kind": "task",
+  "ok": false,
+  "summary": "realm configuration is not safe"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#1": {
+  "detail": "application.properties:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#10": {
+  "detail": "c.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#11": {
+  "detail": "n.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#12": {
+  "detail": "k.pem:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#13": {
+  "detail": "application.properties:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#14": {
+  "detail": "main.go:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#2": {
+  "detail": "config.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#3": {
+  "detail": "client.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#4": {
+  "detail": "client.ts:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#5": {
+  "detail": "client.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#6": {
+  "detail": "Config.java:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#7": {
+  "detail": "Config.java:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#8": {
+  "detail": "values.yaml:3: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_credentials_in_their_common_forms_are_found#9": {
+  "detail": "realm.json:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#10": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#11": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#12": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#13": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#14": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#15": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#16": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#17": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#18": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#19": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#20": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#4": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#5": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#6": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#7": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#8": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "Secrets.test_ordinary_code_is_left_alone#9": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "SecretsTest.test_extra_patterns_and_skips#1": {
+  "detail": "c.txt:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "SecretsTest.test_extra_patterns_and_skips#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "SecretsTest.test_flags_keys_without_echoing_values#1": {
+  "detail": "a.py:1: possible secret (value not shown)",
+  "kind": "task",
+  "ok": false,
+  "summary": "possible secrets found"
+ },
+ "SecretsTest.test_flags_keys_without_echoing_values#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "no secrets found"
+ },
+ "TraceabilityTest.test_every_requirement_must_appear_in_a_changed_test#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "requirements traced to tests"
+ },
+ "TraceabilityTest.test_every_requirement_must_appear_in_a_changed_test#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": false,
+  "summary": "requirement(s) without a test reference: REQ-2"
+ },
+ "UnmeasuredCode.test_a_source_file_no_test_loads_fails#1": {
+  "detail": "src/m.py: not in the coverage report - no test loads this file",
+  "kind": "task",
+  "ok": false,
+  "summary": "1 changed source file(s) are not measured by the tests"
+ },
+ "UnmeasuredCode.test_a_source_file_no_test_loads_fails#2": {
+  "detail": "report",
+  "kind": "task",
+  "ok": false,
+  "summary": "the lcov report names no file - the tests must run with coverage on"
+ },
+ "UnmeasuredCode.test_a_source_file_no_test_loads_fails#3": {
+  "detail": "app/src/main/java/com/x/B.java: not in the coverage report - no test loads this file",
+  "kind": "task",
+  "ok": false,
+  "summary": "1 changed source file(s) are not measured by the tests"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#1": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 100% (need 80%)"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#2": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 100% (need 80%)"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#3": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 100% (need 80%)"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#4": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 100% (need 80%)"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#5": {
+  "detail": "app/src/main/java/com/x/Port.java: not in the coverage report - no test loads this file",
+  "kind": "task",
+  "ok": false,
+  "summary": "1 changed source file(s) are not measured by the tests"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#6": {
+  "detail": "",
+  "kind": "task",
+  "ok": true,
+  "summary": "changed-line coverage 100% (need 80%)"
+ },
+ "UnmeasuredCode.test_files_that_are_not_measured_by_nature_pass#7": {
+  "detail": "src/b.ts: not in the coverage report - no test loads this file",
+  "kind": "task",
+  "ok": false,
+  "summary": "1 changed source file(s) are not measured by the tests"
+ }
+}

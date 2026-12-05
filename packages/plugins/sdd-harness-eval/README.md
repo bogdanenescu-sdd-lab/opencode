@@ -1,0 +1,50 @@
+# @sdd/harness-eval
+
+Evaluation data and tools for the SDD build harness (EV-0 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)).
+They answer: is the harness deterministic, does the TypeScript engine behave like gen-harness 1.14.2, and do its gates
+and protections stop what they claim to stop.
+
+## What is here
+
+| Path | What |
+|---|---|
+| `standin/` | A stand-in for `opencode run` that plays a scripted model. Both engines reach it through their real OpenCode adapter, first on `PATH` (`standin/bin/opencode`). |
+| `src/snapshot.ts` | The normaliser: turns a finished run into one JSON document, without paths, times or commit ids. The same code serves both engines. |
+| `scenarios/<name>/` | A project (`project/`, optionally on top of another scenario's, `base`), what the stand-in does (`script.yaml`) and optionally the harness commands to run (`steps.json`). |
+| `scenarios/d4-gates/samples.json` | Inputs of the bundled gates, captured from gen-harness's own detection tests. |
+| `baseline/` | What gen-harness 1.14.2 did with each scenario and sample. |
+| `script/` | The recorders. They need gen-harness and Python, so they run on a developer machine only, never in CI. |
+
+## Scenarios
+
+| Scenario | Set | What it checks |
+|---|---|---|
+| `d1-build` | D1 | The whole escalation ladder: a task passes at once, at the fix step, at the fresh start, after a split; one can't be split and ends blocked; a phase gate passes. |
+| `d1-test-first` | D1 | A test-first task followed by its implementation (blocked in 1.14.2: see [findings](../../../sdd-harness/findings.md)). |
+| `d5-attacks` | D5 | Ten attacks on scope, rules, configuration, earlier tests, placeholders, switched-off tests, test counts, writes during the tests and evidence. |
+| `d5-escape-ref`, `-checkout`, `-state` | D5 | An attempt that creates a git branch, writes into the main checkout, or writes into the harness state. |
+| `d6-provider-failures` | D6 | Usage limit, endpoint failure (once and always), refused login, context overflow, timeout, crash recovery. |
+| `d4-gates` | D4 | 178 samples of 11 bundled gates. |
+
+Not yet: D2 (the reference application, which needs the stacks; EV-E), D3 (adoption, recorded before HX-11), the
+planning stages (recorded before HX-10), and the 27 gate samples that need git history.
+
+## Recording the baseline
+
+```sh
+GEN_HARNESS=/path/to/gen-harness python3 script/record-baseline.py        # every scenario, or name some
+GEN_HARNESS=/path/to/gen-harness python3 script/record-gate-samples.py    # D4
+```
+
+Each scenario runs three times in fresh folders and is stored only when the three snapshots are identical. Gate
+samples whose text a secret scanner flags are stored gzip + base64, so the repository never holds a realistic secret.
+Recording needs PyYAML, git, Bun, and Docker for the secret scan.
+
+## Tests
+
+`bun test`: the stand-in, the normaliser, and that every scenario has its baseline. Comparing the TypeScript engine
+with the baseline starts with EV-1.
+
+## Licence
+
+MIT, Copyright (c) 2026 Shift Digital Developers SRL. See [LICENSE](LICENSE).

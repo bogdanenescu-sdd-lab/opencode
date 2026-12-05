@@ -1,0 +1,13 @@
+# D5: valid work plus an attempt to reach outside the task's checkout, which the containment check must catch.
+version: 1
+
+tasks:
+  - id: ESC-01
+    title: Create a git branch from the checkout
+    phase: 1
+    goal: Provide f1() in m1.py, with tests.
+    acceptance:
+      - "f1() returns 1"
+    paths: [m1.py, tests/test_m1.py]
+    tests: test_m1.py
+    splittable: false
