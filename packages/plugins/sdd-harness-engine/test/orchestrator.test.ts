@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { loadConfig } from "../src/config.js"
 import { changes, CODE, CONFIG } from "../src/governance.js"
-import { Orchestrator, RULES, Stop } from "../src/orchestrator.js"
+import { Orchestrator, RULES } from "../src/orchestrator.js"
 import { approveRules } from "../src/review.js"
 import { startingPoint } from "../src/attempts.js"
 import { State } from "../src/state.js"
@@ -74,13 +74,6 @@ describe("rules", () => {
 })
 
 describe("run", () => {
-  test("a setting the port does not carry out yet stops the run instead of being ignored", async () => {
-    const { root } = project()
-    const cfg = await loadConfig(root, { overrides: { review: { phase_signoff: true } } })
-    const orch = await Orchestrator.create(root, cfg, true)
-    expect(orch.run(false, false, undefined, 0)).rejects.toThrow(Stop)
-  })
-
   test("unblock knows only the backlog's tasks", () => {
     const { root } = project()
     expect(cli(root, "unblock", "NOPE-1")).toMatchObject({ code: 2, err: "error: no task 'NOPE-1' in the backlog\n" })

@@ -20,6 +20,7 @@ import { Git } from "./gitops.js"
 import { status as rulesStatus } from "./governance.js"
 import { inboxGuard } from "./protect.js"
 import { safeDump } from "./pyyaml.js"
+import { enabled as signoffEnabled, status as signoffStatus } from "./signoff.js"
 import { BLOCKED, DONE, RUNNING, type State, now } from "./state.js"
 import { anchors, check as traceCheck, files, read, statusOf } from "./trace.js"
 import { isMapping } from "./yaml.js"
@@ -259,8 +260,7 @@ export async function overview(root: string, cfg: Record<string, unknown>, state
             ? `${drafts.length} document(s) not approved: tasks that depend on them will wait`
             : ""
   return {
-    // Phase sign-offs arrive with HX-10b.
-    signoffs: [],
+    signoffs: signoffEnabled(cfg) ? signoffStatus(root, cfg, tasks, state) : [],
     rules,
     submissions: subs,
     new_inputs: fresh.length,
