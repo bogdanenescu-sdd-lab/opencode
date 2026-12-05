@@ -2242,8 +2242,8 @@
   ],
   "worktree": {
     ".gitignore": "b35f96c521691b6f",
-    ".harness/Makefile.inc": "84c7268700430646",
-    ".harness/project.yaml": "a3fcbe03b1ffc684",
+    ".harness/Makefile.inc": "46922e8a3e6db0a6",
+    ".harness/project.yaml": "5f75ab79dd2d1672",
     ".harness/rules.lock": "a67410fd15aa132c",
     ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
     "01_requirements/CONTEXT.md": "ec196fcf459877dd",

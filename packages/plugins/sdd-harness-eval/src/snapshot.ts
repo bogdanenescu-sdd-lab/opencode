@@ -29,8 +29,13 @@ const DATE = /\b\d{4}-\d\d-\d\d\b/g
 // project's path, and each engine keeps it in its own place.
 // A commit that isn't in the final history (an attempt's own commit that was never integrated) has no place to name.
 const OTHER_COMMIT = /\b[0-9a-f]{40}\b/g
-// The port's command is named sdd-harness (sdd-harness/differences.md, HX-2); messages that name it compare as one.
-const COMMAND = /\bsdd-harness\b/g
+// The port's command is named sdd-harness, gen-harness's harness (sdd-harness/differences.md, HX-2); messages that
+// name either engine compare as one.
+const COMMAND = /\b(?:sdd|gen)-harness\b/g
+// An engine identity in a text (an assessment, a commit message): version, commit, and whether it was changed.
+const ENGINE_ID = /\b\d+\.\d+\.\d+\+[0-9a-f]{12}(?:\+dirty)?\b/g
+// The moment a file was made, in its name (an adoption's roadmap submissions).
+const STAMP = /\b\d{8}-\d{6}\b/g
 const WORK = /<home>\/\.cache\/[^/\s'"]+\/work\/[^/\s'"]+/g
 // Files whose content is read in full; everything else is compared by its hash.
 const READABLE = /^(\.harness\/|0[0-5]_[a-z]+\/output\/|03_backlog\/)/
@@ -54,7 +59,7 @@ export function snapshot(root: string, log: string, home: string, commands: unkn
           .filter(Boolean)
           .map((line) => line.split("\t"))
           .map(([status, file]) => [
-            file,
+            text(file ?? ""),
             status === "D" ? "deleted" : content(file ?? "", git(root, "show", `${sha}:${file}`), text, value),
           ]),
       ),
@@ -76,9 +81,9 @@ export function snapshot(root: string, log: string, home: string, commands: unkn
         .filter(Boolean)
         .sort()
         .map((file) => {
-          if (!existsSync(path.join(root, file))) return [file, "missing"]
+          if (!existsSync(path.join(root, file))) return [text(file), "missing"]
           const found = content(file, read(path.join(root, file)), text, value)
-          return [file, typeof found === "string" ? digest(found) : digest(JSON.stringify(found))]
+          return [text(file), typeof found === "string" ? digest(found) : digest(JSON.stringify(found))]
         }),
     ),
   }
@@ -122,7 +127,7 @@ function textNormaliser(paths: string[], ids: Map<string, string>) {
     const replaced = spellings.reduce((out, [from, to]) => out.replaceAll(from, to), input)
     return [...ids].reduce(
       (out, [sha, id]) => out.replaceAll(sha, id).replace(new RegExp(`\\b${sha.slice(0, 7)}[0-9a-f]{0,33}\\b`, "g"), id),
-      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(DATE, "<date>").replace(SECONDS, "<seconds>").replace(COMMAND, "harness"),
+      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(DATE, "<date>").replace(SECONDS, "<seconds>").replace(ENGINE_ID, "<engine>").replace(STAMP, "<stamp>").replace(COMMAND, "harness"),
     ).replace(OTHER_COMMIT, "<commit>")
   }
 }

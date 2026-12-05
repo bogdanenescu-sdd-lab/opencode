@@ -7,7 +7,7 @@ import { BASELINE, baseline, runScenario, SCENARIOS } from "../src/scenario.js"
 // EV-B: each scenario through the TypeScript engine gives gen-harness 1.14.2's snapshot, apart from the differences
 // the port makes on purpose, which scenarios/<name>/port.json lists with the value of each engine and the reason.
 const NAMES = readdirSync(BASELINE)
-  .filter((file) => file.startsWith("d") && file !== "d4-gates.json")
+  .filter((file) => file.endsWith(".json") && !["d4-gates.json", "engine.json"].includes(file))
   .map((file) => file.replace(/\.json$/, ""))
 
 // The gates run python3's unittest, whose failure output (quoted into the next contract) differs between Python

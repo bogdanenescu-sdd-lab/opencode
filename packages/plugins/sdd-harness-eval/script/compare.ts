@@ -25,7 +25,7 @@ const names =
   process.argv.slice(2).length > 0
     ? process.argv.slice(2)
     : readdirSync(BASELINE)
-        .filter((file) => file.startsWith("d") && file !== "d4-gates.json")
+        .filter((file) => file.endsWith(".json") && !["d4-gates.json", "engine.json"].includes(file))
         .map((file) => file.replace(/\.json$/, ""))
 let failed = 0
 for (const name of names) {
