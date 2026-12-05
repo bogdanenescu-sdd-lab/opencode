@@ -1,14 +1,14 @@
 // Backlog loading, validation and deterministic ordering. The backlog is a DAG of small tasks; the order is
 // topological, ties broken by (phase, priority, position in the file). Ported from gen-harness backlog.py.
 //
-// Not yet ported: the checks of protect, which arrive with the gates (HX-5). validate() runs every other check, in
-// gen-harness's order.
+// validate() runs every check of gen-harness's, in its order.
 
 import path from "node:path"
 import { BUILTIN_GATES } from "./config.js"
 import { adrDir, adrIds } from "./documents.js"
 import { matches } from "./glob.js"
 import { taskProblems as layoutProblems } from "./layout.js"
+import { floorProblems, setupProblems, taskProblems as reservedProblems, textProblems } from "./protect.js"
 import { names as topicNames } from "./rules.js"
 import { problems as sliceProblems } from "./slices.js"
 import { isMapping, readYaml } from "./yaml.js"
@@ -154,6 +154,9 @@ export async function validate(root: string, tasks: Record<string, Task>, cfg: R
       ...strings(required[task.kind])
         .filter((gate) => !task.gates.includes(gate))
         .map((gate) => `${task.id}: kind ${task.kind} requires the gate '${gate}'`),
+      ...reservedProblems(task, cfg),
+      ...textProblems(root, task, cfg),
+      ...floorProblems(task, cfg, root),
       ...sliceProblems(task, cfg),
       ...layoutProblems(root, task, cfg),
       ...decisionProblems(root, task, cfg),
@@ -164,7 +167,7 @@ export async function validate(root: string, tasks: Record<string, Task>, cfg: R
     ]),
   )
   const cycle = cycleProblem(tasks)
-  return [...perTask.flat(), ...(cycle ? [cycle] : [])]
+  return [...perTask.flat(), ...setupProblems(tasks, cfg), ...(cycle ? [cycle] : [])]
 }
 
 /** Test files written by the test-first tasks this task depends on: they are its specification and stay locked. */

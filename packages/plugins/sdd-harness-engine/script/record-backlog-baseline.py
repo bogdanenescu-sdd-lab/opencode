@@ -2,9 +2,7 @@
 
     GEN_HARNESS=/path/to/gen-harness python3 script/record-backlog-baseline.py
 
-For a valid fixture it writes expected.json: the loaded tasks, their order and the backlog's problems. The checks
-the port has not taken over yet (protect: HX-5) are switched off while recording, so the comparison covers exactly
-what is ported; when they arrive, the fixtures are recorded again with them on. For an invalid fixture
+For a valid fixture it writes expected.json: the loaded tasks, their order and the backlog's problems. For an invalid fixture
 (under _invalid/), loading fails and expected-error.txt holds gen-harness's message.
 """
 import dataclasses
@@ -13,16 +11,12 @@ import os
 import sys
 
 sys.path.insert(0, os.environ["GEN_HARNESS"])
-from genharness import backlog, config, protect  # noqa: E402
+from genharness import backlog, config  # noqa: E402
 from genharness.version import __version__  # noqa: E402
 
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "test", "fixtures", "backlog"))
 assert __version__ == "1.14.2", f"recorded against gen-harness {__version__}, expected 1.14.2"
 
-NOT_YET_PORTED = [(protect, "task_problems"), (protect, "text_problems"), (protect, "floor_problems"),
-                  (protect, "setup_problems")]
-for module, name in NOT_YET_PORTED:
-    setattr(module, name, lambda *args, **kwargs: [])
 
 
 def fixtures():

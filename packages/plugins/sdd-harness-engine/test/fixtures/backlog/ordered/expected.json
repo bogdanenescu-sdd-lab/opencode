@@ -8,7 +8,9 @@
     "ABC-03",
     "ABC-03.1"
   ],
-  "problems": [],
+  "problems": [
+    "ABC-02: leaves out the gate(s) locked, nostub, size, secrets, pinned, hastests of kind implement; a task may add gates, never remove them"
+  ],
   "tasks": {
     "ABC-01": {
       "acceptance": [

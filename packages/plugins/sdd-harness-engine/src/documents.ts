@@ -9,6 +9,7 @@ import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import type { Task } from "./backlog.js"
 import * as format from "./docformat.js"
+import { fnmatch } from "./glob.js"
 import { overlap } from "./rules.js"
 import { drafts, isFile, read, requirementIds } from "./trace.js"
 import { isMapping } from "./yaml.js"
@@ -143,12 +144,6 @@ function markdown(root: string): string[] {
       return entry.name.endsWith(".md") ? [rel] : []
     })
   return walk("").sort()
-}
-
-/** Python's fnmatch.fnmatchcase: `*` matches anything, `/` included. */
-function fnmatch(name: string, pattern: string) {
-  const regex = pattern.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")
-  return new RegExp(`^${regex}$`, "s").test(name)
 }
 
 function section(value: Record<string, unknown>, key: string) {

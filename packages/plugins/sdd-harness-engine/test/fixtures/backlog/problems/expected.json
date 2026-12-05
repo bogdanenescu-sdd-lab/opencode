@@ -29,8 +29,10 @@
     "AB-06: no gates - a task without gates can never be accepted",
     "AB-06: the 'scope' gate is mandatory",
     "AB-06: kind implement requires the gate 'secrets'",
+    "AB-06: leaves out the gate(s) scope, locked, nostub, size, secrets, hastests, tests of kind implement; a task may add gates, never remove them",
     "AB-07: the 'scope' gate is mandatory",
     "AB-07: kind implement requires the gate 'secrets'",
+    "AB-07: leaves out the gate(s) scope, locked, nostub, size, secrets, hastests of kind implement; a task may add gates, never remove them",
     "AB-08: gate 'tests' needs a `tests:` selector (min_tests=1)",
     "AB-09: empty goal",
     "AB-10: no acceptance criteria",
@@ -40,7 +42,9 @@
     "AB-14: paths both allowed and locked: ['y.py']",
     "AB-15: has locked files but no `locked` gate - nothing would enforce them",
     "AB-15: kind implement requires the gate 'secrets'",
+    "AB-15: leaves out the gate(s) locked, nostub, size, secrets, hastests of kind implement; a task may add gates, never remove them",
     "AB-16: kind implement requires the gate 'secrets'",
+    "AB-16: leaves out the gate(s) locked, nostub, size, secrets, hastests of kind implement; a task may add gates, never remove them",
     "AB-16: gate 'magic' is neither built in, a command nor a plugin gate"
   ],
   "tasks": {
