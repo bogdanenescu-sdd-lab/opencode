@@ -10,8 +10,13 @@
     "sdd-harness": "./src/cli.ts"
   },
   "exports": {
+    "./adapters": "./src/adapters/index.ts",
+    "./adapters/base": "./src/adapters/base.ts",
+    "./adapters/fake": "./src/adapters/fake.ts",
+    "./adapters/opencode": "./src/adapters/opencode.ts",
     "./backlog": "./src/backlog.ts",
     "./checks": "./src/checks.ts",
+    "./clock": "./src/clock.ts",
     "./config": "./src/config.ts",
     "./confine": "./src/confine.ts",
     "./context": "./src/context.ts",
@@ -27,6 +32,7 @@
     "./governance": "./src/governance.ts",
     "./judged": "./src/judged.ts",
     "./layout": "./src/layout.ts",
+    "./modelcall": "./src/modelcall.ts",
     "./protect": "./src/protect.ts",
     "./pyregex": "./src/pyregex.ts",
     "./redact": "./src/redact.ts",
