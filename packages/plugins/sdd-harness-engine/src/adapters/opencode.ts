@@ -22,6 +22,7 @@ import path from "node:path"
 import { fixed } from "../costs.js"
 import { shellQuote, type ExecEnv } from "../execenv.js"
 import { AUTH, INFRA, LIMIT, OVERFLOW } from "../failures.js"
+import { pyDumps } from "../pyjson.js"
 import { pyRegex } from "../pyregex.js"
 import { isMapping } from "../yaml.js"
 import { newResult, type PreflightCheck, type RunRequest, type RunResult, runProcess } from "./base.js"
@@ -288,20 +289,6 @@ export function messageOf(value: unknown): string {
     return cut(pyDumps(value), 300)
   }
   return value === null || value === undefined ? "" : String(value)
-}
-
-/** Python's json.dumps with its defaults: ", " and ": " between items, non-ASCII escaped. */
-function pyDumps(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(pyDumps).join(", ")}]`
-  if (isMapping(value))
-    return `{${Object.entries(value)
-      .map(([key, item]) => `${pyDumps(key)}: ${pyDumps(item)}`)
-      .join(", ")}}`
-  if (typeof value === "string") return JSON.stringify(value).replace(/[\u007f-￿]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`)
-  if (value === true) return "true"
-  if (value === false) return "false"
-  if (value === null || value === undefined) return "null"
-  return String(value)
 }
 
 /** The first `size` characters, counted as Python counts them (code points). */

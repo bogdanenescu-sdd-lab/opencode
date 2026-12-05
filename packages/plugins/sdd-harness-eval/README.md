@@ -10,6 +10,7 @@ and protections stop what they claim to stop.
 |---|---|
 | `standin/` | A stand-in for `opencode run` that plays a scripted model. Both engines reach it through their real OpenCode adapter, first on `PATH` (`standin/bin/opencode`). |
 | `src/snapshot.ts` | The normaliser: turns a finished run into one JSON document, without paths, times or commit ids. The same code serves both engines. |
+| `src/scenario.ts`, `src/compare.ts` | Run a scenario through the TypeScript engine; compare its snapshot with the baseline. |
 | `scenarios/<name>/` | A project (`project/`, optionally on top of another scenario's, `base`), what the stand-in does (`script.yaml`) and optionally the harness commands to run (`steps.json`). |
 | `scenarios/d4-gates/samples.json` | Inputs of the bundled gates, captured from gen-harness's own detection tests. |
 | `baseline/` | What gen-harness 1.14.2 did with each scenario and sample. |
@@ -42,8 +43,19 @@ Recording needs PyYAML, git, Bun, and Docker for the secret scan.
 
 ## Tests
 
-`bun test`: the stand-in, the normaliser, and that every scenario has its baseline. Comparing the TypeScript engine
-with the baseline starts with EV-1.
+`bun test`: the stand-in, the normaliser, that every scenario has its baseline, and parity (EV-B): each scenario runs
+through the TypeScript engine (`src/scenario.ts`) and its snapshot must equal gen-harness's baseline. A difference the
+port makes on purpose is listed in the scenario's `port.json`, by path, with both engines' values and the reason; any
+other difference fails.
+
+```sh
+bun script/compare.ts [scenario ...]                     # what differs, apart from port.json
+bun script/compare.ts --accept SCENARIO "reason"         # write the current differences into port.json, for review
+```
+
+Values that name or hash the engine itself (its identity, `config_sha`, the rule lock's engine fingerprints) and the
+command's name differ by design ([differences.md](../../../sdd-harness/differences.md)); the snapshot keeps that they
+are there, for both engines, not their values.
 
 ## Licence
 

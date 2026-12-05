@@ -315,3 +315,19 @@ function list(value: unknown): unknown[] {
 function strings(value: unknown) {
   return list(value).map(String)
 }
+
+/**
+ * Can this project run as it is now? Problems of its configuration and backlog ([] = it can). Used before an inbox
+ * commit is kept: one that breaks either is set aside instead of stopping the run.
+ */
+export async function projectProblems(root: string, configFile?: string) {
+  // The configuration module loads this one; it is imported here only when needed.
+  const { loadConfig } = await import("./config.js")
+  try {
+    const cfg = await loadConfig(root, { configFile })
+    return await validate(root, await load(root, cfg), cfg)
+  } catch (error) {
+    // Whatever stops the project from loading is the answer, not a crash of the caller.
+    return [error instanceof Error ? error.message : String(error)]
+  }
+}

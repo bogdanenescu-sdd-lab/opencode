@@ -18,12 +18,17 @@ import path from "node:path"
 // ledger_head and contract_sha are hashes over timestamps and over text with the task folder in it; the snapshot keeps
 // its own hash of each normalised contract and prompt instead, and `validate` checks the ledger chain in every run.
 const DROP = new Set(["ts", "updated_at", "approved_at", "duration_s", "duration", "prev", "toolchain", "ledger_head", "contract_sha"])
+// Values that name the engine or hash its own code and configuration differ between the two engines by design
+// (sdd-harness/differences.md); the snapshot keeps that they are there, not what they are.
+const ENGINE_SPECIFIC = new Set(["engine", "config_sha", "(engine code)", "(engine contract templates)"])
 const TIMESTAMP = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?/g
 const SECONDS = /\b\d+(?:\.\d+)?s\b/g
 // The folder an engine builds each task in, under the user's cache folder: gen-harness names it after a hash of the
 // project's path, and each engine keeps it in its own place.
 // A commit that isn't in the final history (an attempt's own commit that was never integrated) has no place to name.
 const OTHER_COMMIT = /\b[0-9a-f]{40}\b/g
+// The port's command is named sdd-harness (sdd-harness/differences.md, HX-2); messages that name it compare as one.
+const COMMAND = /\bsdd-harness\b/g
 const WORK = /<home>\/\.cache\/[^/\s'"]+\/work\/[^/\s'"]+/g
 // Files whose content is read in full; everything else is compared by its hash.
 const READABLE = /^(\.harness\/|0[0-5]_[a-z]+\/output\/|03_backlog\/)/
@@ -100,7 +105,8 @@ function runs(dir: string, text: (input: string) => string, value: (input: unkno
 /** A harness file in full (JSON cleaned like the state), any other file by its hash. */
 function content(file: string, raw: string, text: (input: string) => string, value: (input: unknown) => unknown) {
   if (!READABLE.test(file)) return digest(text(raw))
-  if (file.endsWith(".json")) return value(JSON.parse(raw))
+  // The rule lock is JSON under a name of its own.
+  if (file.endsWith(".json") || file === ".harness/rules.lock") return value(JSON.parse(raw))
   if (file.endsWith(".jsonl")) return raw.split("\n").filter(Boolean).map((line) => value(JSON.parse(line)))
   return text(raw)
 }
@@ -114,7 +120,7 @@ function textNormaliser(paths: string[], ids: Map<string, string>) {
     const replaced = spellings.reduce((out, [from, to]) => out.replaceAll(from, to), input)
     return [...ids].reduce(
       (out, [sha, id]) => out.replaceAll(sha, id).replace(new RegExp(`\\b${sha.slice(0, 7)}[0-9a-f]{0,33}\\b`, "g"), id),
-      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(SECONDS, "<seconds>"),
+      replaced.replace(WORK, "<work>").replace(TIMESTAMP, "<time>").replace(SECONDS, "<seconds>").replace(COMMAND, "harness"),
     ).replace(OTHER_COMMIT, "<commit>")
   }
 }
@@ -127,7 +133,7 @@ function normaliseValue(input: unknown, text: (input: string) => string): unknow
       Object.entries(input)
         .filter(([key]) => !DROP.has(key))
         .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, item]) => [text(key), normaliseValue(item, text)]),
+        .map(([key, item]) => [text(key), ENGINE_SPECIFIC.has(key) && item ? "<engine>" : normaliseValue(item, text)]),
     )
   return input
 }

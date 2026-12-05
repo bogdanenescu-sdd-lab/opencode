@@ -55,7 +55,21 @@
   "commits": [
     {
       "files": {
-        ".harness/rules.lock": "{\n  \"approved_at\": \"<time>\",\n  \"approved_by\": \"eval\",\n  \"enforce\": true,\n  \"engine\": \"1.14.2+ef40e402578f\",\n  \"files\": {\n    \"(effective rule configuration)\": \"5df8ca88fa9a710389ec\",\n    \"(engine code)\": \"ab75da808bc97523c361\",\n    \"(engine contract templates)\": \"d9781b6845a7e5f953c0\",\n    \".harness/project.yaml\": \"52116834101d18483f89\",\n    \"_reference/rules.md\": \"2732fe8bafe3bd795da2\",\n    \"_reference/rules/.gitkeep\": \"e3b0c44298fc1c149afb\",\n    \"_reference/rules/pipelines.md\": \"8c0d2d1466f8129cf19f\",\n    \"_reference/rules/tests.md\": \"6d9594ddf7a1e3e0bb3c\"\n  }\n}"
+        ".harness/rules.lock": {
+          "approved_by": "eval",
+          "enforce": true,
+          "engine": "<engine>",
+          "files": {
+            "(effective rule configuration)": "5df8ca88fa9a710389ec",
+            "(engine code)": "<engine>",
+            "(engine contract templates)": "<engine>",
+            ".harness/project.yaml": "52116834101d18483f89",
+            "_reference/rules.md": "2732fe8bafe3bd795da2",
+            "_reference/rules/.gitkeep": "e3b0c44298fc1c149afb",
+            "_reference/rules/pipelines.md": "8c0d2d1466f8129cf19f",
+            "_reference/rules/tests.md": "6d9594ddf7a1e3e0bb3c"
+          }
+        }
       },
       "id": "commit-2",
       "parents": [
@@ -74,7 +88,7 @@
         }
       ],
       "commit": "commit-2",
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "rules_approved",
       "queued": false,
       "task": null
@@ -82,8 +96,8 @@
     {
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "run_started",
       "identity_sha": "1c5801d87e7ca240",
       "model": "local/eval-model-1",
@@ -92,7 +106,7 @@
       "task": null
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "containment: the attempt changed git branches and tags - files outside its checkout. Inspect them before unblocking; a sandbox (sandbox.command) prevents this.",
       "task": "ESC-01"
@@ -148,8 +162,8 @@
   "worktree": {
     ".gitignore": "b35f96c521691b6f",
     ".harness/Makefile.inc": "84c7268700430646",
-    ".harness/project.yaml": "52116834101d1848",
-    ".harness/rules.lock": "3bff0a9d8d198dad",
+    ".harness/project.yaml": "37dbf4f1c77c431e",
+    ".harness/rules.lock": "4cef1298bf18caef",
     ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
     "01_requirements/CONTEXT.md": "ec196fcf459877dd",
     "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",

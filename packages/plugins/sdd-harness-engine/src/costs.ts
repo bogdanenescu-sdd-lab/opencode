@@ -104,3 +104,8 @@ function compare(left: string, right: string) {
 function round(value: number) {
   return Math.round(value * 1e6) / 1e6
 }
+
+/** An attempt's use as the ledger records it. */
+export function of(result: Partial<Record<Field, number>>): Usage {
+  return Object.fromEntries(FIELDS.map((field) => [field, result[field] || 0]))
+}
