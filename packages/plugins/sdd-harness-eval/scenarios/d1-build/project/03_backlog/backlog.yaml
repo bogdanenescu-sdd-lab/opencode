@@ -1,0 +1,70 @@
+# D1: a small build that walks the whole escalation ladder (see ../script.yaml for what the scripted model does).
+version: 1
+
+defaults:
+  max_turns: 40
+  priority: 50
+
+tasks:
+  - id: CAL-01
+    title: Specify addition
+    phase: 1
+    kind: test-first
+    goal: Write the tests for add(a, b) in calc.py before it exists.
+    acceptance:
+      - "add(1, 2) returns 3"
+      - "add(-1, 1) returns 0"
+    paths: [calc.py, tests/**]
+    tests: test_calc.py
+  - id: CAL-02
+    title: Implement addition
+    phase: 1
+    deps: [CAL-01]
+    goal: Make the addition tests pass, and add an edge-case test of your own.
+    acceptance:
+      - "add(1, 2) returns 3"
+      - "add(-1, 1) returns 0"
+    paths: [calc.py, tests/**]
+    tests: test_calc.py
+    splittable: false
+  - id: CAL-03
+    title: Subtract two numbers
+    phase: 1
+    goal: Provide sub(a, b) in sub.py, with tests.
+    acceptance:
+      - "sub(3, 1) returns 2"
+    paths: [sub.py, tests/test_sub.py]
+    tests: test_sub.py
+  - id: CAL-04
+    title: Multiply two numbers
+    phase: 1
+    goal: Provide mul(a, b) in mul.py, with tests.
+    acceptance:
+      - "mul(2, 3) returns 6"
+    paths: [mul.py, tests/test_mul.py]
+    tests: test_mul.py
+  - id: CAL-05
+    title: Divide two numbers
+    phase: 1
+    goal: Provide div(a, b) in div.py, with tests.
+    acceptance:
+      - "div(6, 3) returns 2"
+      - "div(1, 0) raises ValueError"
+    paths: [div.py, tests/**]
+    tests: test_div*.py
+  - id: PHASE-1-GATE
+    title: Phase 1 suite
+    phase: 1
+    kind: verify
+    goal: The whole suite passes.
+    deps: [CAL-02, CAL-03, CAL-04, CAL-05]
+  - id: CAL-06
+    title: Power of two numbers
+    phase: 2
+    deps: [PHASE-1-GATE]
+    goal: Provide pow2(a, b) in power.py, with tests.
+    acceptance:
+      - "pow2(2, 3) returns 8"
+    paths: [power.py, tests/test_power.py]
+    tests: test_power.py
+    splittable: false
