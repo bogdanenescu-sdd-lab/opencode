@@ -160,6 +160,8 @@ To turn a plugin off, add a minus sign and its ID to `plugins`. This lasts acros
 
 The local-discovery plugin asks an OpenAI-compatible server which models it has loaded and how large a context each one holds, so you never type a context or output limit. It is idle until you point it at a server.
 
+For Unsloth Studio, the simplest way is `/connect` → **Unsloth Studio**, which asks for the server's API endpoint and key. Connect once per machine, then switch between them in the same dialog; see [the plugin's README](packages/plugins/local-discovery/README.md#unsloth-studio-with-connect). The environment variables below suit any OpenAI-compatible server, and scripts.
+
 The server is read when OpenCode's server process starts, so pass the variables with `--standalone`, which starts a private server from this terminal's environment. Your sampling settings go in `OPENCODE_CONFIG_CONTENT`, applied to every model of the provider.
 
 macOS and Linux:

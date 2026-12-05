@@ -31,9 +31,24 @@ When the server does not report a context, OpenCode's default of 200,000 tokens 
 
 ## Install
 
-It is included in this fork's [releases](../../INSTALL-SDD.md). It does nothing until a server is set.
+It is included in this fork's [releases](../../INSTALL-SDD.md). Until a server is set, it only adds Unsloth Studio to `/connect`.
 
 ## Point it at a server
+
+### Unsloth Studio with `/connect`
+
+Run `/connect` and choose **Unsloth Studio**. OpenCode asks for:
+
+1. **API endpoint**: the server's OpenAI-compatible address, such as `http://192.168.1.20:8888/v1`.
+2. **API key**: the key Unsloth Studio shows for its API.
+
+The models the server has loaded appear under Unsloth Studio within a few seconds, as `unsloth/<model ID>`. Nothing needs a restart, and no environment variable or config is needed.
+
+Each connection is one installation, with its own address and key, so connect again for another machine. `/connect` → Unsloth Studio lists the connections. Choose which one to use, add another, or remove one. Only the active installation's models are listed. Switching lists the other installation's models as soon as it answers.
+
+To change an installation's address, add a connection with the new address, then remove the old one. The key and address are kept in OpenCode's credential store, not in a config file.
+
+A connection takes precedence over an `unsloth` provider set in the plugin options (below); that provider's `name` and `includeUnloaded` still apply.
 
 ### With environment variables
 

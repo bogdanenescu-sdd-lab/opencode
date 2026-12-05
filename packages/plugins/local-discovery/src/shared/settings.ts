@@ -107,7 +107,8 @@ export function readSettings(options: unknown, env: Readonly<Record<string, stri
   }
 }
 
-function parseBase(value: string) {
+/** An http(s) base without a trailing slash, or undefined when `value` is not one. */
+export function parseBase(value: string) {
   if (!URL.canParse(value)) return undefined
   const url = new URL(value)
   if (url.protocol !== "http:" && url.protocol !== "https:") return undefined
