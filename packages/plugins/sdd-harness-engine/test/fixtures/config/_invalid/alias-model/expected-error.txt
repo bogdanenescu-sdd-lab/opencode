@@ -1,0 +1,2 @@
+configuration invalid:
+  `model.name`: 'local/latest' does not name a model version; name the full identifier (or set model.allow_alias: true and accept that runs are not replayable)

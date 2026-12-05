@@ -1,0 +1,4 @@
+extends: [base.yaml, ../../_profiles/generic.yaml]
+gates:
+  commands: {lint: "echo lint"}
+  forbidden_patterns+: ["\\bWIP\\b"]

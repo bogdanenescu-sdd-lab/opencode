@@ -1,0 +1,2 @@
+project: {name: Plain}
+model: {adapter: opencode, name: local/qwen3.8-27b}

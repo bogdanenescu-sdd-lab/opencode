@@ -1,0 +1,5 @@
+gates:
+  commands: {tests: "echo base"}
+  forbidden_patterns: ["\\bHACK\\b"]
+backlog_rules:
+  gate_profiles: {code: [scope, tests]}
