@@ -14,6 +14,7 @@
     "./adapters/base": "./src/adapters/base.ts",
     "./adapters/fake": "./src/adapters/fake.ts",
     "./adapters/opencode": "./src/adapters/opencode.ts",
+    "./adapters/worker": "./src/adapters/worker.ts",
     "./backlog": "./src/backlog.ts",
     "./checks": "./src/checks.ts",
     "./clock": "./src/clock.ts",

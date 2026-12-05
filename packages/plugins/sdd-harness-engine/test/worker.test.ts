@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import type { ModelAdapter, RunRequest, RunResult } from "../src/adapters/base.js"
 import { make, planningChoice } from "../src/adapters/index.js"
-import { OpenCodeAdapter, readRun } from "../src/adapters/opencode.js"
+import { OpenCodeAdapter, readRun, WORKER_FILE } from "../src/adapters/opencode.js"
+import { WORKER_AGENT, workerConfig } from "../src/adapters/worker.js"
 import { ExecEnv } from "../src/execenv.js"
 import { callModel, unreachable } from "../src/modelcall.js"
 
@@ -243,3 +244,114 @@ describe("opencode adapter", () => {
     expect(planningChoice({ model: { adapter: "opencode", name: "a/b-1" }, planning: { model: "a/c-2" } }, "a/d-3").model).toBe("a/d-3")
   })
 })
+
+describe("worker agent", () => {
+  const settings = { agent: WORKER_AGENT, shell: ["python3 -m unittest *", "git status *"] }
+  const req = (runDir: string): RunRequest => ({ taskId: "T", workdir: runDir, runDir, contractPath: "", contractText: "c", identityPath: "", identityText: "", scopeFile: "s", maxTurns: 1 })
+
+  test("an attempt runs as the worker agent, defined by a configuration layer of its own", () => {
+    const adapter = new OpenCodeAdapter(settings, { name: "a/b-1" })
+    const dir = folder()
+    expect(adapter.argv(req(dir), "P.md")).toContain(WORKER_AGENT)
+    expect(adapter.env(req(dir)).OPENCODE_CONFIG).toBe(path.join(dir, WORKER_FILE))
+    adapter.writeWorker(path.join(dir, WORKER_FILE))
+    const layer = JSON.parse(readFileSync(path.join(dir, WORKER_FILE), "utf8"))
+    expect(layer).toEqual(workerConfig(settings.shell))
+    expect(layer.agents[WORKER_AGENT].permissions.filter((rule: { action: string }) => rule.action === "shell")).toEqual([
+      { action: "shell", resource: "python3 -m unittest *", effect: "allow" },
+      { action: "shell", resource: "git status *", effect: "allow" },
+    ])
+    // Everything starts denied; the last matching rule decides.
+    expect(layer.agents[WORKER_AGENT].permissions[0]).toEqual({ action: "*", resource: "*", effect: "deny" })
+  })
+
+  test("another agent is the person's own: no layer, and preflight checks that OpenCode has it", () => {
+    const adapter = new OpenCodeAdapter({ agent: "build" }, { name: "a/b-1" })
+    expect(adapter.env(req(folder())).OPENCODE_CONFIG).toBeUndefined()
+    expect(adapter.preflightChecks().map((check) => check.name)).toContain("OpenCode has the agent 'build' (adapters.opencode.agent)")
+    expect(new OpenCodeAdapter(settings, { name: "a/b-1" }).preflightChecks().map((check) => check.name)).toEqual(["opencode CLI installed"])
+  })
+})
+
+// The worker agent's permissions in a real `opencode run`, against a scripted model. It needs an OpenCode binary, so it
+// runs only when SDD_OPENCODE_BIN names one; it uses a throwaway HOME, a private server and a local fake model only.
+describe.skipIf(!process.env.SDD_OPENCODE_BIN)("worker agent in OpenCode", () => {
+  test(
+    "the model may build in its checkout and nothing else",
+    async () => {
+      const root = folder()
+      const home = path.join(root, "home")
+      const requests: { tools: string[]; result: unknown }[] = []
+      const outside = path.join(root, "outside.txt")
+      const steps = [
+        { tool: "shell", args: { command: "curl -s https://example.com" } },
+        { tool: "shell", args: { command: "git status --short" } },
+        { tool: "read", args: { path: ".env" } },
+        { tool: "write", args: { path: outside, content: "x" } },
+        { tool: "opencode_worktree_remove", args: { directory: ".", force: true } },
+        { tool: "write", args: { path: "made.txt", content: "made" } },
+        { text: "TASK_DONE T-01: made" },
+      ]
+      const model = fakeModel(steps, requests)
+      mkdirSync(path.join(home, ".config", "opencode"), { recursive: true })
+      writeFileSync(
+        path.join(home, ".config", "opencode", "opencode.json"),
+        JSON.stringify({
+          // A person who allows everything: the worker's rules must still hold.
+          permissions: [{ action: "*", resource: "*", effect: "allow" }],
+          policies: [
+            { action: "provider.use", resource: "*", effect: "deny" },
+            { action: "provider.use", resource: "local", effect: "allow" },
+            { action: "websearch.use", resource: "*", effect: "deny" },
+          ],
+          providers: { local: { package: "@opencode/ai/providers/openai-compatible", settings: { baseURL: `http://127.0.0.1:${model.port}/v1`, apiKey: "none" }, models: { "fake-model": { name: "fake-model" } } } },
+        }),
+      )
+      const repo = path.join(root, "repo")
+      const work = path.join(root, "work")
+      mkdirSync(repo)
+      const git = (cwd: string, ...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd })
+      writeFileSync(path.join(repo, ".env"), "SECRET=1\n")
+      git(repo, "init", "-q", "-b", "main")
+      git(repo, "add", "-A")
+      git(repo, "commit", "-qm", "init")
+      git(repo, "worktree", "add", "-q", "--detach", work)
+      const env = new ExecEnv({ sandbox: { env_allow: ["PATH", "HOME"] } }, { PATH: process.env.PATH, HOME: home })
+      const adapter = make(root, { model: { adapter: "opencode", name: "local/fake-model" }, adapters: { opencode: { binary: process.env.SDD_OPENCODE_BIN, agent: WORKER_AGENT, shell: ["git status *"], timeout_seconds: 120 } } }, env) as OpenCodeAdapter
+      const result = await adapter.run({ taskId: "T-01", workdir: work, runDir: path.join(root, "run"), contractPath: "", contractText: "# Task T-01", identityPath: "", identityText: "", scopeFile: "", maxTurns: 10 })
+      model.stop()
+      expect([result.subtype, result.final_text]).toEqual(["success", "TASK_DONE T-01: made"])
+      const offered = requests.find((request) => request.tools.length > 0)?.tools
+      expect(offered).toEqual(["edit", "glob", "grep", "opencode_worktree_remove", "read", "shell", "write"])
+      const answers = requests.slice(-steps.length).map((request) => JSON.stringify(request.result ?? ""))
+      expect(answers.slice(1, 7).map((answer) => (answer.includes("Permission denied") ? "denied" : "done"))).toEqual(["denied", "done", "denied", "denied", "denied", "done"])
+      expect(readFileSync(path.join(work, "made.txt"), "utf8")).toBe("made")
+      expect(existsSync(outside)).toBe(false)
+      expect(existsSync(work)).toBe(true)
+    },
+    { timeout: 180_000 },
+  )
+})
+
+/** An OpenAI-compatible model that answers each request with the next scripted step: a tool call or a final text. */
+function fakeModel(steps: { tool?: string; args?: unknown; text?: string }[], requests: { tools: string[]; result: unknown }[]) {
+  const chunk = (delta: unknown, finish: string | null) =>
+    `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "fake-model", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
+  const queue = [...steps]
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      if (new URL(request.url).pathname.endsWith("/models")) return Response.json({ object: "list", data: [{ id: "fake-model", object: "model" }] })
+      const body = (await request.json()) as { tools?: { function: { name: string } }[]; messages: { role: string; content: unknown }[] }
+      const tools = (body.tools ?? []).map((tool) => tool.function.name).sort()
+      requests.push({ tools, result: body.messages.filter((message) => message.role === "tool").at(-1)?.content })
+      // A request without tools (the session title) gets a plain answer and takes no step.
+      const step = tools.length === 0 ? { text: "title" } : (queue.shift() ?? { text: "done" })
+      const parts = step.tool
+        ? [chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${requests.length}`, type: "function", function: { name: step.tool, arguments: JSON.stringify(step.args ?? {}) } }] }, null), chunk({}, "tool_calls")]
+        : [chunk({ role: "assistant", content: step.text }, null), chunk({}, "stop")]
+      return new Response(`${parts.join("")}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } })
+    },
+  })
+  return { port: server.port, stop: () => server.stop(true) }
+}

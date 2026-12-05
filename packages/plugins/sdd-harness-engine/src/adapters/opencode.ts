@@ -10,10 +10,14 @@
 // command line. The CLI has no turn limit, so `timeout_seconds` is the bound. Token use and cost come from the
 // `step_finish` events.
 //
-// adapter config (adapters.opencode): binary, agent, permission_flag, pinned_version, smoke_test, extra_args,
+// The attempt runs as the worker agent (worker.ts) unless `agent` names another: its definition is written into the
+// run folder and handed to the CLI as OPENCODE_CONFIG, which OpenCode loads as one more layer over the person's own.
+//
+// adapter config (adapters.opencode): binary, agent, shell, permission_flag, pinned_version, smoke_test, extra_args,
 // env_pass (name the key of your provider here), timeout_seconds, failure_patterns.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import path from "node:path"
 import { fixed } from "../costs.js"
 import { shellQuote, type ExecEnv } from "../execenv.js"
@@ -21,12 +25,15 @@ import { AUTH, INFRA, LIMIT, OVERFLOW } from "../failures.js"
 import { pyRegex } from "../pyregex.js"
 import { isMapping } from "../yaml.js"
 import { newResult, type PreflightCheck, type RunRequest, type RunResult, runProcess } from "./base.js"
+import { WORKER_AGENT, workerConfig } from "./worker.js"
 
 export const MESSAGE =
   "The attached file is your complete contract: standing instructions first, then the task. " +
   "Carry it out exactly and finish with the single line it asks for."
 export const SMOKE_PROMPT = "Reply with the single word OK."
 const SMOKE_IDENTITY = path.join(import.meta.dir, "smoke-identity.txt")
+/** The worker agent's configuration layer, in the run folder. */
+export const WORKER_FILE = "opencode.worker.json"
 
 /** Built-in failure patterns per kind; `failure_patterns` adds to them. */
 export const PATTERNS: Record<string, string[]> = {
@@ -64,7 +71,7 @@ export class OpenCodeAdapter {
 
   argv(req: RunRequest, promptFile: string) {
     const flag = this.cfg.permission_flag === undefined ? "--auto" : String(this.cfg.permission_flag)
-    const agent = String(this.cfg.agent ?? "")
+    const agent = this.agent
     return [
       this.binary,
       "run",
@@ -83,8 +90,15 @@ export class OpenCodeAdapter {
     ]
   }
 
-  /** The CLI's environment: the allowed variables, its own OPENCODE_* and `env_pass`, and the task's. */
-  env(req: RunRequest): Record<string, string> {
+  get agent() {
+    return String(this.cfg.agent ?? "")
+  }
+
+  /**
+   * The CLI's environment: the allowed variables, its own OPENCODE_* and `env_pass`, the task's, and for the worker
+   * agent the configuration layer that defines it (`workerFile`).
+   */
+  env(req: RunRequest, workerFile = path.join(req.runDir, WORKER_FILE)): Record<string, string> {
     const allow = ["OPENCODE_*", ...strings(this.cfg.env_pass)]
     const base = this.execenv ? this.execenv.env(allow) : definedEnv()
     // No self-update in the middle of a run; the contract is the only instruction source.
@@ -92,9 +106,15 @@ export class OpenCodeAdapter {
       ...base,
       OPENCODE_DISABLE_AUTOUPDATE: "1",
       OPENCODE_DISABLE_CLAUDE_CODE: "1",
+      ...(this.agent === WORKER_AGENT ? { OPENCODE_CONFIG: workerFile } : {}),
       HARNESS_SCOPE_FILE: req.scopeFile,
       HARNESS_TASK: req.taskId,
     }
+  }
+
+  /** Writes the worker agent's configuration layer when the attempt uses it. */
+  writeWorker(file: string) {
+    if (this.agent === WORKER_AGENT) writeFileSync(file, `${JSON.stringify(workerConfig(strings(this.cfg.shell)), null, 2)}\n`)
   }
 
   version() {
@@ -129,6 +149,15 @@ export class OpenCodeAdapter {
             },
           ]
         : []),
+      // The worker agent comes with every run; another one must exist in OpenCode, or every attempt would fail.
+      ...(this.agent && this.agent !== WORKER_AGENT
+        ? [
+            {
+              name: `OpenCode has the agent '${this.agent}' (adapters.${this.name}.agent)`,
+              cmd: `${binary} debug agents --standalone | grep -qF ${shellQuote(`"id": "${this.agent}"`)}`,
+            },
+          ]
+        : []),
       ...(this.cfg.smoke_test ? [this.smokeCheck()] : []),
     ]
   }
@@ -146,10 +175,12 @@ export class OpenCodeAdapter {
       scopeFile: "",
       maxTurns: 1,
     }
+    const workerFile = path.join(tmpdir(), `sdd-harness-smoke-${process.pid}.json`)
+    this.writeWorker(workerFile)
     return {
       name: `${this.name} CLI accepts the run flags (smoke call)`,
       cmd: `${this.argv(req, SMOKE_IDENTITY).map(shellQuote).join(" ")} >/dev/null`,
-      env: this.env(req),
+      env: this.env(req, workerFile),
     }
   }
 
@@ -159,6 +190,7 @@ export class OpenCodeAdapter {
     const prompt = req.identityText ? `${req.identityText.trimEnd()}\n\n---\n\n${req.contractText}` : req.contractText
     const promptFile = path.join(req.runDir, "PROMPT.md")
     writeFileSync(promptFile, prompt)
+    this.writeWorker(path.join(req.runDir, WORKER_FILE))
     const transcript = path.join(req.runDir, "transcript.jsonl")
     const argv = this.argv(req, promptFile)
     const wrapped = this.execenv?.wraps("model") ? this.execenv.wrap(argv.map(shellQuote).join(" "), req.workdir, "model") : argv
