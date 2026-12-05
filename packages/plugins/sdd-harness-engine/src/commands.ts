@@ -15,6 +15,8 @@ import { changes, describe, status as rulesStatus } from "./governance.js"
 import { scan } from "./layout.js"
 import type { Orchestrator } from "./orchestrator.js"
 import { approveRules } from "./review.js"
+import { enabled as signoffEnabled, sign, status as signoffStatus } from "./signoff.js"
+import { PlanError } from "./planning.js"
 import { problems as ruleProblems } from "./rules.js"
 import { BLOCKED, CI_PENDING, RUNNING, SPLIT, State } from "./state.js"
 import { check as traceCheck, stale } from "./trace.js"
@@ -224,4 +226,38 @@ export async function rulesCommand(root: string, cfg: Record<string, unknown>, a
 
 function section(value: Record<string, unknown>, key: string): Record<string, unknown> {
   return isMapping(value[key]) ? value[key] : {}
+}
+
+/** `sdd-harness signoff [PHASE --by NAME]`: without a phase, where every phase stands. */
+export async function signoff(root: string, cfg: Record<string, unknown>, phase: number | undefined, by: string) {
+  const state = new State(path.join(root, String(cfg.state_dir)))
+  const tasks = await load(root, cfg)
+  if (phase === undefined) {
+    if (!signoffEnabled(cfg)) console.log("review.phase_signoff is off: phases do not wait for a person")
+    for (const item of signoffStatus(root, cfg, tasks, state)) {
+      const what = item.signed
+        ? `signed off by ${item.by} on ${item.at}`
+        : item.outdated
+          ? "built again since its sign-off; waits for a new one"
+          : item.complete
+            ? "built; waits for a sign-off"
+            : "not finished"
+      console.log(`phase ${item.phase}: ${what}`)
+    }
+    return 0
+  }
+  if (!by.trim()) {
+    console.error("error: --by NAME is required: a sign-off carries the name of the person who gave it")
+    return 2
+  }
+  const out = await sign(root, cfg, state, tasks, phase, by, Boolean(state.runnerPid())).catch((error: unknown) => {
+    if (error instanceof PlanError) return error
+    throw error
+  })
+  if (out instanceof PlanError) {
+    console.error(`error: ${out.message}`)
+    return 2
+  }
+  console.log(`phase ${phase} signed off by ${by.trim()}${out.queued ? " (queued in the inbox: the running harness takes it in after its current task)" : ""}`)
+  return 0
 }

@@ -9,9 +9,7 @@
 //
 // This module is the run loop and the scheduling; the work of one task is in attempts.ts, the steps around it in
 // steps.ts, the collaborators in runtime.ts. Constructing an Orchestrator writes nothing; `run` does.
-//
-// Not yet here (HX-10b): phase sign-off and a shared remote. A project that turns one of them on is refused at the
-// start of a run rather than run without it.
+
 
 import { AttemptRunner, type Step } from "./attempts.js"
 import { load, type Task, topoOrder, validate } from "./backlog.js"
@@ -19,8 +17,10 @@ import { runOver } from "./costs.js"
 import { waiting } from "./documents.js"
 import { changes, describe, type Change } from "./governance.js"
 import { submissions } from "./planning.js"
+import { Remote } from "./remote.js"
 import { approveRules } from "./review.js"
 import { Engine, type Ports } from "./runtime.js"
+import { blocking, waiting as signoffWaiting } from "./signoff.js"
 import { BLOCKED, DONE, PENDING, SPLIT } from "./state.js"
 import { CiStep, SplitStep, VerifyStep } from "./steps.js"
 import { define, NAMES } from "./stages.js"
@@ -41,6 +41,7 @@ export class Orchestrator {
   readonly ciStep: CiStep
   readonly splitStep: SplitStep
   readonly verify: VerifyStep
+  readonly remote: Remote
   /** set by the command line on a terminal: the approver's name, or undefined */
   askApproval?: (pending: Change[]) => string | undefined
 
@@ -55,6 +56,7 @@ export class Orchestrator {
     this.ciStep = new CiStep(this.eng, this.attempts)
     this.splitStep = new SplitStep(this.eng, this.attempts, (task, ws, checkpoint, reason) => this.attempts.block(task, ws, checkpoint, reason))
     this.verify = new VerifyStep(this.eng)
+    this.remote = new Remote(this.eng.git, cfg, (event, task, fields) => this.eng.state.log(event, task, fields))
     this.attempts.onGreen = (task) => this.ciStep.gate(task)
     this.attempts.onSplit = (task, checkpoint, failure) => this.splitStep.run(task, checkpoint, failure)
   }
@@ -106,6 +108,8 @@ export class Orchestrator {
       return kids.length > 0 && kids.every((kid) => this.state.status(kid.id) === DONE)
     }
     if (status !== PENDING || this.waitingForApproval(task).length > 0) return false
+    // An earlier phase waits for a person's sign-off.
+    if (blocking(this.root, this.cfg, task, this.tasks, this.state) !== undefined) return false
     return task.deps.every((dep) => this.state.status(dep) === DONE)
   }
 
@@ -146,8 +150,6 @@ export class Orchestrator {
 
   // -- main loop ------------------------------------------------------------------------------------------------------
   async run(forever: boolean, once: boolean, only: string | undefined, maxTasks: number) {
-    const unsupported = this.notYetSupported()
-    if (unsupported) throw new Stop(unsupported)
     if (!this.state.acquireRunLock()) {
       console.log("another harness run is working on this project (run.lock is held); not starting a second one")
       return LOCKED_OUT
@@ -159,15 +161,6 @@ export class Orchestrator {
     } finally {
       this.state.releaseRunLock()
     }
-  }
-
-  /** A setting the port does not carry out yet; running without it would quietly do something else. */
-  private notYetSupported() {
-    const git = section(this.cfg, "git")
-    const review = section(this.cfg, "review")
-    if (git.remote) return "git.remote (team work through a shared repository) arrives with HX-10b; remove it to run"
-    if (review.phase_signoff) return "review.phase_signoff arrives with HX-10b; remove it to run"
-    return ""
   }
 
   private async start() {
@@ -199,7 +192,7 @@ export class Orchestrator {
     const eng = this.eng
     let processed = 0
     while (true) {
-      const applied = await eng.git.applyInbox()
+      const applied = [...(await this.remote.pullInbox()), ...(await eng.git.applyInbox())]
       const refused = [...eng.git.inboxRefused]
       if (refused.length > 0) eng.git.inboxRefused = []
       // Application code does not come in through the inbox.
@@ -233,7 +226,7 @@ export class Orchestrator {
       }
       const task = this.nextTask(only)
       if (!task) {
-        if (this.allDone()) {
+        if (this.allDone() && signoffWaiting(this.root, this.cfg, this.tasks, this.state).length === 0) {
           const tag = String(section(this.cfg, "git").tag_complete ?? "")
           if (tag) eng.git.tag(tag)
           this.state.log("all_done")
@@ -246,10 +239,11 @@ export class Orchestrator {
           await eng.clock.sleep(Number(this.cfg.poll_seconds ?? 600))
           continue
         }
-        this.explainIdle()
+        await this.explainIdle()
         return 2
       }
       await this.execute(task)
+      this.remote.push()
       processed += 1
       if (once || (maxTasks && processed >= maxTasks)) return 0
     }
@@ -293,11 +287,15 @@ export class Orchestrator {
     }
   }
 
-  private explainIdle() {
+  private async explainIdle() {
     const waitingFor = Object.values(this.tasks)
       .map((task) => this.waitingForApproval(task))
       .filter((files) => files.length > 0)
     if (waitingFor.length > 0) console.log(`${waitingFor.length} task(s) wait for a person to approve: ${[...new Set(waitingFor.flat())].sort().join(", ")}`)
+    for (const phase of signoffWaiting(this.root, this.cfg, this.tasks, this.state)) {
+      await this.eng.notify("SIGNOFF", `phase ${phase} is built and waits for a person's sign-off`)
+      console.log(`Phase ${phase} is built and waits for a person's review: sdd-harness signoff ${phase} --by NAME`)
+    }
     console.log("No runnable task (remaining tasks are blocked, wait for approval, or depend on such tasks).")
   }
 

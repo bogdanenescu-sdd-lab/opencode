@@ -11,6 +11,7 @@
 //   sdd-harness identity [--write]        the standing instructions rendered from the rules (AGENTS.md)
 //   sdd-harness unblock ID                a blocked task goes back to PENDING
 //   sdd-harness rules [status | approve --by NAME]   rules change only with a person's approval
+//   sdd-harness signoff [PHASE --by NAME]  a person's review of a finished phase (review.phase_signoff)
 //   sdd-harness stage NAME [--model M] [--dry-run]    one planning stage: requirements, specs or backlog
 //   sdd-harness stages [--first NAME] [--model M] [--dry-run]   the planning stages in order, stopping at the first
 //                                         that is not accepted
@@ -21,7 +22,7 @@
 
 import path from "node:path"
 import { BacklogError } from "./backlog.js"
-import { identity, plan, preflight, showPrompt, rulesCommand, status, unblock, validate } from "./commands.js"
+import { identity, plan, preflight, rulesCommand, showPrompt, signoff, status, unblock, validate } from "./commands.js"
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
@@ -33,7 +34,7 @@ const USAGE =
   "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | validate | preflight | plan | " +
   "status [--cost] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
   "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
-  "run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
+  "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
 
 const args = parseArgs(process.argv.slice(2))
 process.exit(await main())
@@ -58,7 +59,7 @@ async function main() {
 async function dispatch() {
   if (args.command === "version") return print(`sdd-harness ${engineId()}`)
   if (args.command === "profiles") return print(listProfiles().join("\n"))
-  const known = ["config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "stage", "stages", "run"]
+  const known = ["config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "signoff", "stage", "stages", "run"]
   if (!args.command || !known.includes(args.command)) {
     console.error(USAGE)
     return 2
@@ -72,6 +73,11 @@ async function dispatch() {
   if (args.command === "preflight") return preflight(cfg, args.project)
   if (args.command === "identity") return identity(args.project, cfg, args.flag("--write"))
   if (args.command === "unblock") return unblock(args.project, cfg, required(args.positional[0], "a task ID"))
+  if (args.command === "signoff") {
+    const phase = args.positional[0]
+    if (phase !== undefined && !/^\d+$/.test(phase)) throw new ConfigError(`signoff needs a phase number, got '${phase}'`)
+    return signoff(args.project, cfg, phase === undefined ? undefined : Number(phase), args.value("--by") ?? "")
+  }
   if (args.command === "rules") return rulesCommand(args.project, cfg, args.positional[0] ?? "status", args.value("--by") ?? "")
 
   const dryRun = args.flag("--dry-run")
