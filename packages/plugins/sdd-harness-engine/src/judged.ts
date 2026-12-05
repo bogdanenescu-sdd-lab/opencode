@@ -3,13 +3,14 @@
 // The gates run code the model wrote (its tests), and that code can write files: after the scope, placeholder and
 // secret checks looked at the checkout, a test could add a file, rewrite another task's code or empty an earlier test.
 // So the checkout is recorded as a git tree before the gates run, compared when they are done, and the commit is
-// compared with it once more: a file that differs was never judged, and the attempt does not count. The commit step
-// itself arrives with the workspace (HX-7).
+// compared with it once more: a file that differs was never judged, and the attempt does not count.
 
 import { copyFileSync, existsSync, lstatSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { git } from "./git.js"
+import { git, GitError } from "./git.js"
+import { matches } from "./glob.js"
+import type { Workspace } from "./workspace.js"
 
 /** The checkout as a git tree: every tracked and every new, not ignored file as it is on disk now; the real index is left alone. */
 export function tree(root: string) {
@@ -55,4 +56,19 @@ function lexists(file: string) {
   } catch {
     return false
   }
+}
+
+/**
+ * Commits the checkout and integrates it, unless it holds more than the gates judged (`own`: what the harness itself
+ * adds after the gates, its evidence files). The commit that holds such files is dropped.
+ */
+export function commit(workspace: Workspace, message: string, judged: string, own: string[]) {
+  const before = workspace.git.head()
+  const sha = workspace.git.commitAll(message)
+  const extra = judged ? moved(workspace.path, judged, sha).filter((file) => !matches(file, own)) : []
+  if (extra.length > 0) {
+    git(workspace.path, ["reset", "-q", "--hard", before])
+    throw new GitError(`files changed after the gates judged them:\n${note(extra)}`)
+  }
+  return workspace.integrate(sha)
 }

@@ -86,28 +86,12 @@ async function gateRun(sample: Sample, root: string) {
   return { name: result.name, ok: result.ok, summary: result.summary, detail: result.detail, kind: result.kind, flaky: result.flaky }
 }
 
-/**
- * Samples whose outcome depends on more than the files: the replay rebuilds a plain repository, not the worktree,
- * its main repository and the branches gen-harness's test had. Each is named with the reason.
- */
-const NOT_REPLAYABLE: Record<string, string> = {
-  "test_judged_tree.Reach.test_a_test_cannot_approve_rules_through_the_local_inbox tests":
-    "the test under the gate commits to the project's inbox branch from inside a worktree (HX-7 covers it with a real worktree)",
-}
-
 describe("gate samples recorded from gen-harness 1.14.2", () => {
   test("every recorded function has a port", () => {
     expect([...new Set(SAMPLES.map((sample) => sample.fn))].filter((fn) => fn !== "Gates.run_one" && !(fn in HELPERS))).toEqual([])
   })
 
-  const replayable = SAMPLES.filter((sample) => !(sample.worktree && `${sample.test} ${sample.gate}` in NOT_REPLAYABLE))
-
-  test("only the named samples are left out of the replay", () => {
-    // The named gate runs twice in its gen-harness test.
-    expect(SAMPLES.length - replayable.length).toBe(2)
-  })
-
-  test.each(replayable.map((sample, index) => [`${index} ${sample.fn} ${sample.gate ?? ""} (${sample.test.split(".").slice(-2).join(".")})`, sample] as const))(
+  test.each(SAMPLES.map((sample, index) => [`${index} ${sample.fn} ${sample.gate ?? ""} (${sample.test.split(".").slice(-2).join(".")})`, sample] as const))(
     "%s",
     async (_, sample) => {
       const root = project(sample)
