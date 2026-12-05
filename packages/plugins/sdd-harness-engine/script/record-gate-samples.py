@@ -32,7 +32,8 @@ from genharness.version import __version__  # noqa: E402
 assert __version__ == "1.14.2", f"recorded against gen-harness {__version__}, expected 1.14.2"
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "test", "fixtures", "gates"))
 MODULES = ["test_test_reports", "test_changed_files", "test_judged_tree", "test_protect", "test_redact", "test_core",
-           "test_quality", "test_task_floor", "test_safety", "test_hardening"]
+           "test_quality", "test_task_floor", "test_safety", "test_hardening", "test_approval_chain", "test_governance",
+           "test_replan"]
 MAX_FILES, MAX_BYTES = 300, 200_000
 samples, seen, current, blobs, left_out = [], set(), {"test": "?"}, {}, {}
 TMP = re.compile(r"(?:/private)?/var/folders/[A-Za-z0-9_+-]+/[A-Za-z0-9_+-]+/T/[^\s\"'/:,)\]]*|(?:/private)?/tmp/[^\s\"'/:,)\]]+")
@@ -119,7 +120,6 @@ def wrap_gates():
         sample["result"] = plain(dataclasses.asdict(result))
         python_plugin = [p for p in self.cfg.get("plugins", []) if not p.startswith("catalog:") and p.endswith(".py")]
         why = ("project folder too large to keep, or holding a copy of gen-harness" if files is None else
-               "a planning stage's own gate, handed in by the stages (HX-10)" if name.startswith("stage-") else
                "a project's Python gate plugin (the port loads TypeScript and JavaScript plugins)" if python_plugin else "")
         if not why and sample["git"]:
             sample["bundle"] = bundle(self.root)

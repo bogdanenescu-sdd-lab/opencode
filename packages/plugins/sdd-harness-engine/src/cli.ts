@@ -11,6 +11,9 @@
 //   sdd-harness identity [--write]        the standing instructions rendered from the rules (AGENTS.md)
 //   sdd-harness unblock ID                a blocked task goes back to PENDING
 //   sdd-harness rules [status | approve --by NAME]   rules change only with a person's approval
+//   sdd-harness stage NAME [--model M] [--dry-run]    one planning stage: requirements, specs or backlog
+//   sdd-harness stages [--first NAME] [--model M] [--dry-run]   the planning stages in order, stopping at the first
+//                                         that is not accepted
 //   sdd-harness run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]
 //
 // Exit codes: 0 done, 1 a problem, 2 nothing runnable or bad input, 3 not ready, 4 run budget reached, 5 another run
@@ -22,12 +25,14 @@ import { identity, plan, preflight, showPrompt, rulesCommand, status, unblock, v
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
+import { NAMES } from "./stages.js"
 import { CiHalt } from "./steps.js"
 import { engineId } from "./version.js"
 
 const USAGE =
   "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | validate | preflight | plan | " +
   "status [--cost] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
+  "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
   "run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
 
 const args = parseArgs(process.argv.slice(2))
@@ -53,7 +58,7 @@ async function main() {
 async function dispatch() {
   if (args.command === "version") return print(`sdd-harness ${engineId()}`)
   if (args.command === "profiles") return print(listProfiles().join("\n"))
-  const known = ["config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "run"]
+  const known = ["config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "stage", "stages", "run"]
   if (!args.command || !known.includes(args.command)) {
     console.error(USAGE)
     return 2
@@ -76,12 +81,26 @@ async function dispatch() {
   if (args.command === "plan") return plan(orch)
   if (args.command === "status") return status(orch, args.flag("--cost"))
   if (args.command === "prompt") return showPrompt(orch, required(args.positional[0], "a task ID"), args.value("--mode") ?? "")
+  if (args.command === "stage" || args.command === "stages") {
+    if (!(await ready(orch, cfg, dryRun, false, true))) return 3
+    const model = args.value("--model") ?? ""
+    if (args.command === "stage") return orch.runStage(required(args.positional[0], "a stage name"), model)
+    const first = args.value("--first") ?? NAMES[0]
+    if (!(NAMES as readonly string[]).includes(first)) throw new ConfigError(`unknown stage '${first}' (known: ${NAMES.join(", ")})`)
+    for (const name of NAMES.slice(NAMES.indexOf(first as (typeof NAMES)[number]))) {
+      const code = await orch.runStage(name, model)
+      if (code) return code
+    }
+    return 0
+  }
   if (!(await ready(orch, cfg, dryRun, args.flag("--skip-preflight")))) return 3
   return orch.run(args.flag("--forever"), args.flag("--once"), args.value("--task"), Number(args.value("--max-tasks") ?? 0))
 }
 
-async function ready(orch: Orchestrator, cfg: Record<string, unknown>, dryRun: boolean, skipPreflight: boolean) {
-  if (!dryRun && !orch.eng.adapter.ensureReady()) return false
+async function ready(orch: Orchestrator, cfg: Record<string, unknown>, dryRun: boolean, skipPreflight: boolean, planning = false) {
+  // The planning stages may use another adapter.
+  const adapter = planning ? orch.eng.planner()[0] : orch.eng.adapter
+  if (!dryRun && !adapter.ensureReady()) return false
   if (!skipPreflight && !dryRun && (await preflight(cfg, args.project)) !== 0) {
     console.log("preflight failed; fix the environment or use --skip-preflight")
     return false
@@ -112,7 +131,7 @@ function print(text: string) {
 }
 
 function parseArgs(argv: string[]) {
-  const valued = new Set(["--project", "--config", "--by", "--task", "--max-tasks", "--mode"])
+  const valued = new Set(["--project", "--config", "--by", "--task", "--max-tasks", "--mode", "--model", "--first"])
   const value = (flag: string) => {
     const index = argv.indexOf(flag)
     return index >= 0 ? argv[index + 1] : undefined

@@ -7,8 +7,10 @@ import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { ModelAdapter } from "./adapters/base.js"
-import { make as makeAdapter } from "./adapters/index.js"
+import { make as makeAdapter, planningChoice } from "./adapters/index.js"
 import type { Task } from "./backlog.js"
+import type { CiResult } from "./ci/base.js"
+import { make as makeCi } from "./ci/index.js"
 import { type Clock, Notifier, realClock } from "./clock.js"
 import { ContextBuilder, digest } from "./context.js"
 import type { Usage } from "./costs.js"
@@ -28,10 +30,10 @@ export function configDigest(cfg: Record<string, unknown>) {
   return createHash("sha256").update(pyDumps(visible, { sortKeys: true })).digest("hex").slice(0, 16)
 }
 
-/** A CI backend: pushes the working branch and waits for the pipeline of a commit (HX-9b brings GitLab and GitHub). */
+/** A CI backend: pushes the working branch and waits for the pipeline of a commit (ci/). */
 export interface CiBackend {
   push(): Promise<string | undefined>
-  wait(sha: string): Promise<{ readonly ok: boolean; readonly summary: string; readonly detail: string }>
+  wait(sha: string): Promise<CiResult>
 }
 
 export interface Ports {
@@ -50,7 +52,7 @@ export class Engine {
   readonly state: State
   readonly git: Git
   readonly notifier: Notifier
-  /** undefined: CI is off, or this is a dry run */
+  /** undefined: CI is off, or a dry run without an injected backend */
   readonly ci: CiBackend | undefined
   readonly ctx: ContextBuilder
   adapter: ModelAdapter
@@ -62,6 +64,7 @@ export class Engine {
   tasks: Record<string, Task> = {}
   runUsage: Usage = {}
   private identities = new Map<string, [string, string]>()
+  private planningAdapter?: ModelAdapter
 
   constructor(
     readonly root: string,
@@ -73,12 +76,12 @@ export class Engine {
     this.configuredAdapter = String(model.adapter ?? "")
     if (dryRun) model.adapter = "fake"
     model.name = process.env[String(model.env_override || "HARNESS_MODEL")] ?? model.name
-    this.clock = ports.clock ?? realClock
     this.exec = new ExecEnv(cfg, process.env, root)
     this.state = ports.state ?? new State(path.join(root, String(cfg.state_dir)))
     this.git = ports.git ?? makeGit(root, cfg)
     this.notifier = ports.notifier ?? new Notifier(root, String(cfg.notify_command ?? ""))
-    this.ci = dryRun ? undefined : ports.ci
+    this.clock = ports.clock ?? realClock
+    this.ci = ports.ci ?? (dryRun ? undefined : makeCi(root, section(cfg, "ci"), this.clock))
     this.ctx = new ContextBuilder(root, cfg)
     this.adapter = ports.adapter ?? makeAdapter(root, cfg, this.exec)
     this.identityText = this.ctx.identity()
@@ -142,6 +145,14 @@ export class Engine {
       fullCfg: this.cfg,
       extra,
     })
+  }
+
+  /** [adapter, model] of the planning stages. A dry run plans with the fake adapter too. */
+  planner(model = ""): [ModelAdapter, string] {
+    const choice = planningChoice(this.cfg, model, this.configuredAdapter)
+    if (this.dryRun || choice.same_adapter) return [this.adapter, choice.model]
+    this.planningAdapter ??= makeAdapter(this.root, this.cfg, this.exec, choice.adapter)
+    return [this.planningAdapter, choice.model]
   }
 
   ladder(task: Task): Record<string, unknown>[] {

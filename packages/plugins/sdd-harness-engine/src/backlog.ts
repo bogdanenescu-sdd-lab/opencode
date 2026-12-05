@@ -331,3 +331,8 @@ export async function projectProblems(root: string, configFile?: string) {
     return [error instanceof Error ? error.message : String(error)]
   }
 }
+
+/** A task made in code (a planning stage), with gen-harness's defaults for every field not given. */
+export function newTask(fields: Pick<Task, "id" | "title" | "phase" | "kind" | "goal"> & Partial<Task>): Task {
+  return { ...structuredClone(DEFAULTS), position: 0, extra: {}, ...fields }
+}

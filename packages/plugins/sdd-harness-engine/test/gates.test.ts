@@ -11,6 +11,8 @@ import * as protect from "../src/protect.js"
 import { text as redact } from "../src/redact.js"
 import { make as makeReporter } from "../src/reporters.js"
 import { pyRegex } from "../src/pyregex.js"
+import { anchorsGate, backlogGate, chainGate, formatGate } from "../src/stages.js"
+import { ALL, REQ_SPEC } from "../src/trace.js"
 import { materialize, normal } from "./replay.js"
 
 // Every gate run and every helper call gen-harness 1.14.2's own tests made, with its result
@@ -75,7 +77,11 @@ const HELPERS: Record<string, (sample: Sample, root: string) => unknown> = {
 async function gateRun(sample: Sample, root: string) {
   const cfg = { ...blob<Record<string, unknown>>(sample.cfg) }
   const exec = sample.exec as { allow: string[]; env_set: Record<string, string>; command: string }
+  // A planning stage hands its own gates in; the chain gate checks what its stage covers.
+  const task = sample.task as Task
+  const stageGates = { "stage-format": formatGate, "stage-anchors": anchorsGate, "stage-backlog": backlogGate, "stage-chain": chainGate(task.id === "STAGE-2" ? [REQ_SPEC] : ALL) }
   const gates = await Gates.create(root, JSON.parse(JSON.stringify(cfg).replaceAll("<root>", root)), {
+    extra: String(sample.gate).startsWith("stage-") ? stageGates : undefined,
     fullCfg: blob(sample.full_cfg),
     execenv: new ExecEnv({ sandbox: { env_allow: exec.allow, env_set: exec.env_set, command: exec.command } }),
     precheck: sample.precheck ? () => String(sample.precheck) : undefined,
