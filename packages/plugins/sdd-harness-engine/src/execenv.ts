@@ -6,13 +6,15 @@
 //   sandbox.env_set     variables added on top.
 //   sandbox.command     optional wrapper (a container, an OS sandbox): {cmd} (the shell-quoted command), {workdir},
 //                       {home}. Empty = run directly.
-//   sandbox.preset      a ready-made OS sandbox instead of a command (HX-7).
+//   sandbox.preset      a ready-made OS sandbox instead of a command (confine.ts), with sandbox.write_paths,
+//                       sandbox.network and sandbox.read_deny.
 //   sandbox.apply_to    which commands are wrapped: `gates`, `model`.
 //
 // Commands run in their own process group; on a timeout the whole group is killed, so no build tool is left behind.
 
 import { spawn } from "node:child_process"
 import { homedir } from "node:os"
+import { command as confined, resolve } from "./confine.js"
 import { fnmatch } from "./glob.js"
 import { isMapping } from "./yaml.js"
 
@@ -75,6 +77,9 @@ export class ExecEnv {
   readonly command: string
   readonly preset: string
   readonly applyTo: Set<string>
+  readonly writePaths: string[]
+  readonly network: boolean
+  readonly readDeny: string[]
 
   constructor(
     cfg: Record<string, unknown> = {},
@@ -87,6 +92,9 @@ export class ExecEnv {
     this.command = String(sandbox.command ?? "")
     this.preset = this.command ? "" : String(sandbox.preset ?? "")
     this.applyTo = new Set(Array.isArray(sandbox.apply_to) ? sandbox.apply_to.map(String) : ["gates"])
+    this.writePaths = Array.isArray(sandbox.write_paths) ? sandbox.write_paths.map(String) : []
+    this.network = sandbox.network === undefined ? true : Boolean(sandbox.network)
+    this.readDeny = Array.isArray(sandbox.read_deny) ? sandbox.read_deny.map(String) : []
   }
 
   /** No filtering and no sandbox (unit tests, tools that build a Gates object by hand). */
@@ -108,12 +116,12 @@ export class ExecEnv {
 
   wrap(cmd: string, cwd: string, target = "gates") {
     if (!this.wraps(target)) return cmd
-    if (!this.command) throw new Error(`sandbox.preset '${this.preset}' is not available in this engine yet (HX-7)`)
+    if (!this.command) return confined(this.preset, cmd, cwd, this.writePaths, this.network, this.readDeny, this.project)
     return pyFormat(this.command, { cmd: shellQuote(cmd), workdir: shellQuote(cwd), home: shellQuote(homedir()) })
   }
 
   describe() {
-    if (this.preset) return `preset ${this.preset} for ${[...this.applyTo].sort().join("+")}`
+    if (this.preset) return `preset ${resolve(this.preset)} for ${[...this.applyTo].sort().join("+")}${this.network ? "" : ", no network"}`
     return this.command || "none"
   }
 
