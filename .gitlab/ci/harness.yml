@@ -1,0 +1,17 @@
+# CI for the SDD harness work (sdd-harness/BACKLOG.md). Included from .gitlab-ci.yml.
+
+# Merging upstream OpenCode must stay free of conflicts, so this fork changes only the upstream files listed in
+# .gitlab/upstream-changes.txt; everything else it adds lives in files upstream doesn't have.
+upstream-guard:
+  extends: .verify
+  stage: check
+  needs: []
+  image: oven/bun:1.4.4
+  variables:
+    GIT_DEPTH: "0"
+    UPSTREAM_URL: https://github.com/sst/opencode.git
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null
+  script:
+    - git fetch --quiet --no-tags "$UPSTREAM_URL" +refs/heads/dev:refs/remotes/upstream/dev
+    - bun .gitlab/ci/upstream-guard.ts refs/remotes/upstream/dev
