@@ -1,7 +1,6 @@
-"""Records what gen-harness 1.14.2 makes of each fixture project under test/fixtures/projects: the backlog's problems
-(protect checks off until HX-5), the gaps in the requirement -> specification -> task chain, the format problems of
-every document, the structure scan, the rule topics, and for each task its rules, decisions, pending approvals, file
-layout and contracts.
+"""Records what gen-harness 1.14.2 makes of each fixture project under test/fixtures/projects: the backlog's problems,
+the gaps in the requirement -> specification -> task chain, the format problems of every document, the structure
+scan, the rule topics, and for each task its rules, decisions, pending approvals, file layout and contracts.
 
     GEN_HARNESS=/path/to/gen-harness python3 script/record-project-baseline.py
 """
@@ -10,14 +9,12 @@ import os
 import sys
 
 sys.path.insert(0, os.environ["GEN_HARNESS"])
-from genharness import backlog, config, documents, layout, protect, rules, trace  # noqa: E402
+from genharness import backlog, config, documents, layout, rules, trace  # noqa: E402
 from genharness.context import ContextBuilder  # noqa: E402
 from genharness.version import __version__  # noqa: E402
 
 assert __version__ == "1.14.2", f"recorded against gen-harness {__version__}, expected 1.14.2"
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "test", "fixtures", "projects"))
-for module, name in [(protect, "task_problems"), (protect, "text_problems"), (protect, "floor_problems"), (protect, "setup_problems")]:
-    setattr(module, name, lambda *args, **kwargs: [])
 EXTRAS = {"verify": "- `make test`", "failure": "Gate `tests` failed: 1 test failed", "history": "attempt 1 (implement): tests"}
 
 

@@ -53,3 +53,44 @@ function firstWild(segments: string[]) {
 function escape(char: string) {
   return /[.*+?^${}()|[\]\\/-]/.test(char) ? `\\${char}` : char
 }
+
+/** Python's fnmatch.fnmatchcase: `*` anything (slashes included), `?` one character, `[seq]` and `[!seq]` sets. */
+export function fnmatch(name: string, pattern: string) {
+  return fnmatchRegex(pattern).test(name)
+}
+
+const fnmatchCache = new Map<string, RegExp>()
+
+function fnmatchRegex(pattern: string) {
+  const cached = fnmatchCache.get(pattern)
+  if (cached) return cached
+  const out: string[] = []
+  for (let index = 0; index < pattern.length; index++) {
+    const char = pattern.charAt(index)
+    if (char === "*") out.push("[\\s\\S]*")
+    else if (char === "?") out.push("[\\s\\S]")
+    else if (char === "[") {
+      const end = closing(pattern, index)
+      if (end === -1) out.push("\\[")
+      else {
+        const body = pattern.slice(index + 1, end)
+        const negated = body.startsWith("!")
+        const set = (negated ? body.slice(1) : body).replace(/\\/g, "\\\\").replace(/\]/g, "\\]").replace(/\^/g, "\\^")
+        out.push(`[${negated ? "^" : ""}${set}]`)
+        index = end
+      }
+    } else out.push(escape(char))
+  }
+  const regex = new RegExp(`^${out.join("")}$`)
+  fnmatchCache.set(pattern, regex)
+  return regex
+}
+
+/** Where a `[` set closes, as Python's fnmatch reads it (a `]` right after `[` or `[!` belongs to the set). */
+function closing(pattern: string, start: number) {
+  let index = start + 1
+  if (pattern.charAt(index) === "!") index++
+  if (pattern.charAt(index) === "]") index++
+  const end = pattern.indexOf("]", index)
+  return end
+}

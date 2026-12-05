@@ -80,6 +80,8 @@
   ],
   "validate": [
     "SH-03: no gates - a task without gates can never be accepted",
-    "SH-03: the 'scope' gate is mandatory"
+    "SH-03: the 'scope' gate is mandatory",
+    "SH-03: cites no specification; this project is built from approved specifications, so every task says which one it builds (`spec: [file#anchor]`)",
+    "SH-04: cites no specification; this project is built from approved specifications, so every task says which one it builds (`spec: [file#anchor]`)"
   ]
 }

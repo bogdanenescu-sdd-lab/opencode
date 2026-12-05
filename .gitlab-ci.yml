@@ -94,6 +94,8 @@ unit-tests:
     - apt-get install -y -qq --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgbm1
       libgtk-3-0 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2 libpango-1.0-0 libcairo2
       libxshmfence1 libx11-xcb1 xz-utils >/dev/null
+    # Python, which the harness's recorded gate samples run (the python-unittest stack's test command).
+    - apt-get install -y -qq --no-install-recommends python3 >/dev/null
     # Node, which some tests run beside Bun, as GitHub's workflow sets up.
     - curl -fsSL https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /usr/local
       --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
