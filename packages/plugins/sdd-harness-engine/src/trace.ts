@@ -13,7 +13,7 @@ import { splitLines } from "./docformat.js"
 import { isMapping } from "./yaml.js"
 
 const ANCHOR = /^#{1,6} .*\{#([A-Za-z0-9_.:-]+)\}\s*$/gm
-const STATUS = /^\s*(?:<!--\s*)?\**status\**\s*:\s*\**(draft|approved)\b/im
+export const STATUS = /^\s*(?:<!--\s*)?\**status\**\s*:\s*\**(draft|approved)\b/im
 const HEADING = /^(#{1,6}) /
 
 export const REQ_SPEC = "req-spec"

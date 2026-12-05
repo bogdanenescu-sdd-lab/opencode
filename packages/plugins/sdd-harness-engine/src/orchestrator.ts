@@ -10,18 +10,20 @@
 // This module is the run loop and the scheduling; the work of one task is in attempts.ts, the steps around it in
 // steps.ts, the collaborators in runtime.ts. Constructing an Orchestrator writes nothing; `run` does.
 //
-// Not yet here (HX-10): phase sign-off, a shared remote, and updating the plan when submissions change. A project
-// that turns one of them on is refused at the start of a run rather than run without it.
+// Not yet here (HX-10b): phase sign-off and a shared remote. A project that turns one of them on is refused at the
+// start of a run rather than run without it.
 
-import { AttemptRunner } from "./attempts.js"
+import { AttemptRunner, type Step } from "./attempts.js"
 import { load, type Task, topoOrder, validate } from "./backlog.js"
 import { runOver } from "./costs.js"
 import { waiting } from "./documents.js"
 import { changes, describe, type Change } from "./governance.js"
+import { submissions } from "./planning.js"
 import { approveRules } from "./review.js"
 import { Engine, type Ports } from "./runtime.js"
 import { BLOCKED, DONE, PENDING, SPLIT } from "./state.js"
 import { CiStep, SplitStep, VerifyStep } from "./steps.js"
+import { define, NAMES } from "./stages.js"
 import { stale } from "./trace.js"
 import { clearStale } from "./workspace.js"
 import { isMapping } from "./yaml.js"
@@ -163,11 +165,8 @@ export class Orchestrator {
   private notYetSupported() {
     const git = section(this.cfg, "git")
     const review = section(this.cfg, "review")
-    const planning = section(this.cfg, "planning")
-    if (git.remote) return "git.remote (team work through a shared repository) arrives with HX-10; remove it to run"
-    if (review.phase_signoff) return "review.phase_signoff arrives with HX-10; remove it to run"
-    if (planning.auto_update !== false && this.state.has("STAGE-1"))
-      return "this project was planned through the stages, whose updates arrive with HX-10; set planning.auto_update: false to run"
+    if (git.remote) return "git.remote (team work through a shared repository) arrives with HX-10b; remove it to run"
+    if (review.phase_signoff) return "review.phase_signoff arrives with HX-10b; remove it to run"
     return ""
   }
 
@@ -221,6 +220,7 @@ export class Orchestrator {
       }
       // Rules that arrived through the inbox.
       if (applied.length > 0 && !(await this.rulesApproved())) return RULES
+      await this.updatePlan()
       await this.reload()
       this.reopenStale()
       this.state.reload()
@@ -256,6 +256,28 @@ export class Orchestrator {
   }
 
   /**
+   * Requirements submitted (or withdrawn) while the run works arrive through the inbox. When the set of submissions
+   * differs from what the plan was made from, the planning stages run again so the new items reach the backlog. Their
+   * output is a draft: with `trace.require_approved`, tasks that cite it wait for a person. Only projects planned
+   * through the stages are touched, and a set that already failed is not tried again.
+   */
+  private async updatePlan() {
+    if (section(this.cfg, "planning").auto_update === false || !this.state.has("STAGE-1")) return
+    const planned = this.state.task("STAGE-1").inputs
+    const current = submissions(this.root, this.cfg, this.state)
+      .filter((item) => !item.queued)
+      .map((item) => item.file)
+    if (!Array.isArray(planned) || JSON.stringify(planned.map(String).sort()) === JSON.stringify([...current].sort())) return
+    console.log(`[plan] the submitted requirements changed (${current.length} now); updating the plan before the next task`)
+    this.state.log("plan_update_started", null, { submissions: current.length })
+    for (const name of NAMES)
+      if ((await this.stage(name)) !== 0) {
+        await this.eng.notify("PLAN_FAILED", `stage ${name} was not accepted after new requirements; the build goes on with the old plan`)
+        break
+      }
+  }
+
+  /**
    * With `trace.rebuild_stale`: a finished task whose cited specification section changed since it was accepted goes
    * back to PENDING, so the run builds it again against the new text. Only the tasks whose own section changed are
    * reopened.
@@ -277,6 +299,60 @@ export class Orchestrator {
       .filter((files) => files.length > 0)
     if (waitingFor.length > 0) console.log(`${waitingFor.length} task(s) wait for a person to approve: ${[...new Set(waitingFor.flat())].sort().join(", ")}`)
     console.log("No runnable task (remaining tasks are blocked, wait for approval, or depend on such tasks).")
+  }
+
+  // -- stages 1 to 3 --------------------------------------------------------------------------------------------------
+  /**
+   * Runs one workspace stage (requirements, specs, backlog) through the model and its gates; 0 = accepted. `model`
+   * overrides the configured planning model for this run.
+   */
+  async runStage(name: string, model = "") {
+    if (!this.state.acquireRunLock()) {
+      console.log("another harness run is working on this project (run.lock is held)")
+      return LOCKED_OUT
+    }
+    try {
+      this.eng.writeIdentity()
+      clearStale(this.root, this.eng.git, this.cfg)
+      const applied = await this.eng.git.applyInbox()
+      if (applied.length > 0) this.state.log("inbox_applied", null, { commits: applied })
+      if (!(await this.rulesApproved())) return RULES
+      return await this.stage(name, model)
+    } finally {
+      this.state.releaseRunLock()
+    }
+  }
+
+  /**
+   * One stage, by the process that already holds the project. The planning stages have their own model and may have
+   * their own adapter (Engine.planner); the build's adapter is put back afterwards.
+   */
+  private async stage(name: string, model = "") {
+    const eng = this.eng
+    const stage = define(name, this.root, this.cfg)
+    const [planner, planningModel] = eng.planner(model)
+    const ladder: Step[] = stage.ladder.map((step) => ({ ...step, model: planningModel }))
+    const build = eng.adapter
+    eng.adapter = planner
+    try {
+      const inputs = submissions(this.root, this.cfg, this.state)
+        .filter((item) => !item.queued)
+        .map((item) => item.file)
+      this.state.set(stage.task.id, { status: PENDING, attempts: 0, reason: null, last_failure: null, history: [], checkpoint: null, handover: "", usage: null, inputs })
+      this.state.log("stage_started", stage.task.id, {
+        stage: name,
+        toolchain: await eng.captureToolchain(),
+        ...eng.adapter.describe(),
+        model: planningModel,
+        ...eng.replayBase,
+      })
+      await this.attempts.execute(stage.task, ladder, stage.gates, stage.extras)
+      const done = this.state.status(stage.task.id) === DONE
+      console.log(`stage ${name}: ${done ? "accepted and committed as a draft; review it, then approve it" : "not accepted; see `sdd-harness status`"}`)
+      return done ? 0 : 2
+    } finally {
+      eng.adapter = build
+    }
   }
 
   // -- one task -------------------------------------------------------------------------------------------------------

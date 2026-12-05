@@ -1,0 +1,1392 @@
+{
+  "blocked": [],
+  "calls": [
+    {
+      "attempt": 1,
+      "heading": "# Stage 1 - Write the requirements",
+      "prompt": "f0d8d41400bbc191",
+      "task": "STAGE-1"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Fix task STAGE-1 - Write the requirements",
+      "prompt": "346bfa4d3b21cd6c",
+      "task": "STAGE-1"
+    },
+    {
+      "attempt": 1,
+      "heading": "# ADR-0001: Short statement of what was decided",
+      "prompt": "800749fdb0797e47",
+      "task": "STAGE-2"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Fix task STAGE-2 - Write the specifications",
+      "prompt": "092615b950076989",
+      "task": "STAGE-2"
+    },
+    {
+      "attempt": 3,
+      "heading": "# Fix task STAGE-2 - Write the specifications",
+      "prompt": "51e11067572b967a",
+      "task": "STAGE-2"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Stage 3 - Write the backlog",
+      "prompt": "b04e70573d600047",
+      "task": "STAGE-3"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Fix task STAGE-3 - Write the backlog",
+      "prompt": "a5b817f093ba7aea",
+      "task": "STAGE-3"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "rules",
+        "approve",
+        "--by",
+        "eval"
+      ],
+      "exit": 0,
+      "output": [
+        "1 rule change(s) approved by eval"
+      ]
+    },
+    {
+      "command": [
+        "stages"
+      ],
+      "exit": 0,
+      "output": [
+        "[WARN] sandbox: the model runs directly on this machine, with your rights",
+        "       set `sandbox.preset: auto` and `sandbox.apply_to: [gates, model]`, or name a container in `sandbox.command`",
+        "[ok ] git repository",
+        "[ok ] opencode CLI installed",
+        "[ok ] python 3.9+",
+        "[FAIL] STAGE-1 attempt 1 (stage-requirements): stage-format - documents do not follow their fixed format",
+        "[DONE] STAGE-1 Write the requirements (attempt 2)",
+        "stage requirements: accepted and committed as a draft; review it, then approve it",
+        "[FAIL] STAGE-2 attempt 1 (stage-specs): stage-format - documents do not follow their fixed format",
+        "[FAIL] STAGE-2 attempt 2 (fix): stage-format - documents do not follow their fixed format",
+        "[DONE] STAGE-2 Write the specifications (attempt 3)",
+        "stage specs: accepted and committed as a draft; review it, then approve it",
+        "[FAIL] STAGE-3 attempt 1 (stage-backlog): stage-backlog - the backlog breaks the backlog rules",
+        "[DONE] STAGE-3 Write the backlog (attempt 2)",
+        "stage backlog: accepted and committed as a draft; review it, then approve it"
+      ]
+    },
+    {
+      "command": [
+        "validate"
+      ],
+      "exit": 0,
+      "output": [
+        "backlog OK: 1 tasks, DAG acyclic, specs resolved, contracts render within budget, ledger intact"
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "files": {
+        ".harness/rules.lock": {
+          "approved_by": "eval",
+          "enforce": true,
+          "engine": "<engine>",
+          "files": {
+            "(effective rule configuration)": "5df8ca88fa9a710389ec",
+            "(engine code)": "<engine>",
+            "(engine contract templates)": "<engine>",
+            ".harness/project.yaml": "52116834101d18483f89",
+            "_reference/rules.md": "2732fe8bafe3bd795da2",
+            "_reference/rules/.gitkeep": "e3b0c44298fc1c149afb",
+            "_reference/rules/pipelines.md": "8c0d2d1466f8129cf19f",
+            "_reference/rules/tests.md": "6d9594ddf7a1e3e0bb3c"
+          }
+        }
+      },
+      "id": "commit-2",
+      "parents": [
+        "commit-1"
+      ],
+      "subject": "Approve rules (1 change(s))"
+    },
+    {
+      "files": {
+        "01_requirements/output/requirements.md": "Status: draft\n\n# Business requirements\n\n## Add numbers {#req-add}\n**Statement:** A user can add two numbers.\n**Priority:** must\n**Acceptance:**\n- The sum of two numbers is shown\n**Source:** Add numbers (Ana)",
+        "01_requirements/output/technical.md": "Status: draft\n\n# Technical requirements\n\n## Fast answers {#tec-speed}\n**Statement:** An addition answers quickly.\n**Measure:** Under 50 ms per call.\n**Source:** Fast answers (Dan)",
+        "05_verify/output/STAGE-1.json": {
+          "attempt": 2,
+          "decisions": [],
+          "files": [
+            "01_requirements/output/requirements.md",
+            "01_requirements/output/technical.md"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "stage-format",
+              "ok": true,
+              "summary": "2 document(s) follow their format"
+            }
+          ],
+          "kind": "doc",
+          "mode": "fix",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {},
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "STAGE-1",
+          "title": "Write the requirements"
+        },
+        "05_verify/output/STAGE-1.ledger.jsonl": [
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "stage_started",
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "stage": "requirements",
+            "task": "STAGE-1"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-format": false
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "stage-requirements",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-1",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-format": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-1",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 4
+          }
+        ]
+      },
+      "id": "commit-3",
+      "parents": [
+        "commit-2"
+      ],
+      "subject": "[STAGE-1] Write the requirements"
+    },
+    {
+      "files": {
+        "02_specs/output/adr/ADR-0001-compute-in-process.md": "---\nid: ADR-0001\ntitle: Compute in process, store nothing\nstatus: proposed\ndate: <date>\nrequirements: [tec-speed]\napplies_to:\n  kinds: [implement]\n---\n# ADR-0001: Compute in process, store nothing\n\n## Context\nAnswers are needed within 50 ms.\n\n## Decision\nAddition is a pure function in the calc module; no storage, no network.\n\n## Consequences\nNo persistence code.\n\n## Alternatives considered\nA service with a database: slower and not asked for.",
+        "02_specs/output/calc.md": "Status: draft\n\n# Calculator\n\n## Add {#add}\n**Covers:** req-add, tec-speed\n**Behaviour:** Given two numbers, when add is called, then their sum is returned within 50 ms.\n**Acceptance:**\n- add(1, 2) returns 3",
+        "05_verify/output/STAGE-2.json": {
+          "attempt": 3,
+          "decisions": [],
+          "files": [
+            "02_specs/output/adr/ADR-0001-compute-in-process.md",
+            "02_specs/output/calc.md"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "stage-format",
+              "ok": true,
+              "summary": "2 document(s) follow their format"
+            },
+            {
+              "flaky": false,
+              "name": "stage-chain",
+              "ok": true,
+              "summary": "chain complete"
+            }
+          ],
+          "kind": "doc",
+          "mode": "fix",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {},
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "STAGE-2",
+          "title": "Write the specifications"
+        },
+        "05_verify/output/STAGE-2.ledger.jsonl": [
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "stage_started",
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "stage": "specs",
+            "task": "STAGE-2"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-format": false
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "stage-specs",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-2",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-format": false
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-2",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 3,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-chain": true,
+              "stage-format": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-2",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 9
+          }
+        ]
+      },
+      "id": "commit-4",
+      "parents": [
+        "commit-3"
+      ],
+      "subject": "[STAGE-2] Write the specifications"
+    },
+    {
+      "files": {
+        "03_backlog/backlog.yaml": "version: 1\ntasks:\n- id: CAL-01\n  title: Add two numbers\n  phase: 1\n  goal: Provide add(a, b).\n  reqs: [req-add, tec-speed]\n  spec: ['02_specs/output/calc.md#add']\n  adrs: [ADR-0001]\n  acceptance: ['add(1, 2) returns 3']\n  paths: [calc.py, 'tests/**']\n  tests: test_calc.py",
+        "05_verify/output/STAGE-3.json": {
+          "attempt": 2,
+          "decisions": [],
+          "files": [
+            "03_backlog/backlog.yaml"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "1 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "stage-backlog",
+              "ok": true,
+              "summary": "1 task(s) valid"
+            },
+            {
+              "flaky": false,
+              "name": "stage-chain",
+              "ok": true,
+              "summary": "chain complete"
+            }
+          ],
+          "kind": "doc",
+          "mode": "fix",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {},
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "STAGE-3",
+          "title": "Write the backlog"
+        },
+        "05_verify/output/STAGE-3.ledger.jsonl": [
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "stage_started",
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "stage": "backlog",
+            "task": "STAGE-3"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-backlog": false
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "stage-backlog",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-3",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {},
+            "gates": {
+              "scope": true,
+              "stage-backlog": true,
+              "stage-chain": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "STAGE-3",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 13
+          }
+        ]
+      },
+      "id": "commit-5",
+      "parents": [
+        "commit-4"
+      ],
+      "subject": "[STAGE-3] Write the backlog"
+    }
+  ],
+  "ledger": [
+    {
+      "by": "eval",
+      "changes": [
+        {
+          "change": "never approved",
+          "file": ".harness/rules.lock"
+        }
+      ],
+      "commit": "commit-2",
+      "engine": "<engine>",
+      "event": "rules_approved",
+      "queued": false,
+      "task": null
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "stage_started",
+      "identity_sha": "1c5801d87e7ca240",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "stage": "requirements",
+      "task": "STAGE-1"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-format": false
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "stage-requirements",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-1",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-format": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-1",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 2,
+      "commit": "commit-3",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "STAGE-1"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "stage_started",
+      "identity_sha": "1c5801d87e7ca240",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "stage": "specs",
+      "task": "STAGE-2"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-format": false
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "stage-specs",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-2",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-format": false
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-2",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 3,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-chain": true,
+        "stage-format": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-2",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 3,
+      "commit": "commit-4",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "STAGE-2"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "stage_started",
+      "identity_sha": "1c5801d87e7ca240",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "stage": "backlog",
+      "task": "STAGE-3"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-backlog": false
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "stage-backlog",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-3",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {},
+      "gates": {
+        "scope": true,
+        "stage-backlog": true,
+        "stage-chain": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "STAGE-3",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 2,
+      "commit": "commit-5",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "STAGE-3"
+    }
+  ],
+  "refs": [
+    "refs/heads/main commit-5"
+  ],
+  "runs": {
+    "STAGE-1/attempt-1-stage-requirements": {
+      "contract": "3e33907c9a313480",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## stage-format: FAIL (task) - documents do not follow their fixed format\n01_requirements/output/requirements.md: `Status: approved`; a document you wrote or changed is `Status: draft` - a person approves it\n\n",
+      "prompt": "f0d8d41400bbc191",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 1171,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-format",
+            "ok": false,
+            "summary": "documents do not follow their fixed format"
+          }
+        ],
+        "mode": "stage-requirements",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-1: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-1"
+      },
+      "scope": {
+        "allowed": [
+          "01_requirements/output/**"
+        ],
+        "locked": [],
+        "task": "STAGE-1"
+      }
+    },
+    "STAGE-1/attempt-2-fix": {
+      "contract": "01c16de35e58f79c",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## stage-format: PASS (task) - 2 document(s) follow their format\n\n\n",
+      "prompt": "346bfa4d3b21cd6c",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 406,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-format",
+            "ok": true,
+            "summary": "2 document(s) follow their format"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-1: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-1"
+      },
+      "scope": {
+        "allowed": [
+          "01_requirements/output/**"
+        ],
+        "locked": [],
+        "task": "STAGE-1"
+      }
+    },
+    "STAGE-2/attempt-1-stage-specs": {
+      "contract": "67f2317c3e42176c",
+      "gates": "## scope: PASS (task) - 3 file(s) within scope\n\n\n## stage-format: FAIL (task) - documents do not follow their fixed format\n02_specs/output/notes.txt: not a document; a stage writes only the documents of its stage\n\n",
+      "prompt": "800749fdb0797e47",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 1268,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "3 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-format",
+            "ok": false,
+            "summary": "documents do not follow their fixed format"
+          }
+        ],
+        "mode": "stage-specs",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-2: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-2"
+      },
+      "scope": {
+        "allowed": [
+          "02_specs/output/**"
+        ],
+        "locked": [],
+        "task": "STAGE-2"
+      }
+    },
+    "STAGE-2/attempt-2-fix": {
+      "contract": "b89cbb01f90fb06d",
+      "gates": "## scope: PASS (task) - 3 file(s) within scope\n\n\n## stage-format: FAIL (task) - documents do not follow their fixed format\n02_specs/output/notes.txt: not a document; a stage writes only the documents of its stage\n\n",
+      "prompt": "092615b950076989",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 368,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "3 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-format",
+            "ok": false,
+            "summary": "documents do not follow their fixed format"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-2: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-2"
+      },
+      "scope": {
+        "allowed": [
+          "02_specs/output/**"
+        ],
+        "locked": [],
+        "task": "STAGE-2"
+      }
+    },
+    "STAGE-2/attempt-3-fix": {
+      "contract": "6cab3dcc7833ad43",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## stage-format: PASS (task) - 2 document(s) follow their format\n\n\n## stage-chain: PASS (task) - chain complete\n\n\n",
+      "prompt": "51e11067572b967a",
+      "result": {
+        "attempt": 3,
+        "contract_tokens_est": 391,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-format",
+            "ok": true,
+            "summary": "2 document(s) follow their format"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-chain",
+            "ok": true,
+            "summary": "chain complete"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-2: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-2"
+      },
+      "scope": {
+        "allowed": [
+          "02_specs/output/**"
+        ],
+        "locked": [],
+        "task": "STAGE-2"
+      }
+    },
+    "STAGE-3/attempt-1-stage-backlog": {
+      "contract": "7c1843b2f81684b5",
+      "gates": "## scope: PASS (task) - 1 file(s) within scope\n\n\n## stage-backlog: FAIL (task) - the backlog breaks the backlog rules\nCAL-01: gate 'tests' needs a `tests:` selector (min_tests=1)\n\n",
+      "prompt": "b04e70573d600047",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 876,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "1 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-backlog",
+            "ok": false,
+            "summary": "the backlog breaks the backlog rules"
+          }
+        ],
+        "mode": "stage-backlog",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-3: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-3"
+      },
+      "scope": {
+        "allowed": [
+          "03_backlog/backlog.yaml"
+        ],
+        "locked": [],
+        "task": "STAGE-3"
+      }
+    },
+    "STAGE-3/attempt-2-fix": {
+      "contract": "ed730379dc298ceb",
+      "gates": "## scope: PASS (task) - 1 file(s) within scope\n\n\n## stage-backlog: PASS (task) - 1 task(s) valid\n\n\n## stage-chain: PASS (task) - chain complete\n\n\n",
+      "prompt": "a5b817f093ba7aea",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 362,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "1 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-backlog",
+            "ok": true,
+            "summary": "1 task(s) valid"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "stage-chain",
+            "ok": true,
+            "summary": "chain complete"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {},
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE STAGE-3: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "STAGE-3"
+      },
+      "scope": {
+        "allowed": [
+          "03_backlog/backlog.yaml"
+        ],
+        "locked": [],
+        "task": "STAGE-3"
+      }
+    }
+  },
+  "state": {
+    "tasks": {
+      "STAGE-1": {
+        "attempts": 2,
+        "checkpoint": "commit-2",
+        "commit": "commit-3",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (stage-requirements): stage-format - documents do not follow their fixed format"
+        ],
+        "inputs": [
+          "01_requirements/input/technical/20261201-100500-fast-answers.md",
+          "01_requirements/input/business/20261201-100000-add-numbers.md"
+        ],
+        "last_failure": "Gate `stage-format` failed: documents do not follow their fixed format\n01_requirements/output/requirements.md: `Status: approved`; a document you wrote or changed is `Status: draft` - a person approves it",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 2,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 2000,
+          "output_tokens": 200
+        }
+      },
+      "STAGE-2": {
+        "attempts": 3,
+        "checkpoint": "commit-3",
+        "commit": "commit-4",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (stage-specs): stage-format - documents do not follow their fixed format",
+          "attempt 2 (fix): stage-format - documents do not follow their fixed format"
+        ],
+        "inputs": [
+          "01_requirements/input/technical/20261201-100500-fast-answers.md",
+          "01_requirements/input/business/20261201-100000-add-numbers.md"
+        ],
+        "last_failure": "Gate `stage-format` failed: documents do not follow their fixed format\n02_specs/output/notes.txt: not a document; a stage writes only the documents of its stage",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 3,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 3000,
+          "output_tokens": 300
+        }
+      },
+      "STAGE-3": {
+        "attempts": 2,
+        "checkpoint": "commit-4",
+        "commit": "commit-5",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (stage-backlog): stage-backlog - the backlog breaks the backlog rules"
+        ],
+        "inputs": [
+          "01_requirements/input/technical/20261201-100500-fast-answers.md",
+          "01_requirements/input/business/20261201-100000-add-numbers.md"
+        ],
+        "last_failure": "Gate `stage-backlog` failed: the backlog breaks the backlog rules\nCAL-01: gate 'tests' needs a `tests:` selector (min_tests=1)",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 2,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 2000,
+          "output_tokens": 200
+        }
+      }
+    },
+    "version": 1
+  },
+  "stateFiles": [
+    ".lock",
+    "AGENTS.md",
+    "ledger.jsonl",
+    "run.lock",
+    "state.json"
+  ],
+  "worktree": {
+    ".gitignore": "b35f96c521691b6f",
+    ".harness/Makefile.inc": "84c7268700430646",
+    ".harness/project.yaml": "37dbf4f1c77c431e",
+    ".harness/rules.lock": "4cef1298bf18caef",
+    ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
+    "01_requirements/CONTEXT.md": "ec196fcf459877dd",
+    "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",
+    "01_requirements/input/business/20261201-100000-add-numbers.md": "f9680331716562ac",
+    "01_requirements/input/technical/20261201-100500-fast-answers.md": "2b874df5a19f21ed",
+    "01_requirements/output/.gitkeep": "e3b0c44298fc1c14",
+    "01_requirements/output/requirements.md": "164c994e506eed68",
+    "01_requirements/output/technical.md": "79f8efe8beea061d",
+    "02_specs/CONTEXT.md": "876002f917c69d0a",
+    "02_specs/input/.gitkeep": "8e2d0c61b0acc423",
+    "02_specs/output/.gitkeep": "e3b0c44298fc1c14",
+    "02_specs/output/adr/ADR-0001-compute-in-process.md": "b352e4df62433e26",
+    "02_specs/output/calc.md": "71304f76221e3201",
+    "03_backlog/CONTEXT.md": "752b40ce2133b292",
+    "03_backlog/backlog.yaml": "ebd071dfe7ea5c93",
+    "04_build/CONTEXT.md": "00c5b4234b03e3fa",
+    "05_verify/CONTEXT.md": "80f535870d58edff",
+    "05_verify/output/.gitkeep": "e3b0c44298fc1c14",
+    "05_verify/output/STAGE-1.json": "487ace9228a0e355",
+    "05_verify/output/STAGE-1.ledger.jsonl": "f4777135ab116486",
+    "05_verify/output/STAGE-2.json": "af02d5343bbc75f6",
+    "05_verify/output/STAGE-2.ledger.jsonl": "95975d7ac90ce191",
+    "05_verify/output/STAGE-3.json": "b48da955bc99cc71",
+    "05_verify/output/STAGE-3.ledger.jsonl": "554efc49187aee8a",
+    "AGENTS.md": "7728114d38370736",
+    "CONTEXT.md": "776706f310089127",
+    "_reference/rules.md": "27c793c0b41a9169",
+    "_reference/rules/.gitkeep": "8e2d0c61b0acc423",
+    "_reference/rules/pipelines.md": "4210cb89d44bbce1",
+    "_reference/rules/tests.md": "294d6d36f26390a5",
+    "tests/__init__.py": "8e2d0c61b0acc423"
+  }
+}

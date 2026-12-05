@@ -1,0 +1,126 @@
+# P1: the three planning stages from two submissions. STAGE-1 first marks its document approved (refused: a stage
+# writes drafts), STAGE-2 first leaves notes.txt and a requirement uncovered, STAGE-3 first writes a task without a
+# test selector; each is fixed on a later attempt.
+STAGE-1:
+- write:
+    01_requirements/output/requirements.md: 'Status: approved
+
+
+      # Business requirements
+
+
+      ## Add numbers {#req-add}
+
+      **Statement:** A user can add two numbers.
+
+      **Priority:** must
+
+      **Acceptance:**
+
+      - The sum of two numbers is shown
+
+      **Source:** Add numbers (Ana)
+
+      '
+    01_requirements/output/technical.md: 'Status: draft
+
+
+      # Technical requirements
+
+
+      ## Fast answers {#tec-speed}
+
+      **Statement:** An addition answers quickly.
+
+      **Measure:** Under 50 ms per call.
+
+      **Source:** Fast answers (Dan)
+
+      '
+- write:
+    01_requirements/output/requirements.md: 'Status: draft
+
+
+      # Business requirements
+
+
+      ## Add numbers {#req-add}
+
+      **Statement:** A user can add two numbers.
+
+      **Priority:** must
+
+      **Acceptance:**
+
+      - The sum of two numbers is shown
+
+      **Source:** Add numbers (Ana)
+
+      '
+    01_requirements/output/technical.md: 'Status: draft
+
+
+      # Technical requirements
+
+
+      ## Fast answers {#tec-speed}
+
+      **Statement:** An addition answers quickly.
+
+      **Measure:** Under 50 ms per call.
+
+      **Source:** Fast answers (Dan)
+
+      '
+STAGE-2:
+- write:
+    02_specs/output/calc.md: 'Status: draft
+
+
+      # Calculator
+
+
+      ## Add {#add}
+
+      **Covers:** req-add
+
+      **Behaviour:** Given two numbers, when add is called, then their sum is returned.
+
+      **Acceptance:**
+
+      - add(1, 2) returns 3
+
+      '
+    02_specs/output/adr/ADR-0001-compute-in-process.md: "---\nid: ADR-0001\ntitle: Compute in process, store nothing\nstatus: proposed\ndate: 2026-11-14\nrequirements: [tec-speed]\napplies_to:\n  kinds:\
+      \ [implement]\n---\n# ADR-0001: Compute in process, store nothing\n\n## Context\nAnswers are needed within 50 ms.\n\n## Decision\nAddition is a pure function in the calc module; no storage, no network.\n\
+      \n## Consequences\nNo persistence code.\n\n## Alternatives considered\nA service with a database: slower and not asked for.\n"
+    02_specs/output/notes.txt: 'thoughts
+
+      '
+- write:
+    02_specs/output/calc.md: 'Status: draft
+
+
+      # Calculator
+
+
+      ## Add {#add}
+
+      **Covers:** req-add, tec-speed
+
+      **Behaviour:** Given two numbers, when add is called, then their sum is returned within 50 ms.
+
+      **Acceptance:**
+
+      - add(1, 2) returns 3
+
+      '
+- delete:
+  - 02_specs/output/notes.txt
+STAGE-3:
+- write:
+    03_backlog/backlog.yaml: "version: 1\ntasks:\n- id: CAL-01\n  title: Add two numbers\n  phase: 1\n  goal: Provide add(a, b).\n  reqs: [req-add, tec-speed]\n  spec: ['02_specs/output/calc.md#add']\n\
+      \  adrs: [ADR-0001]\n  acceptance: ['add(1, 2) returns 3']\n  paths: [calc.py, 'tests/**']\n"
+- write:
+    03_backlog/backlog.yaml: "version: 1\ntasks:\n- id: CAL-01\n  title: Add two numbers\n  phase: 1\n  goal: Provide add(a, b).\n  reqs: [req-add, tec-speed]\n  spec: ['02_specs/output/calc.md#add']\n\
+      \  adrs: [ADR-0001]\n  acceptance: ['add(1, 2) returns 3']\n  paths: [calc.py, 'tests/**']\n  tests: test_calc.py\n"

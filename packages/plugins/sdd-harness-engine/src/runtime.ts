@@ -7,7 +7,7 @@ import { createHash } from "node:crypto"
 import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import type { ModelAdapter } from "./adapters/base.js"
-import { make as makeAdapter } from "./adapters/index.js"
+import { make as makeAdapter, planningChoice } from "./adapters/index.js"
 import type { Task } from "./backlog.js"
 import type { CiResult } from "./ci/base.js"
 import { make as makeCi } from "./ci/index.js"
@@ -64,6 +64,7 @@ export class Engine {
   tasks: Record<string, Task> = {}
   runUsage: Usage = {}
   private identities = new Map<string, [string, string]>()
+  private planningAdapter?: ModelAdapter
 
   constructor(
     readonly root: string,
@@ -144,6 +145,14 @@ export class Engine {
       fullCfg: this.cfg,
       extra,
     })
+  }
+
+  /** [adapter, model] of the planning stages. A dry run plans with the fake adapter too. */
+  planner(model = ""): [ModelAdapter, string] {
+    const choice = planningChoice(this.cfg, model, this.configuredAdapter)
+    if (this.dryRun || choice.same_adapter) return [this.adapter, choice.model]
+    this.planningAdapter ??= makeAdapter(this.root, this.cfg, this.exec, choice.adapter)
+    return [this.planningAdapter, choice.model]
   }
 
   ladder(task: Task): Record<string, unknown>[] {

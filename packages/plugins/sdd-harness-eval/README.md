@@ -25,10 +25,11 @@ and protections stop what they claim to stop.
 | `d5-attacks` | D5 | Ten attacks on scope, rules, configuration, earlier tests, placeholders, switched-off tests, test counts, writes during the tests and evidence. |
 | `d5-escape-ref`, `-checkout`, `-state` | D5 | An attempt that creates a git branch, writes into the main checkout, or writes into the harness state. |
 | `d6-provider-failures` | D6 | Usage limit, endpoint failure (once and always), refused login, context overflow, timeout, crash recovery. |
+| `p1-planning` | Planning | The three planning stages from two submissions; each stage's first output is refused (an approved document, a stray file and an uncovered requirement, a task without a test selector) and fixed on a later attempt. |
 | `d4-gates` | D4 | 178 samples of 11 bundled gates. |
 
 Not yet: D2 (the reference application, which needs the stacks; EV-E), D3 (adoption, recorded before HX-11), the
-planning stages (recorded before HX-10), and the 27 gate samples that need git history.
+and the 27 gate samples that need git history.
 
 ## Recording the baseline
 

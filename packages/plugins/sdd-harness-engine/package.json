@@ -53,6 +53,7 @@
     "./rules": "./src/rules.ts",
     "./runtime": "./src/runtime.ts",
     "./splitting": "./src/splitting.ts",
+    "./stages": "./src/stages.ts",
     "./state": "./src/state.ts",
     "./steps": "./src/steps.ts",
     "./trace": "./src/trace.ts",
