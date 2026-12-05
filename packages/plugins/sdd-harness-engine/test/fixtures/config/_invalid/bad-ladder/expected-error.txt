@@ -1,0 +1,2 @@
+configuration invalid:
+  ladder.default: unknown mode 'guess'

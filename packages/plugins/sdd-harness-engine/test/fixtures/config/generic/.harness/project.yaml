@@ -1,0 +1,5 @@
+profile: ../_profiles/generic.yaml
+project: {name: Generic app, base_package: app}
+model: {adapter: opencode, name: local/qwen3.8-27b}
+gates:
+  commands: {tests: "make test {tests}"}

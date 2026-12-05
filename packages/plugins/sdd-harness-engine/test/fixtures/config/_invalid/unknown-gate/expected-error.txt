@@ -1,0 +1,2 @@
+configuration invalid:
+  backlog_rules.gate_profiles.p: gate 'nosuch' has no command (add it to gates.commands)

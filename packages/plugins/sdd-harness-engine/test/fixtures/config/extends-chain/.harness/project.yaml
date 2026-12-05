@@ -1,0 +1,13 @@
+profile: p/child.yaml
+project: {name: Chain}
+model: {adapter: opencode, name: local/qwen3.8-27b}
+ladder:
+  default:
+    - {mode: implement, reset: true}
+    - {mode: fix, model: local/qwen3.8-27b-fix}
+roles:
+  pipeline: {role: release engineer, topics: [pipelines], model: local/qwen3.8-27b}
+backlog_rules:
+  kind_defaults:
+    doc: {gates: doc, model: local/small-1}
+planning: {model: local/qwen3.8-27b-plan}

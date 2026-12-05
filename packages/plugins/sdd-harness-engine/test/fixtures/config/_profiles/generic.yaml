@@ -1,0 +1,26 @@
+# Stack-neutral starting point: no stack knowledge at all. Copy it, or `extends: generic` and add the commands of
+# your stack (gates.commands.tests/compile/...), the test globs, the reporter and the gate profiles.
+# The secrets gate needs no stack knowledge, so it is on for every code task.
+
+backlog_rules:
+  gate_profiles:
+    code: [scope, locked, nostub, size, secrets, hastests, tests]
+    doc: [scope, headings]
+    phase: [tests]
+    pipeline: [scope, secrets, cipipeline]
+  kind_defaults:
+    pipeline: {gates: pipeline, splittable: false}
+    implement: {gates: code}
+    integration: {gates: code}
+    scaffold: {gates: code, splittable: false}
+    test-first: {gates: [scope, secrets, red], expect: red, splittable: false}
+    doc: {gates: doc, splittable: false}
+    verify: {gates: phase}
+
+gates:
+  plugins: ["catalog:secrets_scan", "catalog:gitlab_ci"]
+  plugin_gates: [secrets, cipipeline]
+
+scaffold:
+  files:
+    _reference/rules/pipelines.md: ../_shared/rules/pipelines.md

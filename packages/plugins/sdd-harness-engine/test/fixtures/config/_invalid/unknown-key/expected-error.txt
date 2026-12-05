@@ -1,0 +1,2 @@
+configuration invalid:
+  unknown setting `gatez` (see defaults/engine.yaml for every key)

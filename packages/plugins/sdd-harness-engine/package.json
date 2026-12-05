@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/harness-engine",
+  "version": "0.1.0",
+  "description": "The SDD build harness engine: a backlog of small tasks built by a model, accepted only by deterministic gates",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "sdd-harness": "./src/cli.ts"
+  },
+  "exports": {
+    "./config": "./src/config.ts",
+    "./version": "./src/version.ts"
+  },
+  "files": [
+    "src",
+    "defaults",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun check --no-script",
+    "typecheck:tsc": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "1.0.9",
+    "@types/bun": "1.4.3",
+    "@typescript/native": "npm:typescript@7.1.0-beta"
+  }
+}

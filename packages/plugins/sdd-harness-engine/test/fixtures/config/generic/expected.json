@@ -1,0 +1,458 @@
+{
+  "adapters": {
+    "opencode": {
+      "agent": "",
+      "binary": "opencode",
+      "env_pass": [],
+      "extra_args": [],
+      "failure_patterns": {
+        "auth": [],
+        "infra": [],
+        "limit": [],
+        "overflow": []
+      },
+      "permission_flag": "--auto",
+      "pinned_version": "",
+      "smoke_test": false,
+      "timeout_seconds": 2700
+    }
+  },
+  "auth_poll_seconds": 60,
+  "backlog": "03_backlog/backlog.yaml",
+  "backlog_rules": {
+    "always_locked": [],
+    "always_locked_exempt_kinds": [
+      "scaffold"
+    ],
+    "auto_lock_tests": true,
+    "check_spec_anchors": true,
+    "defaults": {
+      "max_turns": 40,
+      "min_tests": 1,
+      "priority": 50
+    },
+    "extra_fields": [],
+    "feature_kinds": [
+      "implement",
+      "integration",
+      "ui",
+      "test-first"
+    ],
+    "gate_profiles": {
+      "code": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "doc": [
+        "scope",
+        "headings"
+      ],
+      "phase": [
+        "tests"
+      ],
+      "pipeline": [
+        "scope",
+        "secrets",
+        "cipipeline"
+      ]
+    },
+    "id_pattern": "^[A-Z][A-Z0-9]{1,5}-\\d{1,3}(?:\\.\\d+)*$|^PHASE-\\d-GATE$",
+    "kind_defaults": {
+      "doc": {
+        "gates": "doc",
+        "splittable": false
+      },
+      "implement": {
+        "gates": "code"
+      },
+      "integration": {
+        "gates": "code"
+      },
+      "pipeline": {
+        "gates": "pipeline",
+        "splittable": false
+      },
+      "scaffold": {
+        "gates": "code",
+        "splittable": false
+      },
+      "test-first": {
+        "expect": "red",
+        "gates": [
+          "scope",
+          "secrets",
+          "red"
+        ],
+        "splittable": false
+      },
+      "verify": {
+        "gates": "phase"
+      }
+    },
+    "kind_paths": {
+      "doc": [
+        "docs/**",
+        "**/*.md",
+        "*.md"
+      ]
+    },
+    "kinds": [
+      "scaffold",
+      "test-first",
+      "implement",
+      "ui",
+      "integration",
+      "doc",
+      "pipeline",
+      "verify"
+    ],
+    "protect_tests": true,
+    "protected_test_paths": [],
+    "required_gates": {},
+    "scope_limits": {
+      "exempt_kinds": [
+        "scaffold",
+        "doc",
+        "pipeline",
+        "verify"
+      ],
+      "max_paths": 0,
+      "min_depth": 0
+    },
+    "setup_kinds": [
+      "scaffold"
+    ],
+    "slices": {
+      "enabled": false,
+      "kinds": [
+        "implement",
+        "integration",
+        "ui",
+        "test-first"
+      ],
+      "roots": [],
+      "shared_paths": []
+    },
+    "split_dotted_ids": false,
+    "tests_changeable_by_name": false,
+    "tests_pattern": "^[A-Za-z0-9_./*?#,+!:\\[\\]-]*$",
+    "unspecified_kinds": [
+      "verify"
+    ]
+  },
+  "budget": {
+    "attempt_usd": 0,
+    "run_tokens": 0,
+    "run_usd": 0,
+    "task_tokens": 0,
+    "task_usd": 0
+  },
+  "catalog": {},
+  "ci": {
+    "api": "",
+    "appear_timeout": 180,
+    "backend": "none",
+    "branch": "",
+    "enabled": false,
+    "fix_rounds": 2,
+    "poll_seconds": 20,
+    "project": "",
+    "remote": "origin",
+    "timeout_seconds": 3600,
+    "token_var": "",
+    "wait_stages": [
+      "build",
+      "test"
+    ],
+    "workflows": []
+  },
+  "context": {
+    "handover_max_lines": 40,
+    "ignored_dirs": [
+      "node_modules",
+      "target",
+      "dist",
+      "build",
+      ".git",
+      "__pycache__",
+      ".venv"
+    ],
+    "max_prompt_tokens": 14000,
+    "tree_max_entries": 80
+  },
+  "contracts_dir": ".harness/contracts",
+  "documents": {
+    "adr_dir": "02_specs/output/adr",
+    "enforce": true
+  },
+  "env": {
+    "max_waits": 40,
+    "poll_seconds": 30
+  },
+  "evidence_dir": "05_verify/output",
+  "evidence_ledger": true,
+  "fake_fixtures_dir": ".harness/fixtures",
+  "gates": {
+    "commands": {
+      "tests": "make test {tests}"
+    },
+    "compile_error_markers": [
+      "COMPILATION ERROR"
+    ],
+    "counted": [],
+    "env_markers": [
+      "Connection refused",
+      "ECONNREFUSED",
+      "Unable to obtain connection",
+      "No space left on device",
+      "Temporary failure in name resolution"
+    ],
+    "flaky": {
+      "gates": [],
+      "max_per_phase": 0,
+      "rerun": 1
+    },
+    "forbidden_patterns": [
+      "\\bTODO\\b|\\bFIXME\\b|\\bXXX\\b"
+    ],
+    "max_lines": {},
+    "nostub_extensions": [],
+    "plugin_gates": [
+      "secrets",
+      "cipipeline"
+    ],
+    "plugins": [
+      "catalog:secrets_scan",
+      "catalog:gitlab_ci"
+    ],
+    "prepare": [],
+    "red_errors": "forbid",
+    "reporter": {
+      "type": "none"
+    },
+    "requires": {},
+    "test_globs": [],
+    "timeout_seconds": 1800
+  },
+  "git": {
+    "clean_roots": [],
+    "commit_prefix": "",
+    "inbox_branch": "inbox",
+    "inbox_paths": [],
+    "push_after_task": false,
+    "push_branch": "",
+    "remote": "",
+    "tag_complete": "harness-complete",
+    "user_email": "harness-agent@localhost",
+    "user_name": "harness-agent"
+  },
+  "governance": {
+    "enforce": true,
+    "files": [
+      "_reference/**",
+      ".harness/project.yaml",
+      ".harness/contracts/**"
+    ],
+    "lock": ".harness/rules.lock",
+    "reserved": [
+      ".harness/**",
+      ".git/**",
+      "00_adoption/**",
+      "01_requirements/**",
+      "02_specs/**",
+      "03_backlog/**",
+      "04_build/**",
+      "05_verify/**"
+    ]
+  },
+  "handover_file": ".harness/handover.md",
+  "infra_retries": {
+    "base_seconds": 30,
+    "max": 12
+  },
+  "isolation": {
+    "clean_ignored": true,
+    "link": [],
+    "link_mode": "symlink",
+    "mode": "worktree",
+    "tripwire": true,
+    "work_dir": ""
+  },
+  "ladder": {
+    "default": [
+      {
+        "mode": "implement",
+        "reset": true
+      },
+      {
+        "mode": "fix"
+      },
+      {
+        "mode": "fix"
+      },
+      {
+        "mode": "diagnose",
+        "reset": true,
+        "turns_factor": 1.5
+      },
+      {
+        "mode": "fix",
+        "turns_factor": 1.5
+      },
+      {
+        "mode": "split"
+      }
+    ],
+    "doc": [
+      {
+        "mode": "implement",
+        "reset": true
+      },
+      {
+        "mode": "fix"
+      },
+      {
+        "mode": "fix"
+      }
+    ],
+    "test-first": [
+      {
+        "mode": "test-first",
+        "reset": true
+      },
+      {
+        "mode": "fix"
+      },
+      {
+        "mode": "test-first",
+        "reset": true,
+        "turns_factor": 1.5
+      }
+    ]
+  },
+  "layout": {
+    "enforce": false,
+    "extra_slices": [],
+    "managed_roots": [],
+    "roles": [],
+    "slices_from_specs": true
+  },
+  "limit_poll_seconds": 900,
+  "model": {
+    "adapter": "opencode",
+    "allow_alias": false,
+    "env_override": "HARNESS_MODEL",
+    "name": "local/qwen3.8-27b"
+  },
+  "model_verify": {
+    "default": []
+  },
+  "notify_command": "",
+  "overlay": "03_backlog/overlay.yaml",
+  "planning": {
+    "adapter": "",
+    "auto_update": true,
+    "model": ""
+  },
+  "poll_seconds": 600,
+  "preflight": [],
+  "profile": "../_profiles/generic.yaml",
+  "project": {
+    "base_package": "app",
+    "name": "Generic app",
+    "reference_slice": "",
+    "rules_dir": "_reference/rules",
+    "rules_file": "_reference/rules.md",
+    "vars": {}
+  },
+  "proposals_dir": "03_backlog/proposals",
+  "review": {
+    "phase_signoff": false
+  },
+  "roles": {
+    "pipeline": {
+      "model": "",
+      "name": "DevOps engineer",
+      "role": "senior DevOps engineer who writes and maintains CI/CD pipelines",
+      "topics": [
+        "pipelines"
+      ]
+    }
+  },
+  "runs_dir": "04_build/runs",
+  "runs_keep": 30,
+  "sandbox": {
+    "apply_to": [
+      "gates"
+    ],
+    "command": "",
+    "env_allow": [
+      "PATH",
+      "HOME",
+      "USER",
+      "LOGNAME",
+      "SHELL",
+      "LANG",
+      "LC_*",
+      "TERM",
+      "TMPDIR",
+      "TZ",
+      "XDG_*",
+      "JAVA_HOME",
+      "M2_HOME",
+      "MAVEN_OPTS",
+      "VIRTUAL_ENV",
+      "HTTP_PROXY",
+      "HTTPS_PROXY",
+      "NO_PROXY",
+      "http_proxy",
+      "https_proxy",
+      "no_proxy",
+      "SSL_CERT_FILE",
+      "SSL_CERT_DIR",
+      "NODE_EXTRA_CA_CERTS",
+      "DOCKER_HOST",
+      "TESTCONTAINERS_*"
+    ],
+    "env_set": {},
+    "network": true,
+    "preset": "",
+    "read_deny": [
+      "~/.ssh",
+      "~/.aws",
+      "~/.azure",
+      "~/.kube",
+      "~/.gnupg",
+      "~/.netrc",
+      "~/.git-credentials",
+      "~/.pypirc",
+      "~/.config/gh",
+      "~/.config/gcloud",
+      "~/.config/glab-cli",
+      "~/Library/Keychains",
+      "{project}/.env",
+      "{project}/.harness/state/users.json"
+    ],
+    "write_paths": []
+  },
+  "scaffold": {
+    "files": {
+      "_reference/rules/pipelines.md": "../_shared/rules/pipelines.md"
+    },
+    "ignore": []
+  },
+  "state_dir": ".harness/state",
+  "toolchain": {},
+  "trace": {
+    "check_chain": true,
+    "rebuild_stale": false,
+    "require_approved": false,
+    "requirements": "01_requirements/output/*.md",
+    "specs": "02_specs/output/*.md"
+  }
+}

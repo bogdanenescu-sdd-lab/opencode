@@ -1,0 +1,9 @@
+profile: ../_profiles/python-unittest.yaml
+project: {name: Calculator, base_package: calc, vars: {team: core}}
+model: {adapter: opencode, name: local/qwen3.8-27b}
+gates: {max_lines: {py: 10}}
+preflight+:
+  - {name: db, cmd: "pg_isready", optional: true}
+sandbox:
+  env_allow+: [DATABASE_URL]
+budget: {task_usd: 10, run_usd: 100}
