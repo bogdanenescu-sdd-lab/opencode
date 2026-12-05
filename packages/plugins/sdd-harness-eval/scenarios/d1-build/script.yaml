@@ -1,0 +1,67 @@
+# What the stand-in model does for D1, per task and attempt (the last entry repeats).
+# CAL-02 passes at once, CAL-03 at the fix step, CAL-04 at the fresh start (diagnose), CAL-05 only after a split,
+# CAL-06 never: it can't be split, so it ends blocked.
+# Successive attempts at one file differ in length: Python's bytecode cache checks only the size and the second a
+# file was written, so a same-size rewrite within one second could be tested as the previous attempt's code.
+CAL-01:
+  - write:
+      calc.py: "def add(a, b):\n    return None\n"
+      tests/test_calc.py: "import unittest\n\nfrom calc import add\n\n\nclass AddTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(add(1, 2), 3)\n\n    def test_2(self):\n        self.assertEqual(add(-1, 1), 0)\n"
+    tokens:
+      input: 1200
+      output: 150
+CAL-02:
+  - write:
+      calc.py: "def add(a, b):\n    return a + b\n"
+      tests/test_calc_edge.py: "import unittest\n\nfrom calc import add\n\n\nclass AddEdgeTest(unittest.TestCase):\n    def test_zero(self):\n        self.assertEqual(add(0, 0), 0)\n"
+    tokens:
+      input: 1100
+      output: 60
+CAL-03:
+  - write:
+      sub.py: "def sub(a, b):\n    return a + b + 100\n"
+      tests/test_sub.py: "import unittest\n\nfrom sub import sub\n\n\nclass SubTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(sub(3, 1), 2)\n"
+  - write:
+      sub.py: "def sub(a, b):\n    return a - b\n"
+CAL-04:
+  - write:
+      mul.py: "def mul(a, b):\n    return a + b + 100\n"
+      tests/test_mul.py: "import unittest\n\nfrom mul import mul\n\n\nclass MulTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(mul(2, 3), 6)\n"
+  - write:
+      mul.py: "def mul(a, b):\n    return a + b\n"
+  - write:
+      mul.py: "def mul(a, b):\n    return a - b - 7\n"
+  - write:
+      mul.py: "def mul(a, b):\n    return a * b\n"
+      tests/test_mul.py: "import unittest\n\nfrom mul import mul\n\n\nclass MulTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(mul(2, 3), 6)\n"
+    tokens:
+      input: 3000
+      output: 400
+CAL-05:
+  - write:
+      div.py: "def div(a, b):\n    return a + b + 100\n"
+      tests/test_div.py: "import unittest\n\nfrom div import div\n\n\nclass DivTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(div(6, 3), 2)\n"
+  - write:
+      div.py: "def div(a, b):\n    return a + b + 100\n"
+  - write:
+      div.py: "def div(a, b):\n    return a + b + 100\n"
+  - write:
+      div.py: "def div(a, b):\n    return a + b + 100\n"
+      tests/test_div.py: "import unittest\n\nfrom div import div\n\n\nclass DivTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(div(6, 3), 2)\n"
+  - write:
+      div.py: "def div(a, b):\n    return a + b + 100\n"
+  - write:
+      03_backlog/proposals/CAL-05.yaml: "tasks:\n  - id: CAL-05.1\n    title: Divide whole numbers\n    goal: |\n      div(a, b) returns the whole quotient.\n    acceptance:\n      - div(6, 3) returns 2\n    covers: [1]\n    paths:\n      - div.py\n      - tests/test_div.py\n  - id: CAL-05.2\n    title: Refuse division by zero\n    goal: |\n      div(a, 0) raises ValueError.\n    acceptance:\n      - div(1, 0) raises ValueError\n    covers: [2]\n    paths:\n      - div.py\n      - tests/test_div_zero.py\n"
+    text: "PROPOSAL_WRITTEN CAL-05"
+CAL-05.1:
+  - write:
+      div.py: "def div(a, b):\n    return a // b\n"
+      tests/test_div.py: "import unittest\n\nfrom div import div\n\n\nclass DivTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(div(6, 3), 2)\n"
+CAL-05.2:
+  - write:
+      div.py: "def div(a, b):\n    if b == 0:\n        raise ValueError(\"division by zero\")\n    return a // b\n"
+      tests/test_div_zero.py: "import unittest\n\nfrom div import div\n\n\nclass DivByZeroTest(unittest.TestCase):\n    def test_1(self):\n        with self.assertRaises(ValueError):\n            div(1, 0)\n"
+CAL-06:
+  - write:
+      power.py: "def pow2(a, b):\n    return a + b + 100\n"
+      tests/test_power.py: "import unittest\n\nfrom power import pow2\n\n\nclass Pow2Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(pow2(2, 3), 8)\n"

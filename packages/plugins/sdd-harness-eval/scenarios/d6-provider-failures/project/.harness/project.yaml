@@ -1,0 +1,57 @@
+# Project configuration for the build harness. Layers on top of the stack profile; see
+# <gen-harness>/docs/PROJECT-SETUP.md for every key. Only what differs from the profile is written here.
+profile: .harness/stack/python-unittest.yaml   # the stack profile, stored with the scenario
+
+project:
+  name: "Calculator"
+  base_package: ""
+  reference_slice: ""            # path of one finished, exemplary piece of code the model should imitate
+  vars: {}                       # extra {{name}} values for the contract templates
+
+# The model that does the work: claude-code (default) or shell (any CLI; see docs/ADAPTERS.md).
+# Name the model exactly (an alias such as "sonnet" is refused: a run must be replayable). A ladder step or a kind
+# may name another one: ladder.default[3].model, backlog_rules.kind_defaults.doc.model.
+model:
+  adapter: opencode
+  name: local/eval-model-1                # the stand-in model (packages/plugins/sdd-harness-eval/standin)
+
+# Where each task is built: worktree (isolated, default) or in-place.
+isolation:
+  mode: worktree
+  link: []                       # untracked dependency folders to symlink into each worktree (must be gitignored)
+
+backlog_rules:
+  id_pattern: '^[A-Z][A-Z0-9]{1,5}-\d{1,3}(?:\.\d+)*$|^PHASE-\d-GATE$'
+  extra_fields: []               # business metadata you want on every task, e.g. [owner, regulation]
+
+# Specifications must be approved by a person (`Status: approved` in their first lines) before their tasks run.
+trace:
+  require_approved: false
+
+# Spending limits in US dollars; 0 = none. A task over its limit is blocked, a run over its limit stops before the
+# next task. Set them to what you are willing to spend; see `harness status --cost`. (attempt_usd caps one model call.)
+budget: {task_usd: 10, run_usd: 100}
+
+# The stand-in answers at once; these keep a scripted provider failure from waiting minutes.
+auth_poll_seconds: 0
+limit_poll_seconds: 0
+infra_retries: {max: 2, base_seconds: 0}
+adapters:
+  opencode:
+    extra_args: [--standalone, --archived]   # what the port passes on every attempt (spike finding 2)
+    timeout_seconds: 5                       # P-06 sleeps past it
+
+# Run gates (and optionally the model) inside a sandbox; {cmd} is the command, {workdir} the checkout. Examples:
+# sandbox:
+#   command: "docker run --rm --network none -v {workdir}:{workdir} -w {workdir} my-build-image sh -c {cmd}"
+#   env_allow+: [DATABASE_URL]          # variables beyond the default allow-list that gates may see
+
+# gates:
+#   requires: {tests: ["database"]}     # preflight check names a gate needs; if down, the task waits, no attempt is lost
+#   flaky: {gates: [tests], rerun: 1, max_per_phase: 2}
+#   plugins+: ["catalog:licence_headers"]  # more bundled gates, see docs/GATES.md
+# preflight+:
+#   - {name: "database", cmd: "..."}
+
+ci:
+  enabled: false
