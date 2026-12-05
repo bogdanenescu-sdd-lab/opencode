@@ -11,6 +11,11 @@
   },
   "exports": {
     "./config": "./src/config.ts",
+    "./backlog": "./src/backlog.ts",
+    "./state": "./src/state.ts",
+    "./costs": "./src/costs.ts",
+    "./glob": "./src/glob.ts",
+    "./splitting": "./src/splitting.ts",
     "./version": "./src/version.ts"
   },
   "files": [

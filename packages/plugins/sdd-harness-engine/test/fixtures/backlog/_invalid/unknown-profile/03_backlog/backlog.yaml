@@ -1,0 +1,2 @@
+tasks:
+  - {id: AB-01, title: t, phase: 1, goal: g, acceptance: [a], paths: [x/**], gates: heavy}

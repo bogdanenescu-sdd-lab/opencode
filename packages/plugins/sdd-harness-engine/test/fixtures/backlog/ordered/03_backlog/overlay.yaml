@@ -1,0 +1,2 @@
+tasks:
+  - {id: ABC-03.1, title: part, phase: 2, goal: g, acceptance: [a], paths: [src/c/x.py], tests: test_c.py, parent: ABC-03, deps: [ABC-01], splittable: false}

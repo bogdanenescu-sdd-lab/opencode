@@ -1,0 +1,19 @@
+version: 1
+tasks:
+  - {id: abc_1, title: bad id, phase: 1, goal: g, acceptance: [a], paths: [x/**], tests: t.py}
+  - {id: AB-02, title: bad kind, phase: 1, kind: magic, goal: g, acceptance: [a], paths: [x/**]}
+  - {id: AB-03, title: bad expect, phase: 1, expect: blue, goal: g, acceptance: [a], paths: [x/**], tests: t.py}
+  - {id: AB-04, title: green test-first, phase: 1, kind: test-first, expect: green, goal: g, acceptance: [a], paths: [x/**]}
+  - {id: AB-05, title: no paths, phase: 1, goal: g, acceptance: [a], tests: t.py}
+  - {id: AB-06, title: no gates, phase: 1, goal: g, acceptance: [a], paths: [x/**], gates: []}
+  - {id: AB-07, title: no scope, phase: 1, goal: g, acceptance: [a], paths: [x/**], gates: [tests], tests: t.py}
+  - {id: AB-08, title: no selector, phase: 1, goal: g, acceptance: [a], paths: [x/**]}
+  - {id: AB-09, title: empty goal, phase: 1, goal: "  ", acceptance: [a], paths: [x/**], tests: t.py}
+  - {id: AB-10, title: no acceptance, phase: 1, goal: g, paths: [x/**], tests: t.py}
+  - {id: AB-11, title: unknown dep, phase: 1, goal: g, acceptance: [a], paths: [x/**], tests: t.py, deps: [AB-99]}
+  - {id: AB-12, title: missing spec, phase: 1, goal: g, acceptance: [a], paths: [x/**], tests: t.py, spec: [specs/none.md]}
+  - {id: AB-13, title: missing anchor, phase: 1, goal: g, acceptance: [a], paths: [x/**], tests: t.py, spec: ["specs/a.md#top", "specs/a.md#here"]}
+  - {id: AB-14, title: overlap, phase: 1, goal: g, acceptance: [a], paths: [x/**, y.py], locked: [y.py], tests: t.py}
+  - {id: AB-15, title: locked without gate, phase: 1, goal: g, acceptance: [a], paths: [x/**], locked: [z.py], gates: [scope, tests], tests: t.py}
+  - {id: AB-16, title: unknown gate, phase: 1, goal: g, acceptance: [a], paths: [x/**], gates: [scope, magic, tests], tests: t.py}
+  - {id: AB-17, title: verify, phase: 1, kind: verify, goal: g}

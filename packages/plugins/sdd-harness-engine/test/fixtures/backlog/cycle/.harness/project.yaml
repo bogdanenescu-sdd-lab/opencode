@@ -1,0 +1,3 @@
+profile: ../../config/_profiles/generic.yaml
+project: {name: Fixture, base_package: com.acme.app}
+model: {adapter: opencode, name: local/qwen3.8-27b}
