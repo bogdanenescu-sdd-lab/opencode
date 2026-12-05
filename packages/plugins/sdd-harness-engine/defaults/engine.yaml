@@ -42,7 +42,10 @@ model:
 adapters:
   opencode:                              # OpenCode CLI, `opencode run` (non-interactive)
     binary: opencode
-    agent: ""                            # the OpenCode agent to use (default: its build agent)
+    agent: harness-worker                # the OpenCode agent of an attempt; harness-worker is defined by the engine
+                                         # for each run (src/adapters/worker.ts), another must exist in OpenCode
+    shell: []                            # shell commands the worker agent may run (OpenCode wildcards, e.g.
+                                         # "python3 -m unittest *"); every other command is refused
     permission_flag: "--auto"            # approve what is not denied
     pinned_version: ""                   # when set, preflight FAILS if `opencode --version` differs
     smoke_test: false                    # preflight makes one tiny real call with the exact flags of a run

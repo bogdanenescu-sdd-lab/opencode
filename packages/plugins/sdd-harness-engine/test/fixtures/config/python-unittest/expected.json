@@ -1,7 +1,7 @@
 {
   "adapters": {
     "opencode": {
-      "agent": "",
+      "agent": "harness-worker",
       "binary": "opencode",
       "env_pass": [],
       "extra_args": [],
@@ -13,6 +13,7 @@
       },
       "permission_flag": "--auto",
       "pinned_version": "",
+      "shell": [],
       "smoke_test": false,
       "timeout_seconds": 2700
     }
