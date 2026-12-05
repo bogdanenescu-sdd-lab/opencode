@@ -128,6 +128,13 @@
       "expires": "2027-03-04"
     },
     {
+      "advisory": "GHSA-9239-v992-p74f",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote (npm package fetching in @opencode/util, used when OpenCode installs npm plugins) and through node-gyp and build tooling. Every finding left needs tar 8, a new API that pacote cannot use: pacote pipes into tar.x and reads tar.c as a Node stream, and even pacote 22.0.2 requires tar ^7. Overridden to 7.5.24, the last 7.x, on 2026-12-04. Fix: move to tar 8 once pacote supports it.",
+      "expires": "2027-03-04"
+    },
+    {
       "advisory": "GHSA-mrhx-c7xc-m3w5",
       "package": "zod",
       "severity": "high",
