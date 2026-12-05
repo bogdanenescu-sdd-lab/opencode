@@ -164,12 +164,10 @@ export class Orchestrator {
     const git = section(this.cfg, "git")
     const review = section(this.cfg, "review")
     const planning = section(this.cfg, "planning")
-    const ci = section(this.cfg, "ci")
     if (git.remote) return "git.remote (team work through a shared repository) arrives with HX-10; remove it to run"
     if (review.phase_signoff) return "review.phase_signoff arrives with HX-10; remove it to run"
     if (planning.auto_update !== false && this.state.has("STAGE-1"))
       return "this project was planned through the stages, whose updates arrive with HX-10; set planning.auto_update: false to run"
-    if (ci.enabled && !this.dryRun && this.eng.ci === undefined) return "ci.enabled: the GitLab and GitHub backends arrive with HX-9b; set ci.enabled: false to run"
     return ""
   }
 
