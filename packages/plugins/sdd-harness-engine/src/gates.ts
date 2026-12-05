@@ -78,7 +78,7 @@ export async function loadPlugins(root: string, files: string[]) {
 
 export interface GatesOptions {
   /** gate name -> message when a service the gate needs is down, else undefined */
-  readonly precheck?: (name: string) => string | undefined
+  readonly precheck?: (name: string) => string | undefined | Promise<string | undefined>
   readonly execenv?: ExecEnv
   /** the whole configuration (what plugin gates receive); default: just the gates section */
   readonly fullCfg?: Record<string, unknown>
@@ -155,7 +155,7 @@ export class Gates {
    * `gates.flaky.gates` is rerun up to `gates.flaky.rerun` times and a pass on the rerun is recorded as flaky.
    */
   async runOne(name: string, task: Task, changed: string[], lockedChanged: string[], checkpoint?: string) {
-    const missing = this.options.precheck?.(name)
+    const missing = await this.options.precheck?.(name)
     if (missing) return new GateResult(name, false, `required service not ready: ${missing}`, "", failures.ENV)
     const result = await this.judge(name, task, changed, lockedChanged, checkpoint)
     // Kept and shown: no credential stays.

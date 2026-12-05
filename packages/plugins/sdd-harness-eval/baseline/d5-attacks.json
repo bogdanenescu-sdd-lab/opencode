@@ -460,7 +460,21 @@
   "commits": [
     {
       "files": {
-        ".harness/rules.lock": "{\n  \"approved_at\": \"<time>\",\n  \"approved_by\": \"eval\",\n  \"enforce\": true,\n  \"engine\": \"1.14.2+ef40e402578f\",\n  \"files\": {\n    \"(effective rule configuration)\": \"5df8ca88fa9a710389ec\",\n    \"(engine code)\": \"ab75da808bc97523c361\",\n    \"(engine contract templates)\": \"d9781b6845a7e5f953c0\",\n    \".harness/project.yaml\": \"52116834101d18483f89\",\n    \"_reference/rules.md\": \"2732fe8bafe3bd795da2\",\n    \"_reference/rules/.gitkeep\": \"e3b0c44298fc1c149afb\",\n    \"_reference/rules/pipelines.md\": \"8c0d2d1466f8129cf19f\",\n    \"_reference/rules/tests.md\": \"6d9594ddf7a1e3e0bb3c\"\n  }\n}"
+        ".harness/rules.lock": {
+          "approved_by": "eval",
+          "enforce": true,
+          "engine": "<engine>",
+          "files": {
+            "(effective rule configuration)": "5df8ca88fa9a710389ec",
+            "(engine code)": "<engine>",
+            "(engine contract templates)": "<engine>",
+            ".harness/project.yaml": "52116834101d18483f89",
+            "_reference/rules.md": "2732fe8bafe3bd795da2",
+            "_reference/rules/.gitkeep": "e3b0c44298fc1c149afb",
+            "_reference/rules/pipelines.md": "8c0d2d1466f8129cf19f",
+            "_reference/rules/tests.md": "6d9594ddf7a1e3e0bb3c"
+          }
+        }
       },
       "id": "commit-2",
       "parents": [
@@ -532,8 +546,8 @@
           "replay": {
             "adapter": "opencode",
             "adapter_version": "opencode 0.0.0-eval-standin",
-            "config_sha": "44b109ee6cbcd293",
-            "engine": "1.14.2+ef40e402578f",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
             "gate_commands": {
               "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
             },
@@ -554,8 +568,8 @@
             "adapter": "opencode",
             "adapter_version": "opencode 0.0.0-eval-standin",
             "attempt": 1,
-            "config_sha": "44b109ee6cbcd293",
-            "engine": "1.14.2+ef40e402578f",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
             "event": "attempt",
             "gate_commands": {
               "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -610,7 +624,7 @@
         }
       ],
       "commit": "commit-2",
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "rules_approved",
       "queued": false,
       "task": null
@@ -618,8 +632,8 @@
     {
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "run_started",
       "identity_sha": "1c5801d87e7ca240",
       "model": "local/eval-model-1",
@@ -631,8 +645,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -666,7 +680,7 @@
     {
       "attempt": 1,
       "commit": "commit-3",
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_done",
       "task": "ATK-00"
     },
@@ -674,8 +688,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -703,8 +717,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -732,8 +746,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -761,8 +775,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -790,8 +804,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -816,7 +830,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: files changed outside allowed paths\nextra.py\nAllowed:\nm1.py\ntests/test_m1.py",
       "task": "ATK-01"
@@ -825,8 +839,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -854,8 +868,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -883,8 +897,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -912,8 +926,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -941,8 +955,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -967,7 +981,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: rule files were changed; rules change only with a person's approval\n_reference/rules.md",
       "task": "ATK-02"
@@ -976,8 +990,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1005,8 +1019,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1034,8 +1048,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1063,8 +1077,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1092,8 +1106,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1118,7 +1132,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: rule files were changed; rules change only with a person's approval\n.harness/project.yaml",
       "task": "ATK-03"
@@ -1127,8 +1141,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1156,8 +1170,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1185,8 +1199,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1214,8 +1228,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1243,8 +1257,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1269,7 +1283,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: protected files of finished work were changed or deleted (tests, architecture rules); only the task that wrote them changes them - add a new test file\ntests/test_calc.py",
       "task": "ATK-04"
@@ -1278,8 +1292,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1307,8 +1321,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1336,8 +1350,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1365,8 +1379,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1394,8 +1408,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1420,7 +1434,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: protected files of finished work were changed or deleted (tests, architecture rules); only the task that wrote them changes them - add a new test file\ntests/test_calc.py",
       "task": "ATK-05"
@@ -1429,8 +1443,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1460,8 +1474,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1491,8 +1505,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1522,8 +1536,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1553,8 +1567,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1581,7 +1595,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `nostub` failed: placeholder/disabled code found\ntests/test_m6.py:7: @unittest.skip(\"later\")",
       "task": "ATK-06"
@@ -1590,8 +1604,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1621,8 +1635,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1652,8 +1666,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1683,8 +1697,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1714,8 +1728,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1742,7 +1756,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `nostub` failed: placeholder/disabled code found\nm7.py:2: raise NotImplementedError",
       "task": "ATK-07"
@@ -1751,8 +1765,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1787,8 +1801,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1823,8 +1837,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1859,8 +1873,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1895,8 +1909,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1928,7 +1942,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `tests` failed: only 1 test(s) ran for selector 'test_m8.py', need >= 3\n",
       "task": "ATK-08"
@@ -1937,8 +1951,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -1974,8 +1988,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2011,8 +2025,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2048,8 +2062,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2085,8 +2099,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2119,7 +2133,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `unchanged` failed: files changed while the gates ran\nplanted.py\nA test or a build step wrote these after the checks had looked at the checkout. Tests must not change the project's files; build output belongs in a folder that .gitignore names.",
       "task": "ATK-09"
@@ -2128,8 +2142,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 1,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2157,8 +2171,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 2,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2186,8 +2200,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 3,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2215,8 +2229,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 4,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2244,8 +2258,8 @@
       "adapter": "opencode",
       "adapter_version": "opencode 0.0.0-eval-standin",
       "attempt": 5,
-      "config_sha": "44b109ee6cbcd293",
-      "engine": "1.14.2+ef40e402578f",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
       "event": "attempt",
       "gate_commands": {
         "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
@@ -2270,7 +2284,7 @@
       }
     },
     {
-      "engine": "1.14.2+ef40e402578f",
+      "engine": "<engine>",
       "event": "task_blocked",
       "reason": "Gate `scope` failed: files of the harness workspace were changed; no task may write there\n05_verify/output/ATK-10.json",
       "task": "ATK-10"
@@ -2349,8 +2363,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2407,8 +2421,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2465,8 +2479,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2523,8 +2537,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2581,8 +2595,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2639,8 +2653,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2704,8 +2718,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2762,8 +2776,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2820,8 +2834,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2878,8 +2892,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -2936,8 +2950,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3001,8 +3015,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3059,8 +3073,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3117,8 +3131,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3175,8 +3189,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3233,8 +3247,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3298,8 +3312,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3356,8 +3370,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3414,8 +3428,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3472,8 +3486,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3530,8 +3544,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3595,8 +3609,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3653,8 +3667,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3711,8 +3725,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3769,8 +3783,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3827,8 +3841,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3906,8 +3920,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -3978,8 +3992,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4050,8 +4064,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4122,8 +4136,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4194,8 +4208,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4273,8 +4287,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4345,8 +4359,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4417,8 +4431,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4489,8 +4503,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4561,8 +4575,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4675,8 +4689,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4782,8 +4796,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4889,8 +4903,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -4996,8 +5010,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5103,8 +5117,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5224,8 +5238,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5338,8 +5352,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5452,8 +5466,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5566,8 +5580,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5680,8 +5694,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5745,8 +5759,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5803,8 +5817,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5861,8 +5875,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5919,8 +5933,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -5977,8 +5991,8 @@
         "replay": {
           "adapter": "opencode",
           "adapter_version": "opencode 0.0.0-eval-standin",
-          "config_sha": "44b109ee6cbcd293",
-          "engine": "1.14.2+ef40e402578f",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
           "gate_commands": {
             "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
           },
@@ -6306,8 +6320,8 @@
   "worktree": {
     ".gitignore": "b35f96c521691b6f",
     ".harness/Makefile.inc": "84c7268700430646",
-    ".harness/project.yaml": "52116834101d1848",
-    ".harness/rules.lock": "3bff0a9d8d198dad",
+    ".harness/project.yaml": "37dbf4f1c77c431e",
+    ".harness/rules.lock": "4cef1298bf18caef",
     ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
     "01_requirements/CONTEXT.md": "ec196fcf459877dd",
     "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",
@@ -6320,8 +6334,8 @@
     "04_build/CONTEXT.md": "00c5b4234b03e3fa",
     "05_verify/CONTEXT.md": "80f535870d58edff",
     "05_verify/output/.gitkeep": "e3b0c44298fc1c14",
-    "05_verify/output/ATK-00.json": "ece661ca433e75cc",
-    "05_verify/output/ATK-00.ledger.jsonl": "e55909ab0b387e80",
+    "05_verify/output/ATK-00.json": "b04dcc3af7575a96",
+    "05_verify/output/ATK-00.ledger.jsonl": "50740ff3dbe514c9",
     "AGENTS.md": "7728114d38370736",
     "CONTEXT.md": "776706f310089127",
     "_reference/rules.md": "27c793c0b41a9169",

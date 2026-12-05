@@ -2,7 +2,9 @@
 
     GEN_HARNESS=/path/to/gen-harness python3 script/record-baseline.py [scenario ...]
 
-Runs only on a developer machine: gen-harness is private and Python is not part of CI. For each scenario it runs the
+Runs only on a developer machine: gen-harness is private and Python is not part of CI. Run it with the Python CI has
+(Debian bookworm's 3.11), first on PATH, so that the gates' test output matches what CI's parity test sees. Run it in
+the foreground: a shell's background job ignores SIGINT, and so would the stand-in, which d6's timeout interrupts. For each scenario it runs the
 engine three times, each time in a fresh folder with a fresh HOME, through the real OpenCode adapter and the stand-in
 model (standin/). It snapshots every run with src/snapshot.ts and stores the snapshot only when all three are
 identical; a difference means the normaliser misses something or the engine is not deterministic, and is reported.
@@ -54,7 +56,10 @@ def main(names):
             fh.write(texts[0] + "\n")
         print(f"{name}: {RUNS} identical runs recorded")
     with open(os.path.join(BASELINE, "engine.json"), "w") as fh:
-        json.dump({"engine": "gen-harness", "version": __version__, "id": engine_id()}, fh, indent=2)
+        # The gates' test output (and so the contracts that quote it) differs between Python versions: the parity test
+        # runs only with the same Python as the baseline.
+        json.dump({"engine": "gen-harness", "version": __version__, "id": engine_id(),
+                   "python": "%d.%d" % sys.version_info[:2]}, fh, indent=2)
         fh.write("\n")
     return 1 if failed else 0
 
