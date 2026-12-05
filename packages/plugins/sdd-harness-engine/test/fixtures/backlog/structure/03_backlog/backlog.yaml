@@ -1,0 +1,7 @@
+version: 1
+tasks:
+  - {id: ST-01, title: fine, phase: 1, slice: orders, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/orders/**"], spec: ["02_specs/output/orders.md#place"], adrs: [ADR-0001], topics: [code]}
+  - {id: ST-02, title: unknown slice, phase: 1, slice: shipping, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/shipping/**"]}
+  - {id: ST-03, title: foreign spec, phase: 1, slice: orders, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/orders/**"], spec: ["02_specs/output/billing.md#pay"]}
+  - {id: ST-04, title: shared may cite any, phase: 1, slice: shared, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/shared/**"], spec: ["02_specs/output/billing.md#pay"]}
+  - {id: ST-05, title: unknown decision and topic, phase: 1, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/x/**"], adrs: [ADR-0002, ADR-0001], topics: [code, legal]}

@@ -1,0 +1,6 @@
+version: 1
+tasks:
+  - {id: SH-01, title: Place an order, phase: 1, slice: orders, goal: Store an order., acceptance: [An order exists], reqs: [req-order, tec-fast], spec: ["02_specs/output/orders.md#place"], paths: ["app/src/com/acme/app/orders/**"], tests: test_orders.py}
+  - {id: SH-02, title: Pay, phase: 1, slice: billing, goal: Mark paid., acceptance: [Paid], reqs: [req-pay, req-missing], spec: ["02_specs/output/billing.md#pay"], paths: ["app/src/com/acme/app/billing/**"], adrs: [ADR-0002], tests: test_billing.py}
+  - {id: SH-03, title: Order page, phase: 1, kind: ui, slice: orders, goal: Show orders., acceptance: [A list], paths: ["app/web/orders/**"]}
+  - {id: SH-04, title: Model the process, phase: 1, kind: doc, goal: Describe the process., topics: [process], paths: ["docs/process.md"]}

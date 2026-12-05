@@ -1,0 +1,12 @@
+profile: ../../config/_profiles/generic.yaml
+project: {name: Shop, base_package: com.acme.app, vars: {role: senior Python engineer}}
+model: {adapter: opencode, name: local/qwen3.8-27b}
+trace: {require_approved: true}
+layout:
+  enforce: true
+  managed_roots: [app]
+  roles:
+    - {role: domain, pattern: "app/src/{base_path}/{slice}/domain/*.py"}
+    - {role: web, pattern: "app/web/{slice}/*.tsx"}
+roles:
+  pipeline: {role: senior DevOps engineer, topics: [process]}

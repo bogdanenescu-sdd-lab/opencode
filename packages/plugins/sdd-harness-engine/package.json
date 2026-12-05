@@ -10,17 +10,25 @@
     "sdd-harness": "./src/cli.ts"
   },
   "exports": {
-    "./config": "./src/config.ts",
     "./backlog": "./src/backlog.ts",
-    "./state": "./src/state.ts",
+    "./config": "./src/config.ts",
+    "./context": "./src/context.ts",
     "./costs": "./src/costs.ts",
+    "./docformat": "./src/docformat.ts",
+    "./documents": "./src/documents.ts",
     "./glob": "./src/glob.ts",
+    "./layout": "./src/layout.ts",
+    "./protect": "./src/protect.ts",
+    "./rules": "./src/rules.ts",
     "./splitting": "./src/splitting.ts",
+    "./state": "./src/state.ts",
+    "./trace": "./src/trace.ts",
     "./version": "./src/version.ts"
   },
   "files": [
     "src",
     "defaults",
+    "contracts",
     "LICENSE"
   ],
   "scripts": {
