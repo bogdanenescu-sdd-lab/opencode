@@ -1,0 +1,182 @@
+{
+  "order": null,
+  "problems": [
+    "dependency cycle among: ['AB-01', 'AB-02', 'AB-03']"
+  ],
+  "tasks": {
+    "AB-01": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "AB-03"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "AB-01",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "x/**"
+      ],
+      "phase": 1,
+      "position": 0,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "one",
+      "topics": []
+    },
+    "AB-02": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "AB-01"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "AB-02",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "y/**"
+      ],
+      "phase": 1,
+      "position": 1,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "two",
+      "topics": []
+    },
+    "AB-03": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "AB-02"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "AB-03",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "z/**"
+      ],
+      "phase": 1,
+      "position": 2,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "three",
+      "topics": []
+    },
+    "AB-04": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "AB-04",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "w/**"
+      ],
+      "phase": 1,
+      "position": 3,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "free",
+      "topics": []
+    }
+  }
+}

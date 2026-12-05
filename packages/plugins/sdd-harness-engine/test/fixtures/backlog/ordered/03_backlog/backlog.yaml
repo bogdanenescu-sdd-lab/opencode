@@ -1,0 +1,11 @@
+version: 1
+defaults: {priority: 40}
+gate_profiles:
+  light: [scope, tests]
+tasks:
+  - {id: ABC-03, title: third, phase: 2, goal: g, acceptance: [a], paths: [src/c/**], tests: test_c.py, deps: [ABC-01]}
+  - {id: ABC-01, title: first, phase: 1, goal: g, acceptance: [a], paths: [src/a/**], tests: test_a.py, owner: legal}
+  - {id: ABC-02, title: second, phase: 1, priority: 10, goal: g, acceptance: [a], paths: [src/b/**], tests: test_b.py, gates: light}
+  - {id: ABC-04, title: spec, phase: 1, kind: test-first, goal: g, acceptance: [a], paths: [src/d/**, tests/**], tests: test_d.py}
+  - {id: ABC-05, title: implement, phase: 1, goal: g, acceptance: [a], paths: [src/d/**], tests: test_d.py, deps: [ABC-04]}
+  - {id: PHASE-1-GATE, title: gate, phase: 1, kind: verify, goal: whole suite, deps: [ABC-01, ABC-02, ABC-05]}

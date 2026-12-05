@@ -19,7 +19,7 @@ export const PROJECT_FILE = path.join(".harness", "project.yaml")
 export const STACKS_DIR = path.join(ENGINE_DIR, "..")
 
 const MODES = new Set(["implement", "fix", "diagnose", "split", "test-first"])
-const BUILTIN_GATES = new Set(["scope", "locked", "nostub", "size", "headings", "red", "tests", "hastests", "layout"])
+export const BUILTIN_GATES = new Set(["scope", "locked", "nostub", "size", "headings", "red", "tests", "hastests", "layout"])
 // The model always runs through OpenCode; `fake` replays recorded patches in dry runs.
 const ADAPTERS = ["opencode"]
 

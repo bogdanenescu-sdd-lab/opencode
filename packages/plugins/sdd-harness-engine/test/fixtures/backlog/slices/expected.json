@@ -1,0 +1,314 @@
+{
+  "order": [
+    "SL-01",
+    "SL-02",
+    "SL-03",
+    "SL-04",
+    "SL-05",
+    "SL-06",
+    "SL-07"
+  ],
+  "problems": [
+    "SL-02: path(s) outside slice 'orders' and the shared paths: ['app/src/com/acme/app/billing/**']",
+    "SL-03: kind implement must name its `slice`",
+    "SL-04: slice '9 lives' is not a plain name",
+    "SL-05: path(s) too broad ['app/**'] - name at least 2 folders",
+    "SL-05: path(s) outside slice 'orders' and the shared paths: ['app/**']",
+    "SL-06: 4 path entries, the limit is 3 - split the task"
+  ],
+  "tasks": {
+    "SL-01": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-01",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/orders/**",
+        "app/test/orders/**",
+        "db/migrations/**"
+      ],
+      "phase": 1,
+      "position": 0,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "inside",
+      "topics": []
+    },
+    "SL-02": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-02",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/billing/**"
+      ],
+      "phase": 1,
+      "position": 1,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "outside",
+      "topics": []
+    },
+    "SL-03": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-03",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/x/**"
+      ],
+      "phase": 1,
+      "position": 2,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "unnamed",
+      "topics": []
+    },
+    "SL-04": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-04",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/x/**"
+      ],
+      "phase": 1,
+      "position": 3,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "9 lives",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "bad name",
+      "topics": []
+    },
+    "SL-05": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-05",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/**",
+        "db/migrations/**"
+      ],
+      "phase": 1,
+      "position": 4,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "broad",
+      "topics": []
+    },
+    "SL-06": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "SL-06",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/test/orders/a.py",
+        "app/test/orders/b.py",
+        "app/test/orders/c.py",
+        "app/test/orders/d.py"
+      ],
+      "phase": 1,
+      "position": 5,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "many",
+      "topics": []
+    },
+    "SL-07": {
+      "acceptance": [],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "headings"
+      ],
+      "goal": "g",
+      "id": "SL-07",
+      "kind": "doc",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "*.md"
+      ],
+      "phase": 1,
+      "position": 6,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": false,
+      "tests": "",
+      "title": "docs",
+      "topics": []
+    }
+  }
+}
