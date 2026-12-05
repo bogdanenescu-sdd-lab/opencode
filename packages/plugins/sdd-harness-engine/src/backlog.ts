@@ -1,12 +1,15 @@
 // Backlog loading, validation and deterministic ordering. The backlog is a DAG of small tasks; the order is
 // topological, ties broken by (phase, priority, position in the file). Ported from gen-harness backlog.py.
 //
-// Not yet ported (they arrive with their modules): the checks of protect (HX-5), layout and documents (HX-4) and
-// rule topics (HX-4). validate() runs every other check, in gen-harness's order.
+// Not yet ported: the checks of protect, which arrive with the gates (HX-5). validate() runs every other check, in
+// gen-harness's order.
 
 import path from "node:path"
 import { BUILTIN_GATES } from "./config.js"
+import { adrDir, adrIds } from "./documents.js"
 import { matches } from "./glob.js"
+import { taskProblems as layoutProblems } from "./layout.js"
+import { names as topicNames } from "./rules.js"
 import { problems as sliceProblems } from "./slices.js"
 import { isMapping, readYaml } from "./yaml.js"
 
@@ -152,6 +155,9 @@ export async function validate(root: string, tasks: Record<string, Task>, cfg: R
         .filter((gate) => !task.gates.includes(gate))
         .map((gate) => `${task.id}: kind ${task.kind} requires the gate '${gate}'`),
       ...sliceProblems(task, cfg),
+      ...layoutProblems(root, task, cfg),
+      ...decisionProblems(root, task, cfg),
+      ...topicProblems(root, task, cfg),
       ...task.gates
         .filter((gate) => !known.has(gate))
         .map((gate) => `${task.id}: gate '${gate}' is neither built in, a command nor a plugin gate`),
@@ -235,6 +241,19 @@ function toTask(fields: Record<string, unknown>, position: number, extra: Record
     position,
     extra,
   }
+}
+
+function decisionProblems(root: string, task: Task, cfg: Record<string, unknown>) {
+  if (task.adrs.length === 0) return []
+  const known = adrIds(root, cfg)
+  return task.adrs.filter((id) => !known.includes(id)).map((id) => `${task.id}: decision '${id}' has no file in ${adrDir(cfg)}`)
+}
+
+function topicProblems(root: string, task: Task, cfg: Record<string, unknown>) {
+  if (task.topics.length === 0) return []
+  const known = topicNames(root, cfg)
+  const folder = section(cfg, "project").rules_dir
+  return task.topics.filter((topic) => !known.includes(topic)).map((topic) => `${task.id}: topic '${topic}' has no file ${folder}/${topic}.md`)
 }
 
 function cycleProblem(tasks: Record<string, Task>) {

@@ -1,0 +1,243 @@
+{
+  "order": [
+    "ST-01",
+    "ST-02",
+    "ST-03",
+    "ST-04",
+    "ST-05"
+  ],
+  "problems": [
+    "ST-02: slice 'shipping' is not defined by a specification (02_specs/output/shipping.md)",
+    "ST-03: works in slice 'orders' but cites the specification of billing",
+    "ST-05: decision 'ADR-0002' has no file in 02_specs/output/adr",
+    "ST-05: topic 'legal' has no file _reference/rules/legal.md"
+  ],
+  "tasks": {
+    "ST-01": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [
+        "ADR-0001"
+      ],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ST-01",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/orders/**"
+      ],
+      "phase": 1,
+      "position": 0,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [
+        "02_specs/output/orders.md#place"
+      ],
+      "splittable": true,
+      "tests": "",
+      "title": "fine",
+      "topics": [
+        "code"
+      ]
+    },
+    "ST-02": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ST-02",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/shipping/**"
+      ],
+      "phase": 1,
+      "position": 1,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "shipping",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "unknown slice",
+      "topics": []
+    },
+    "ST-03": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ST-03",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/orders/**"
+      ],
+      "phase": 1,
+      "position": 2,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "orders",
+      "spec": [
+        "02_specs/output/billing.md#pay"
+      ],
+      "splittable": true,
+      "tests": "",
+      "title": "foreign spec",
+      "topics": []
+    },
+    "ST-04": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ST-04",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/shared/**"
+      ],
+      "phase": 1,
+      "position": 3,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "shared",
+      "spec": [
+        "02_specs/output/billing.md#pay"
+      ],
+      "splittable": true,
+      "tests": "",
+      "title": "shared may cite any",
+      "topics": []
+    },
+    "ST-05": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [
+        "ADR-0002",
+        "ADR-0001"
+      ],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ST-05",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "app/src/com/acme/app/x/**"
+      ],
+      "phase": 1,
+      "position": 4,
+      "priority": 50,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "unknown decision and topic",
+      "topics": [
+        "code",
+        "legal"
+      ]
+    }
+  }
+}

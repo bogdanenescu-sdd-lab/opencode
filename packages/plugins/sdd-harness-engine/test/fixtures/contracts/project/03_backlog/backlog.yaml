@@ -1,0 +1,13 @@
+
+tasks:
+  - id: DEM-01
+    title: Add two numbers
+    phase: 1
+    goal: Provide add(a, b) in calc.py.
+    reqs: [REQ-7]
+    acceptance: [add(1, 2) returns 3, negative numbers work]
+    paths: [calc.py, tests/**]
+    locked: [tests/test_locked.py]
+    read_first: [README.md]
+    tests: test_calc.py
+    spec: [02_specs/output/calc.md#add]

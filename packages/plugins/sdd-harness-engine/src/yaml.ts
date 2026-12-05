@@ -23,6 +23,26 @@ export async function readYaml(path: string) {
   return data
 }
 
+/**
+ * YAML read the way gen-harness read a document's front matter (PyYAML, YAML 1.1): an unquoted yes, no, on or off
+ * is true or false. Documents are written by people and models, so their values keep gen-harness's meaning instead
+ * of being refused. Throws on YAML that does not parse.
+ */
+export function parseYaml11(text: string): unknown {
+  return yaml11(Bun.YAML.parse(text), text)
+}
+
+const TRUE11 = new Set(["yes", "Yes", "YES", "on", "On", "ON"])
+
+function yaml11(value: unknown, text: string): unknown {
+  if (Array.isArray(value)) return value.map((item) => yaml11(item, text))
+  if (isMapping(value))
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [unquoted(key, text) ? String(TRUE11.has(key)) : key, yaml11(item, text)]),
+    )
+  return typeof value === "string" && unquoted(value, text) ? TRUE11.has(value) : value
+}
+
 export function isMapping(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }

@@ -1,0 +1,6 @@
+.harness/state/
+.harness/handover.md
+04_build/runs/
+.env
+__pycache__/
+*.pyc
