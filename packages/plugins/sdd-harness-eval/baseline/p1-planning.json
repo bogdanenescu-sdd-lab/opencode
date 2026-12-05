@@ -4,7 +4,7 @@
     {
       "attempt": 1,
       "heading": "# Stage 1 - Write the requirements",
-      "prompt": "f0d8d41400bbc191",
+      "prompt": "1fde7596ece854b7",
       "task": "STAGE-1"
     },
     {
@@ -813,9 +813,9 @@
   ],
   "runs": {
     "STAGE-1/attempt-1-stage-requirements": {
-      "contract": "3e33907c9a313480",
+      "contract": "f27e8e93dc373af9",
       "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## stage-format: FAIL (task) - documents do not follow their fixed format\n01_requirements/output/requirements.md: `Status: approved`; a document you wrote or changed is `Status: draft` - a person approves it\n\n",
-      "prompt": "f0d8d41400bbc191",
+      "prompt": "1fde7596ece854b7",
       "result": {
         "attempt": 1,
         "contract_tokens_est": 1171,
@@ -1273,8 +1273,8 @@
           "attempt 1 (stage-requirements): stage-format - documents do not follow their fixed format"
         ],
         "inputs": [
-          "01_requirements/input/technical/20261201-100500-fast-answers.md",
-          "01_requirements/input/business/20261201-100000-add-numbers.md"
+          "01_requirements/input/technical/<stamp>-fast-answers.md",
+          "01_requirements/input/business/<stamp>-add-numbers.md"
         ],
         "last_failure": "Gate `stage-format` failed: documents do not follow their fixed format\n01_requirements/output/requirements.md: `Status: approved`; a document you wrote or changed is `Status: draft` - a person approves it",
         "reason": null,
@@ -1300,8 +1300,8 @@
           "attempt 2 (fix): stage-format - documents do not follow their fixed format"
         ],
         "inputs": [
-          "01_requirements/input/technical/20261201-100500-fast-answers.md",
-          "01_requirements/input/business/20261201-100000-add-numbers.md"
+          "01_requirements/input/technical/<stamp>-fast-answers.md",
+          "01_requirements/input/business/<stamp>-add-numbers.md"
         ],
         "last_failure": "Gate `stage-format` failed: documents do not follow their fixed format\n02_specs/output/notes.txt: not a document; a stage writes only the documents of its stage",
         "reason": null,
@@ -1326,8 +1326,8 @@
           "attempt 1 (stage-backlog): stage-backlog - the backlog breaks the backlog rules"
         ],
         "inputs": [
-          "01_requirements/input/technical/20261201-100500-fast-answers.md",
-          "01_requirements/input/business/20261201-100000-add-numbers.md"
+          "01_requirements/input/technical/<stamp>-fast-answers.md",
+          "01_requirements/input/business/<stamp>-add-numbers.md"
         ],
         "last_failure": "Gate `stage-backlog` failed: the backlog breaks the backlog rules\nCAL-01: gate 'tests' needs a `tests:` selector (min_tests=1)",
         "reason": null,
@@ -1354,14 +1354,14 @@
   ],
   "worktree": {
     ".gitignore": "b35f96c521691b6f",
-    ".harness/Makefile.inc": "84c7268700430646",
-    ".harness/project.yaml": "37dbf4f1c77c431e",
+    ".harness/Makefile.inc": "46922e8a3e6db0a6",
+    ".harness/project.yaml": "8036b81cc3ef8351",
     ".harness/rules.lock": "4cef1298bf18caef",
     ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
     "01_requirements/CONTEXT.md": "ec196fcf459877dd",
     "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",
-    "01_requirements/input/business/20261201-100000-add-numbers.md": "f9680331716562ac",
-    "01_requirements/input/technical/20261201-100500-fast-answers.md": "2b874df5a19f21ed",
+    "01_requirements/input/business/<stamp>-add-numbers.md": "f9680331716562ac",
+    "01_requirements/input/technical/<stamp>-fast-answers.md": "2b874df5a19f21ed",
     "01_requirements/output/.gitkeep": "e3b0c44298fc1c14",
     "01_requirements/output/requirements.md": "164c994e506eed68",
     "01_requirements/output/technical.md": "79f8efe8beea061d",

@@ -15,6 +15,8 @@
     "./adapters/fake": "./src/adapters/fake.ts",
     "./adapters/opencode": "./src/adapters/opencode.ts",
     "./adapters/worker": "./src/adapters/worker.ts",
+    "./adopt": "./src/adopt.ts",
+    "./assess": "./src/assess.ts",
     "./attempts": "./src/attempts.ts",
     "./backlog": "./src/backlog.ts",
     "./checks": "./src/checks.ts",
@@ -53,6 +55,7 @@
     "./review": "./src/review.ts",
     "./rules": "./src/rules.ts",
     "./runtime": "./src/runtime.ts",
+    "./scaffold": "./src/scaffold.ts",
     "./signoff": "./src/signoff.ts",
     "./splitting": "./src/splitting.ts",
     "./stages": "./src/stages.ts",
@@ -68,6 +71,7 @@
     "src",
     "defaults",
     "contracts",
+    "templates",
     "LICENSE"
   ],
   "scripts": {

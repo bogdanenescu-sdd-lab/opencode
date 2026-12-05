@@ -1,0 +1,21 @@
+# The build plan: a DAG of small tasks (each fits one context window). Business requirements go in the specs these
+# tasks point to. Rules for ids, kinds and gate profiles come from the stack profile and .harness/project.yaml.
+version: 1
+
+defaults:
+  max_turns: 40
+  priority: 50
+
+tasks: []
+# - id: ABC-01
+#   title: One short imperative sentence
+#   phase: 1
+#   kind: implement                 # kind_defaults of the profile give the gates
+#   deps: []
+#   spec: [02_specs/output/feature.md#anchor]
+#   goal: >-
+#     What to build, in the words of the specification.
+#   acceptance:
+#     - Observable criterion one
+#   paths: [src/**]                 # the only files this task may create or change
+#   tests: "selector"               # what the `tests` gate runs

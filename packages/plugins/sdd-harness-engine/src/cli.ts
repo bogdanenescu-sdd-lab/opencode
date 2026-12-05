@@ -4,6 +4,10 @@
 //   sdd-harness version                   the engine's version and commit
 //   sdd-harness profiles                  the installed stacks
 //   sdd-harness config [--json]           the effective configuration of the project
+//   sdd-harness init --profile P --name N [--package PKG] [--model M] [--force]   scaffold a new project
+//   sdd-harness adopt TARGET --profile P --name N [--package PKG] [--model M] [--init-git] [--allow-dirty]
+//                                         bring the harness to an existing project: scaffold, assess, file the roadmap
+//   sdd-harness assess                    measure the project against the rules again (00_adoption/output/ASSESSMENT.md)
 //   sdd-harness validate                  everything that can be checked before a run
 //   sdd-harness preflight                 the environment: git, the model CLI, the project's own checks
 //   sdd-harness plan | status [--cost]    the backlog in run order; where the run stands
@@ -21,17 +25,20 @@
 // holds the project, 6 the rules changed and wait for a person's approval.
 
 import path from "node:path"
+import { adopt, summary, writeAssessment } from "./adopt.js"
 import { BacklogError } from "./backlog.js"
 import { identity, plan, preflight, rulesCommand, showPrompt, signoff, status, unblock, validate } from "./commands.js"
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
+import { DEFAULT_MODEL, initProject } from "./scaffold.js"
 import { NAMES } from "./stages.js"
 import { CiHalt } from "./steps.js"
 import { engineId } from "./version.js"
 
 const USAGE =
-  "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | validate | preflight | plan | " +
+  "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | init --profile P --name N | " +
+  "adopt TARGET --profile P --name N | assess | validate | preflight | plan | " +
   "status [--cost] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
   "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
   "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
@@ -59,7 +66,33 @@ async function main() {
 async function dispatch() {
   if (args.command === "version") return print(`sdd-harness ${engineId()}`)
   if (args.command === "profiles") return print(listProfiles().join("\n"))
-  const known = ["config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "signoff", "stage", "stages", "run"]
+  if (args.command === "init") {
+    const written = await initProject(args.project, args.value("--profile") ?? "", args.value("--name") ?? "", args.value("--package") ?? "", args.flag("--force"), args.value("--model") ?? DEFAULT_MODEL)
+    print(`written: ${written.length > 0 ? written.join(", ") : "nothing (files exist; use --force)"}`)
+    return print("next: edit .harness/project.yaml and _reference/rules.md, write the backlog (or `sdd-harness stage backlog`), then `sdd-harness validate`")
+  }
+  if (args.command === "adopt") {
+    // The port copies no engine into a project (sdd-harness/differences.md, HX-11), so there is none to upgrade.
+    if (args.flag("--upgrade")) throw new ConfigError("sdd-harness copies no engine into a project, so there is none to upgrade; a new engine is a rule change the next run asks a person to approve")
+    const profile = args.value("--profile") ?? ""
+    const name = args.value("--name") ?? ""
+    if (!profile || !name) throw new ConfigError("adopt needs --profile and --name")
+    const result = await adopt(required(args.positional[0], "the folder of the project"), {
+      profile,
+      name,
+      pkg: args.value("--package") ?? "",
+      initGit: args.flag("--init-git"),
+      allowDirty: args.flag("--allow-dirty"),
+      model: args.value("--model") ?? DEFAULT_MODEL,
+    })
+    print(`adopted ${result.target} (commit ${result.commit})`)
+    print(summary(result))
+    return print(
+      `next: read ${result.target}/00_adoption/output/ASSESSMENT.md, submit what the application does as business requirements, ` +
+        "then `sdd-harness stages` and `sdd-harness run`",
+    )
+  }
+  const known = ["assess", "config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "signoff", "stage", "stages", "run"]
   if (!args.command || !known.includes(args.command)) {
     console.error(USAGE)
     return 2
@@ -68,6 +101,11 @@ async function dispatch() {
   if (args.command === "config") {
     const visible = Object.fromEntries(Object.entries(cfg).filter(([key]) => !key.startsWith("_")))
     return print(args.flag("--json") ? JSON.stringify(visible, null, 2) : Bun.YAML.stringify(visible, null, 2))
+  }
+  if (args.command === "assess") {
+    const result = await writeAssessment(args.project, cfg, false)
+    print(summary(result))
+    return print(`written: ${result.written[0]}`)
   }
   if (args.command === "validate") return validate(args.project, cfg)
   if (args.command === "preflight") return preflight(cfg, args.project)
@@ -137,7 +175,7 @@ function print(text: string) {
 }
 
 function parseArgs(argv: string[]) {
-  const valued = new Set(["--project", "--config", "--by", "--task", "--max-tasks", "--mode", "--model", "--first"])
+  const valued = new Set(["--project", "--config", "--by", "--task", "--max-tasks", "--mode", "--model", "--first", "--profile", "--name", "--package"])
   const value = (flag: string) => {
     const index = argv.indexOf(flag)
     return index >= 0 ? argv[index + 1] : undefined

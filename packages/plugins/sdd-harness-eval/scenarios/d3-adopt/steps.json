@@ -1,0 +1,1 @@
+[["adopt", ".", "--profile", ".harness/stack/python-unittest.yaml", "--name", "Calculator", "--no-copy"], ["assess"]]
