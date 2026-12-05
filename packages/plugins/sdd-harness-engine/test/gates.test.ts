@@ -11,6 +11,7 @@ import * as protect from "../src/protect.js"
 import { text as redact } from "../src/redact.js"
 import { make as makeReporter } from "../src/reporters.js"
 import { pyRegex } from "../src/pyregex.js"
+import { materialize, normal } from "./replay.js"
 
 // Every gate run and every helper call gen-harness 1.14.2's own tests made, with its result
 // (script/record-gate-samples.py). Configurations and project folders are kept once, in blobs.json.
@@ -43,41 +44,9 @@ const SAMPLES: Sample[] = readFileSync(path.join(FIXTURES, "samples.jsonl"), "ut
 const blob = <T,>(key: unknown) => BLOBS[String(key)] as T
 const config = (value: unknown) => (value && typeof value === "object" && "cfg" in value ? blob<Record<string, unknown>>((value as { cfg: string }).cfg) : value) as Record<string, unknown>
 
-/** Writes a sample's project folder into a fresh directory. */
 function project(sample: Sample) {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "sdd-gate-")))
-  for (const [file, content] of Object.entries(blob<Record<string, string | null>>(sample.files ?? "") ?? {})) {
-    // An entry ending in "/" is a folder that was empty, or held only its own .git.
-    if (content === null) {
-      mkdirSync(path.join(root, file), { recursive: true })
-      continue
-    }
-    mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
-    writeFileSync(path.join(root, file), content)
-  }
-  // A project that was a git repository (code under test may call git) is one again, with its files committed.
-  if (sample.git) {
-    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: root })
-    git("init", "-q")
-    git("add", "-A")
-    git("commit", "-q", "-m", "baseline")
-  }
-  return root
-}
-
-/**
- * The replay's own folder becomes <root>, as the recorder wrote gen-harness's. Python's unittest output differs
- * between versions in ways no gate decides on: durations, 3.11's ^^^ markers under a traceback, and its
- * `(module.Class.test)` names (3.9: `(module.Class)`).
- */
-function normal(value: unknown, root: string) {
-  const text = JSON.stringify(value)
-    .replaceAll(root, "<root>")
-    .replace(/(?:\/private)?\/var\/folders\/[A-Za-z0-9_+-]+\/[A-Za-z0-9_+-]+\/T\/[^\s"'/:,)\]\\]*|(?:\/private)?\/tmp\/[^\s"'/:,)\]\\]+/g, "<tmp>")
-    .replace(/in \d+\.\d+s/g, "in <seconds>s")
-    .replace(/\\n\s*[~^]+(?=\\n)/g, "")
-    .replace(/((?:FAIL|ERROR): (\w+) \([\w.]+?)\.\2\)/g, "$1)")
-  return JSON.parse(text)
+  const history = sample.bundle ? blob<{ bundle: string }>(sample.bundle).bundle : undefined
+  return materialize(blob<Record<string, string | null>>(sample.files ?? "") ?? {}, history, Boolean(sample.git), (sample.indexed as string[] | undefined) ?? [])
 }
 
 const HELPERS: Record<string, (sample: Sample, root: string) => unknown> = {
@@ -105,8 +74,6 @@ const HELPERS: Record<string, (sample: Sample, root: string) => unknown> = {
 
 async function gateRun(sample: Sample, root: string) {
   const cfg = { ...blob<Record<string, unknown>>(sample.cfg) }
-  // Bundled catalog gates arrive in HX-6; the runs recorded here are of other gates, which don't use them.
-  cfg.plugins = ((cfg.plugins as string[] | undefined) ?? []).filter((plugin) => !plugin.startsWith("catalog:"))
   const exec = sample.exec as { allow: string[]; env_set: Record<string, string>; command: string }
   const gates = await Gates.create(root, JSON.parse(JSON.stringify(cfg).replaceAll("<root>", root)), {
     fullCfg: blob(sample.full_cfg),
@@ -114,7 +81,8 @@ async function gateRun(sample: Sample, root: string) {
     precheck: sample.precheck ? () => String(sample.precheck) : undefined,
   })
   gates.protectedChanged = sample.protected_changed as string[]
-  const result = await gates.runOne(String(sample.gate), sample.task as Task, sample.changed as string[], sample.locked_changed as string[])
+  const checkpoint = typeof sample.checkpoint === "string" ? sample.checkpoint : undefined
+  const result = await gates.runOne(String(sample.gate), sample.task as Task, sample.changed as string[], sample.locked_changed as string[], checkpoint)
   return { name: result.name, ok: result.ok, summary: result.summary, detail: result.detail, kind: result.kind, flaky: result.flaky }
 }
 

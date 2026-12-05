@@ -442,6 +442,12 @@
       "file": "services/site/vite.config.ts",
       "reason": "services/site, the opencode.ai website, which this fork does not build or ship.",
       "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/sdd-harness-engine/src/catalog/gitlab_ci.ts",
+      "reason": "The optional GitLab CI lint call (remote_lint, off by default): the address is the project's own GitLab API from ci.api in the approved configuration, which changes only with a person's approval; no request input reaches it.",
+      "expires": "2027-06-02"
     }
   ]
 }

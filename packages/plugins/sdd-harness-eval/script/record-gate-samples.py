@@ -49,7 +49,7 @@ def wrap(name, module, fn):
         sample = {"id": f"{current['test']}#{sum(s['test'] == current['test'] for s in samples) + 1}", "test": current["test"],
                   "gate": name, "module": module, "task": plain(vars(ctx.task)) if getattr(ctx, "task", None) else None,
                   "changed": list(getattr(ctx, "changed", []) or []), "locked_changed": list(getattr(ctx, "locked_changed", []) or []),
-                  "cfg": plain(getattr(ctx, "cfg", {})), "checkpoint": bool(getattr(ctx, "checkpoint", None)),
+                  "cfg": plain(getattr(ctx, "cfg", {})), "checkpoint": getattr(ctx, "checkpoint", None),
                   "files": tree(ctx.root)}
         result = fn(ctx)
         sample["verdict"] = {"ok": result.ok, "summary": result.summary, "detail": result.detail, "kind": result.kind}
@@ -59,12 +59,16 @@ def wrap(name, module, fn):
 
 
 def tree(root):
-    """The files a gate could read; a sample that needs git history says so (`git: true`) and keeps no history."""
-    out, git = {}, os.path.isdir(os.path.join(root, ".git"))
+    """The files a gate could read. A project that is a git repository also keeps its history, as a git bundle
+    (gzip + base64), so a gate that compares with the task's starting commit can be replayed: the replay clones the
+    bundle and lays these files over it."""
+    out, git = {}, os.path.exists(os.path.join(root, ".git"))
     if root in ("/", ""):
         return {"git": False, "files": {}}
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d != ".git")
+        if folder != root and not files and not dirs:
+            out[os.path.relpath(folder, root) + "/"] = None      # an empty folder
         for name in sorted(files):
             path = os.path.join(folder, name)
             if len(out) >= MAX_FILES or os.path.getsize(path) > MAX_BYTES:
@@ -74,7 +78,23 @@ def tree(root):
                     out[os.path.relpath(path, root)] = fh.read()
             except UnicodeDecodeError:
                 continue
-    return {"git": git, "files": out}
+    return {"git": git, "bundle": bundle(root) if git else None, "files": out, "indexed": indexed(root) if git else []}
+
+
+def indexed(root):
+    """The files in git's index: a new file a test staged is part of a diff against the checkpoint, an unstaged one not."""
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True)
+    return sorted(p for p in listed.stdout.split("\0") if p) if listed.returncode == 0 else []
+
+
+def bundle(root):
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "history.bundle")
+        made = subprocess.run(["git", "bundle", "create", target, "--all"], cwd=root, capture_output=True)
+        if made.returncode != 0:
+            return None                      # a repository without a commit
+        with open(target, "rb") as fh:
+            return base64.b64encode(gzip.compress(fh.read(), mtime=0)).decode()
 
 
 def plain(value):

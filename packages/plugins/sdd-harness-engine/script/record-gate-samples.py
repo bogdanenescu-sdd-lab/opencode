@@ -6,7 +6,8 @@ behind the gates (checks, redact, protect, condense, the output-regex reporter).
 
 Writes test/fixtures/gates/samples.jsonl (one sample per line) and blobs.json: configurations and project folders
 are stored once there, by hash, and a sample names them. A gate run whose project folder is too large to keep, or
-that uses a bundled catalog gate (ported in HX-6), is counted and left out. The project folder of a sample is written
+that uses a Python gate plugin, is counted and left out. A project that is a git repository keeps its history as a git
+bundle, so the replay can clone it. The project folder of a sample is written
 as <root>; other temporary folders as <tmp>, the home folder as <home>, gen-harness's checkout as <engine>. A sample a
 secret scanner flags is stored gzip + base64 in `encoded`, so the repository never holds a realistic secret.
 """
@@ -68,6 +69,8 @@ def add(sample, root=None):
     for field in ("cfg", "full_cfg", "files"):
         if isinstance(sample.get(field), (dict, list)):
             sample[field] = blob(sample[field])
+    if isinstance(sample.get("bundle"), str):
+        sample["bundle"] = blob({"bundle": sample["bundle"]})
     key = json.dumps({k: v for k, v in sample.items() if k != "test"}, sort_keys=True)
     if key not in seen:
         seen.add(key)
@@ -86,7 +89,7 @@ def tree(root):
             out[os.path.relpath(folder, root) + "/"] = None      # an empty folder (or one holding only a .git)
         for name in sorted(files):
             path = os.path.join(folder, name)
-            if os.path.islink(path):
+            if os.path.islink(path) or (folder == root and name == ".git"):     # a worktree's pointer to its repository
                 continue
             if len(out) >= MAX_FILES or os.path.getsize(path) > MAX_BYTES:
                 return None
@@ -116,14 +119,31 @@ def wrap_gates():
         sample["result"] = plain(dataclasses.asdict(result))
         python_plugin = [p for p in self.cfg.get("plugins", []) if not p.startswith("catalog:") and p.endswith(".py")]
         why = ("project folder too large to keep, or holding a copy of gen-harness" if files is None else
-               "bundled catalog gate (HX-6)" if name in self.plugins and catalog else
+               "a planning stage's own gate, handed in by the stages (HX-10)" if name.startswith("stage-") else
                "a project's Python gate plugin (the port loads TypeScript and JavaScript plugins)" if python_plugin else "")
+        if not why and sample["git"]:
+            sample["bundle"] = bundle(self.root)
+            sample["checkpoint"] = checkpoint
+            listed = subprocess.run(["git", "ls-files", "-z"], cwd=self.root, capture_output=True, text=True)
+            # A new file a test staged is part of a diff against the checkpoint; the replay stages the same files.
+            sample["indexed"] = sorted(p for p in listed.stdout.split("\0") if p) if listed.returncode == 0 else []
         if why:
             left_out[why] = left_out.get(why, 0) + 1
         else:
             add(sample, self.root)
         return result
     gates.Gates.run_one = run_one
+
+
+def bundle(root):
+    """The repository's history as a git bundle (gzip + base64), so the replay can clone it: a gate that compares with
+    the task's starting commit (migrations, coverage) sees the same commits. None for a repository without a commit."""
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "history.bundle")
+        if subprocess.run(["git", "bundle", "create", target, "--all"], cwd=root, capture_output=True).returncode != 0:
+            return None
+        with open(target, "rb") as fh:
+            return base64.b64encode(gzip.compress(fh.read(), mtime=0)).decode()
 
 
 def wrap(module, name, root_at=None):

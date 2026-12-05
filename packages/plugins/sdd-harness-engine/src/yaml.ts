@@ -1,12 +1,23 @@
-// Reads the harness's own YAML files (engine defaults, profiles, project files) with Bun's YAML 1.2 parser.
+// Reads YAML with Bun's YAML 1.2 parser, keeping or guarding the meaning gen-harness's PyYAML (YAML 1.1) gave it:
+// there an unquoted yes, no, on or off is true or false, while YAML 1.2 reads it as text.
 //
-// gen-harness read them with PyYAML, which follows YAML 1.1: there an unquoted yes, no, on or off is true or false,
-// while YAML 1.2 reads it as text. So that no setting silently changes meaning between the two engines, such a value
-// is refused and the message says which setting holds it. A quoted 'yes' is the text and is accepted.
+//   * The harness's own files (engine defaults, profiles, project files): such a value is refused and the message says
+//     which setting holds it, so no setting silently changes meaning between the two engines. A quoted 'yes' is text.
+//   * Documents and other files written by people and models (front matter, pipeline files): their values keep
+//     gen-harness's meaning (parseYaml11).
+//
+// Which occurrences are unquoted is decided per occurrence: a line-based pass finds them as values, list items, flow
+// items and keys, outside comments and block scalars, and rewrites them to true and false before parsing.
 
 export class ConfigError extends Error {}
 
-const YAML11_BOOLEANS = new Set(["yes", "Yes", "YES", "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF"])
+const WORD = "yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF"
+const TRUE11 = new Set(["yes", "Yes", "YES", "on", "On", "ON"])
+// After `key: `, `- `, `[`, `{` or `,`; followed by the end of the line, a comment, or the end of a flow item.
+const VALUE = new RegExp(`((?:^|[\\[{,]|:|^\\s*-)\\s*)(${WORD})(?=\\s*(?:#.*)?$|\\s*[,\\]}])`, "g")
+const KEY = new RegExp(`^(\\s*(?:-\\s+)?)(${WORD})(?=\\s*:(?:\\s|$))`)
+const FLOW_KEY = new RegExp(`([{,]\\s*)(${WORD})(?=\\s*:(?:\\s|$))`, "g")
+const BLOCK = /:\s*[|>][-+0-9]*\s*(?:#.*)?$|^\s*-\s*[|>][-+0-9]*\s*(?:#.*)?$/
 
 export async function readYaml(path: string) {
   const file = Bun.file(path)
@@ -14,7 +25,7 @@ export async function readYaml(path: string) {
   const text = await file.text()
   const data = parse(text, path) ?? {}
   if (!isMapping(data)) throw new ConfigError(`${path}: top level must be a mapping`)
-  const ambiguous = yaml11Booleans(data, text, "")
+  const ambiguous = differences(data, parse(yaml11Text(text), path), "")
   if (ambiguous.length > 0)
     throw new ConfigError(
       `${path}: ${ambiguous.join(", ")}: write true or false, or quote the value if you mean the text ` +
@@ -23,28 +34,61 @@ export async function readYaml(path: string) {
   return data
 }
 
-/**
- * YAML read the way gen-harness read a document's front matter (PyYAML, YAML 1.1): an unquoted yes, no, on or off
- * is true or false. Documents are written by people and models, so their values keep gen-harness's meaning instead
- * of being refused. Throws on YAML that does not parse.
- */
+/** YAML read the way gen-harness's PyYAML read it: an unquoted yes, no, on or off is true or false. Throws when it does not parse. */
 export function parseYaml11(text: string): unknown {
-  return yaml11(Bun.YAML.parse(text), text)
-}
-
-const TRUE11 = new Set(["yes", "Yes", "YES", "on", "On", "ON"])
-
-function yaml11(value: unknown, text: string): unknown {
-  if (Array.isArray(value)) return value.map((item) => yaml11(item, text))
-  if (isMapping(value))
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [unquoted(key, text) ? String(TRUE11.has(key)) : key, yaml11(item, text)]),
-    )
-  return typeof value === "string" && unquoted(value, text) ? TRUE11.has(value) : value
+  return Bun.YAML.parse(yaml11Text(text))
 }
 
 export function isMapping(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/** The text with every unquoted YAML 1.1 boolean written as true or false (a key as "True"/"False", as Python prints it). */
+function yaml11Text(text: string) {
+  const lines = text.split("\n")
+  let blockIndent = -1
+  return lines
+    .map((line) => {
+      const indent = /^\s*/.exec(line)?.[0].length ?? 0
+      if (blockIndent >= 0) {
+        if (!line.trim() || indent > blockIndent) return line
+        blockIndent = -1
+      }
+      const [code, comment] = splitComment(line)
+      if (BLOCK.test(code)) blockIndent = indent
+      const converted = code
+        .replace(KEY, (_, before: string, word: string) => `${before}"${TRUE11.has(word) ? "True" : "False"}"`)
+        .replace(FLOW_KEY, (_, before: string, word: string) => `${before}"${TRUE11.has(word) ? "True" : "False"}"`)
+        .replace(VALUE, (_, before: string, word: string) => `${before}${TRUE11.has(word) ? "true" : "false"}`)
+      return converted + comment
+    })
+    .join("\n")
+}
+
+/** A line's code and its comment: a # that starts the line or follows whitespace, outside quotes. */
+function splitComment(line: string): [string, string] {
+  let quote = ""
+  for (let index = 0; index < line.length; index++) {
+    const char = line.charAt(index)
+    if (quote) {
+      if (char === quote) quote = ""
+      continue
+    }
+    if (char === '"' || char === "'") quote = char
+    else if (char === "#" && (index === 0 || /\s/.test(line.charAt(index - 1)))) return [line.slice(0, index), line.slice(index)]
+  }
+  return [line, ""]
+}
+
+/** Where the YAML 1.2 reading and the YAML 1.1 reading differ: `path: value` for a value, key `path` for a key. */
+function differences(plain: unknown, eleven: unknown, where: string): string[] {
+  if (Array.isArray(plain) && Array.isArray(eleven)) return plain.flatMap((item, index) => differences(item, eleven[index], `${where}[${index}]`))
+  if (isMapping(plain) && isMapping(eleven))
+    return Object.entries(plain).flatMap(([key, item]) => {
+      const here = where ? `${where}.${key}` : key
+      return key in eleven ? differences(item, eleven[key], here) : [`key \`${here}\``]
+    })
+  return typeof plain === "string" && typeof eleven === "boolean" ? [`\`${where}: ${plain}\``] : []
 }
 
 function parse(text: string, path: string): unknown {
@@ -54,18 +98,4 @@ function parse(text: string, path: string): unknown {
   } catch (error) {
     throw new ConfigError(`invalid YAML in ${path}: ${error instanceof Error ? error.message : String(error)}`)
   }
-}
-
-function yaml11Booleans(value: unknown, text: string, where: string): string[] {
-  if (Array.isArray(value)) return value.flatMap((item, index) => yaml11Booleans(item, text, `${where}[${index}]`))
-  if (isMapping(value))
-    return Object.entries(value).flatMap(([key, item]) => {
-      const here = where ? `${where}.${key}` : key
-      return [...(unquoted(key, text) ? [`key \`${here}\``] : []), ...yaml11Booleans(item, text, here)]
-    })
-  return typeof value === "string" && unquoted(value, text) ? [`\`${where}: ${value}\``] : []
-}
-
-function unquoted(value: string, text: string) {
-  return YAML11_BOOLEANS.has(value) && !text.includes(`'${value}'`) && !text.includes(`"${value}"`)
 }
