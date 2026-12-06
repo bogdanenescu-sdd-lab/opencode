@@ -26,6 +26,11 @@ function approvedText(rel: string, text: string, cfg: Record<string, unknown>) {
   return `${lines.join("\n")}\n`
 }
 
+/** Is the document approved already (a decision: accepted)? */
+export function isApproved(root: string, rel: string, cfg: Record<string, unknown>) {
+  return approvedText(rel, readFileSync(path.join(root, rel), "utf8"), cfg) === undefined
+}
+
 export function approvable(root: string, cfg: Record<string, unknown>) {
   const trace = isMapping(cfg.trace) ? cfg.trace : {}
   return [

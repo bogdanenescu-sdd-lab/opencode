@@ -15,6 +15,8 @@
 //   sdd-harness identity [--write]        the standing instructions rendered from the rules (AGENTS.md)
 //   sdd-harness unblock ID                a blocked task goes back to PENDING
 //   sdd-harness rules [status | approve --by NAME]   rules change only with a person's approval
+//   sdd-harness documents                 the requirement, specification and decision documents, approved or draft
+//   sdd-harness approve [FILE ...] --by NAME   a person approves them (every draft one when none is named)
 //   sdd-harness signoff [PHASE --by NAME]  a person's review of a finished phase (review.phase_signoff)
 //   sdd-harness stage NAME [--model M] [--dry-run]    one planning stage: requirements, specs or backlog
 //   sdd-harness stages [--first NAME] [--model M] [--dry-run]   the planning stages in order, stopping at the first
@@ -27,12 +29,13 @@
 import path from "node:path"
 import { adopt, summary, writeAssessment } from "./adopt.js"
 import { BacklogError } from "./backlog.js"
-import { identity, plan, preflight, rulesCommand, showPrompt, signoff, status, unblock, validate } from "./commands.js"
+import { documentsCommand, identity, plan, preflight, rulesCommand, showPrompt, signoff, status, unblock, validate } from "./commands.js"
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
 import { DEFAULT_MODEL, initProject } from "./scaffold.js"
 import { NAMES } from "./stages.js"
+import { stopOnSignal } from "./children.js"
 import { CiHalt } from "./steps.js"
 import { engineId } from "./version.js"
 
@@ -44,10 +47,13 @@ const USAGE =
   "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | init --profile P --name N | " +
   "adopt TARGET --profile P --name N | assess | validate | preflight | plan | " +
   "status [--cost] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
+  "documents | approve [FILE ...] --by NAME | " +
   "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
   "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
 
 const args = parseArgs(process.argv.slice(2))
+// A run or a planning stage that is stopped ends the gates and model attempts it started (children.ts).
+if (args.command === "run" || args.command === "stage" || args.command === "stages") stopOnSignal()
 process.exit(await main())
 
 async function main() {
@@ -96,7 +102,7 @@ async function dispatch() {
         "then `sdd-harness stages` and `sdd-harness run`",
     )
   }
-  const known = ["assess", "config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "signoff", "stage", "stages", "run"]
+  const known = ["assess", "config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "documents", "approve", "signoff", "stage", "stages", "run"]
   if (!args.command || !known.includes(args.command)) {
     console.error(USAGE)
     return 2
@@ -121,6 +127,8 @@ async function dispatch() {
     return signoff(args.project, cfg, phase === undefined ? undefined : Number(phase), args.value("--by") ?? "")
   }
   if (args.command === "rules") return rulesCommand(args.project, cfg, args.positional[0] ?? "status", args.value("--by") ?? "")
+  if (args.command === "documents") return documentsCommand(args.project, cfg, "list", [], "")
+  if (args.command === "approve") return documentsCommand(args.project, cfg, "approve", args.positional, args.value("--by") ?? "")
 
   const dryRun = args.flag("--dry-run")
   const orch = await Orchestrator.create(args.project, cfg, dryRun)
