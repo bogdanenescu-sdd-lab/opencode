@@ -5,6 +5,7 @@ import path from "node:path"
 import { ConfigError, deepMerge, listProfiles, loadConfig, modelProblem } from "../src/config.js"
 
 const FIXTURES = path.join(import.meta.dir, "fixtures", "config")
+const MODEL = "model: {adapter: opencode, name: local/qwen3.8-27b}\n"
 
 // Expected results recorded from gen-harness 1.14.2 by script/record-config-baseline.py.
 describe("parity with gen-harness 1.14.2", () => {
@@ -38,13 +39,33 @@ describe("merge", () => {
     expect(base.l).toEqual([1, 2])
   })
 
+  // Found while building the web base (ST-0): gen-harness 1.14.2 resolved a `key+` against an empty list while it
+  // merged the profiles of an `extends` chain, so a stack's appended list replaced the base's and the defaults.
+  test("a + in a profile and in the profile it extends appends both to the defaults", async () => {
+    const root = project(`profile: p/stack.yaml\nproject: {name: X}\n${MODEL}`, {
+      "p/base.yaml": "sandbox: {env_allow+: [PGHOST]}\npreflight+: [{name: db, cmd: 'true'}]\n",
+      "p/stack.yaml": "extends: base.yaml\nsandbox: {env_allow+: [QUARKUS_*]}\npreflight+: [{name: java, cmd: 'true'}]\n",
+    })
+    const cfg = await loadConfig(root)
+    expect(section(cfg, "sandbox").env_allow).toEqual(expect.arrayContaining(["PATH", "HOME", "PGHOST", "QUARKUS_*"]))
+    expect((section(cfg, "sandbox").env_allow as string[]).slice(-2)).toEqual(["PGHOST", "QUARKUS_*"])
+    expect((cfg.preflight as { name: string }[]).map((item) => item.name)).toEqual(["db", "java"])
+  })
+
+  test("in a profile chain, a plain list replaces what the earlier profile appended", async () => {
+    const root = project(`profile: p/stack.yaml\nproject: {name: X}\n${MODEL}`, {
+      "p/base.yaml": "sandbox: {env_allow+: [PGHOST]}\n",
+      "p/stack.yaml": "extends: base.yaml\nsandbox: {env_allow: [PATH]}\n",
+    })
+    expect(section(await loadConfig(root), "sandbox").env_allow).toEqual(["PATH"])
+  })
+
   test("+ on a value that is not a list is an error", () => {
     expect(() => deepMerge({ a: 1 }, { "a+": [1] })).toThrow(ConfigError)
   })
 })
 
 describe("layers", () => {
-  const MODEL = "model: {adapter: opencode, name: local/qwen3.8-27b}\n"
 
   test("engine defaults, then the profile, then the project", async () => {
     const root = project(`profile: ${profile("python-unittest")}\nproject: {name: X}\n${MODEL}gates: {max_lines: {py: 10}}\n`)

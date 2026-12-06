@@ -2,11 +2,13 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { listProfiles, loadConfig, STACKS_DIR } from "../src/config.js"
+import { listProfiles, loadConfig, loadProfile, STACKS_DIR } from "../src/config.js"
+import { isMapping } from "../src/yaml.js"
 import { initProject } from "../src/scaffold.js"
 
-// The stack packages (HX-12): gen-harness's `generic` and `python-unittest` profiles as `sdd-stack-*` packages next to
-// the engine. Ported from gen-harness's test_stack (the profile side; its Quarkus gates come with that stack, ST-*).
+// The stack packages: gen-harness's `generic` and `python-unittest` profiles as `sdd-stack-*` packages next to the
+// engine (HX-12), and the web stacks' shared base taken out of its `quarkus-react-pg` (ST-0). Ported from gen-harness's
+// test_stack (the profile side; its Quarkus gates come with that stack, ST-1).
 const FIXTURES = path.join(import.meta.dir, "fixtures", "config")
 const CLI = path.join(import.meta.dir, "..", "src", "cli.ts")
 
@@ -28,10 +30,10 @@ function repository() {
 }
 
 describe("installed stacks", () => {
-  test("generic and python-unittest are installed, and `sdd-harness profiles` lists them", () => {
-    expect(listProfiles()).toEqual(expect.arrayContaining(["generic", "python-unittest"]))
+  test("generic, python-unittest and web-base are installed, and `sdd-harness profiles` lists them", () => {
+    expect(listProfiles()).toEqual(expect.arrayContaining(["generic", "python-unittest", "web-base"]))
     const listed = Bun.spawnSync(["bun", CLI, "profiles"])
-    expect(listed.stdout.toString().split("\n")).toEqual(expect.arrayContaining(["generic", "python-unittest"]))
+    expect(listed.stdout.toString().split("\n")).toEqual(expect.arrayContaining(["generic", "python-unittest", "web-base"]))
   })
 
   // The configuration gen-harness 1.14.2 gave the same project files (fixtures/config, recorded with the profile by
@@ -51,11 +53,68 @@ describe("installed stacks", () => {
     expect(Object.fromEntries(Object.entries(cfg).filter(([key]) => !key.startsWith("_")))).toEqual(expected)
   })
 
-  test("both packages carry the same pipeline rules", () => {
-    const rules = ["generic", "python-unittest"].map((name) =>
+  test("every package carries the same pipeline rules", () => {
+    const rules = ["generic", "python-unittest", "web-base"].map((name) =>
       readFileSync(path.join(STACKS_DIR, `sdd-stack-${name}`, "profile", "rules", "pipelines.md"), "utf8"),
     )
-    expect(rules[1]).toBe(rules[0])
+    expect(new Set(rules).size).toBe(1)
+  })
+})
+
+describe("the web base", () => {
+  // Every setting of web-base is one of gen-harness's quarkus-react-pg (as recorded in fixtures/config), so a stack on
+  // top of it can still give that configuration: values are equal, a list is a part of the recorded one in the same
+  // order (the stack appends the rest), a mapping is part of the recorded mapping. Except what the base changes on
+  // purpose, listed here.
+  test("its settings are taken from gen-harness's quarkus-react-pg", async () => {
+    const base = await loadProfile("web-base", "/")
+    const recorded = await Bun.file(path.join(FIXTURES, "quarkus-react-pg", "expected.json")).json()
+    const changed = {
+      // Tests reach PostgreSQL and Keycloak through the environment instead of starting them (Dev Services).
+      "sandbox.env_allow": ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "KEYCLOAK_URL"],
+      "gates.requires.suite": ["database", "identity provider"],
+      "gates.requires.full": ["database", "identity provider"],
+      // Checks that both can be reached; Node 24 LTS (gen-harness: 22 or 24).
+      preflight: ["node 24", "database", "identity provider"],
+    }
+    expect(differences(base, recorded, "")).toEqual(Object.entries(changed).flatMap(([at, items]) => items.map((item) => `${at}: ${item}`)))
+  })
+
+  test("on its own: init writes its rules and the project validates", async () => {
+    const root = repository()
+    const written = await initProject(root, "web-base", "Shop")
+    expect(written).toEqual(
+      expect.arrayContaining(["_reference/rules/ui.md", "_reference/rules/database.md", "_reference/rules/identity.md", "_reference/stack/dependency-cruiser.cjs"]),
+    )
+    const validate = Bun.spawnSync(["bun", CLI, "validate"], { cwd: root, env: { ...process.env, HOME: root } })
+    expect([validate.exitCode, validate.stdout.toString()]).toEqual([0, expect.stringContaining("backlog OK")])
+  })
+
+  test("a stack on top of it keeps the defaults, the base's lists and its own", async () => {
+    const stacks = temp("sdd-stacks-")
+    for (const name of ["generic", "web-base"]) cpSync(path.join(STACKS_DIR, `sdd-stack-${name}`), path.join(stacks, `sdd-stack-${name}`), { recursive: true })
+    mkdirSync(path.join(stacks, "sdd-stack-web"))
+    writeFileSync(
+      path.join(stacks, "sdd-stack-web", "profile.yaml"),
+      [
+        "extends: web-base",
+        "sandbox: {env_allow+: [QUARKUS_*]}",
+        "gates:",
+        "  plugins+: [\"catalog:stack_coherence\"]",
+        "  plugin_gates+: [stack]",
+        "  commands: {tests: 'mvn test', suite: 'mvn test', full: 'mvn verify'}",
+        "preflight+: [{name: java, cmd: 'java -version'}]",
+        "",
+      ].join("\n"),
+    )
+    const root = repository()
+    await initProject(root, "web", "Shop", "", false, undefined, stacks)
+    const cfg = await loadConfig(root, { stacksDir: stacks })
+    const sandbox = cfg.sandbox as Record<string, string[]>
+    expect(sandbox.env_allow).toEqual(expect.arrayContaining(["PATH", "HOME", "PGHOST", "KEYCLOAK_URL", "QUARKUS_*"]))
+    const gates = cfg.gates as Record<string, string[]>
+    expect(gates.plugin_gates).toEqual(["secrets", "pinned", "migrations", "realm", "cipipeline", "uistack", "coverage", "stack"])
+    expect((cfg.preflight as { name: string }[]).map((check) => check.name)).toEqual(["node 24", "database", "identity provider", "java"])
   })
 })
 
@@ -110,3 +169,25 @@ describe("init with an installed stack", () => {
     expect(existsSync(path.join(root, ".harness"))).toBe(false)
   })
 })
+
+/** What `actual` (a profile) holds that `recorded` (an effective configuration) does not, as `path: item` lines. */
+function differences(actual: unknown, recorded: unknown, at: string): string[] {
+  if (isMapping(actual))
+    return Object.entries(actual).flatMap(([key, value]) => {
+      const name = key.replace(/\+$/, "")
+      const here = at ? `${at}.${name}` : name
+      // Sources of scaffold files are relative to the profile's own folder; the destinations must match.
+      if (at === "scaffold.files") return isMapping(recorded) && name in recorded ? [] : [`${here}: missing`]
+      return differences(value, isMapping(recorded) ? recorded[name] : undefined, here)
+    })
+  if (Array.isArray(actual)) {
+    const list: unknown[] = Array.isArray(recorded) ? recorded : []
+    const position = (item: unknown) => list.findIndex((other) => Bun.deepEquals(other, item))
+    // A part of the recorded list in the same order; items it does not have are listed by name or value.
+    const missing = actual.filter(
+      (item, index) => position(item) === -1 || actual.slice(0, index).some((earlier) => position(earlier) > position(item)),
+    )
+    return missing.map((item) => `${at}: ${isMapping(item) && "name" in item ? String(item.name) : String(item)}`)
+  }
+  return Bun.deepEquals(actual, recorded) ? [] : [`${at}: ${String(actual)}`]
+}
