@@ -2,16 +2,18 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@sdd/project",
   "version": "0.1.0",
-  "description": "The project tool in OpenCode: /project-* commands for people, read-only project tools for the model, the format skills and the project-analyst agent",
+  "description": "The project tool in OpenCode: /project-* commands for people, read-only project tools for the model, the format skills, the project-analyst agent and the project panel",
   "type": "module",
   "private": true,
   "license": "MIT",
   "exports": {
     ".": "./index.ts",
-    "./server": "./index.ts"
+    "./server": "./index.ts",
+    "./tui": "./tui.tsx"
   },
   "files": [
     "index.ts",
+    "tui.tsx",
     "src",
     "skills",
     "LICENSE"
@@ -23,13 +25,20 @@
   },
   "peerDependencies": {
     "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
-    "effect": "^4.0.0"
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "effect": "^4.0.0",
+    "solid-js": ">=1.9.0"
   },
   "devDependencies": {
+    "@opencode/client": "workspace:*",
     "@opencode/plugin": "workspace:*",
+    "@opentui/core": "catalog:",
+    "@opentui/solid": "catalog:",
     "@tsconfig/bun": "1.0.9",
     "@types/bun": "1.4.3",
     "@typescript/native": "npm:typescript@7.1.0-beta",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "solid-js": "catalog:"
   }
 }

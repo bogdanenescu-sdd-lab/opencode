@@ -10,7 +10,10 @@ import { Effect } from "effect"
 
 export interface Done {
   readonly code: number
+  /** stdout and stderr together, for showing a person. */
   readonly out: string
+  /** stdout alone, for reading what a command prints as JSON. */
+  readonly stdout: string
 }
 
 export interface ProjectCli {
@@ -41,10 +44,10 @@ export function processCli(binary: string | undefined = locate()): ProjectCli {
   return {
     run: (args, cwd) =>
       Effect.promise(async () => {
-        if (!binary) return { code: 127, out: NOT_INSTALLED }
+        if (!binary) return { code: 127, out: NOT_INSTALLED, stdout: "" }
         const child = Bun.spawn([binary, ...args], { cwd, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
         const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
-        return { code, out: `${stdout}${stderr}`.trimEnd() }
+        return { code, out: `${stdout}${stderr}`.trimEnd(), stdout }
       }),
     start: (args, cwd, log) =>
       Effect.sync(() => {
