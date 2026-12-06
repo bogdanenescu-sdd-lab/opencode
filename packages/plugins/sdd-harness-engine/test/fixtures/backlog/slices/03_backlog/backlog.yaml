@@ -1,0 +1,9 @@
+version: 1
+tasks:
+  - {id: SL-01, title: inside, phase: 1, slice: orders, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/orders/**", "app/test/orders/**", "db/migrations/**"]}
+  - {id: SL-02, title: outside, phase: 1, slice: orders, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/billing/**"]}
+  - {id: SL-03, title: unnamed, phase: 1, goal: g, acceptance: [a], paths: ["app/src/com/acme/app/x/**"]}
+  - {id: SL-04, title: bad name, phase: 1, slice: "9 lives", goal: g, acceptance: [a], paths: ["app/src/com/acme/app/x/**"]}
+  - {id: SL-05, title: broad, phase: 1, slice: orders, goal: g, acceptance: [a], paths: ["app/**", "db/migrations/**"]}
+  - {id: SL-06, title: many, phase: 1, slice: orders, goal: g, acceptance: [a], paths: [app/test/orders/a.py, app/test/orders/b.py, app/test/orders/c.py, app/test/orders/d.py]}
+  - {id: SL-07, title: docs, phase: 1, kind: doc, goal: g, paths: ["*.md"]}

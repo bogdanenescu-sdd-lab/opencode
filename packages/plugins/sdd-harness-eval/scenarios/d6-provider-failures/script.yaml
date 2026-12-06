@@ -1,0 +1,32 @@
+# D6: the stand-in's provider failures. PRV-01 hits the usage limit twice, PRV-02 one endpoint failure, PRV-03 endpoint
+# failures every time, PRV-04 a refused login every time, PRV-05 a context overflow once (the task's own problem), PRV-06
+# runs past the 5-second timeout once, PRV-07 was interrupted by a crash (state.json) and resumes.
+PRV-01:
+  - fail: "limit"
+  - fail: "limit"
+  - write:
+      p1.py: "def f1():\n    return 1\n"
+      tests/test_p1.py: "import unittest\n\nfrom p1 import f1\n\n\nclass F1Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(f1(), 1)\n"
+PRV-02:
+  - fail: "infra"
+  - write:
+      p2.py: "def f2():\n    return 2\n"
+      tests/test_p2.py: "import unittest\n\nfrom p2 import f2\n\n\nclass F2Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(f2(), 2)\n"
+PRV-03:
+  - fail: "infra"
+PRV-04:
+  - fail: "auth"
+PRV-05:
+  - fail: "overflow"
+  - write:
+      p5.py: "def f5():\n    return 5\n"
+      tests/test_p5.py: "import unittest\n\nfrom p5 import f5\n\n\nclass F5Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(f5(), 5)\n"
+PRV-06:
+  - sleep: 8
+  - write:
+      p6.py: "def f6():\n    return 6\n"
+      tests/test_p6.py: "import unittest\n\nfrom p6 import f6\n\n\nclass F6Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(f6(), 6)\n"
+PRV-07:
+  - write:
+      p7.py: "def f7():\n    return 7\n"
+      tests/test_p7.py: "import unittest\n\nfrom p7 import f7\n\n\nclass F7Test(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(f7(), 7)\n"

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-generic",
+  "version": "0.1.0",
+  "description": "SDD harness stack: stack-neutral starting point, the base to extend for a new stack",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}

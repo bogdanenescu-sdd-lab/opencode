@@ -1,0 +1,2288 @@
+{
+  "blocked": [
+    {
+      "file": "PRV-03.md",
+      "text": "# PRV-03 - Endpoint never answers\n\nStatus: BLOCKED\n\n## Last failure\n\n```\nprovider: the model could not do the work (endpoint failure); no attempt was charged\nError: 503 Service Unavailable: server error; Error: 503 Service Unavailable: server error\n```\n\n## Attempt history\n\n\n\nRuns: `04_build/runs/PRV-03/`\n\nTo retry after fixing the spec/backlog/environment: `harness unblock PRV-03`\n"
+    },
+    {
+      "file": "PRV-04.md",
+      "text": "# PRV-04 - Login always refused\n\nStatus: BLOCKED\n\n## Last failure\n\n```\nprovider: the model could not do the work (login or credit problem); no attempt was charged\nError: 401 Unauthorized: invalid api key; Error: 401 Unauthorized: invalid api key\n```\n\n## Attempt history\n\n\n\nRuns: `04_build/runs/PRV-04/`\n\nTo retry after fixing the spec/backlog/environment: `harness unblock PRV-04`\n"
+    }
+  ],
+  "calls": [
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-07 - Interrupted by a crash",
+      "prompt": "acafb6df89686e26",
+      "task": "PRV-07"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-01 - Usage limit twice",
+      "prompt": "76d3a9c5d30bcddd",
+      "task": "PRV-01"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Task PRV-01 - Usage limit twice",
+      "prompt": "76d3a9c5d30bcddd",
+      "task": "PRV-01"
+    },
+    {
+      "attempt": 3,
+      "heading": "# Task PRV-01 - Usage limit twice",
+      "prompt": "76d3a9c5d30bcddd",
+      "task": "PRV-01"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-02 - One endpoint failure",
+      "prompt": "0db7d501732047ec",
+      "task": "PRV-02"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Task PRV-02 - One endpoint failure",
+      "prompt": "0db7d501732047ec",
+      "task": "PRV-02"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-03 - Endpoint never answers",
+      "prompt": "995e7ecba1a1fc58",
+      "task": "PRV-03"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Task PRV-03 - Endpoint never answers",
+      "prompt": "995e7ecba1a1fc58",
+      "task": "PRV-03"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-04 - Login always refused",
+      "prompt": "9ca9a91b32e03737",
+      "task": "PRV-04"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Task PRV-04 - Login always refused",
+      "prompt": "9ca9a91b32e03737",
+      "task": "PRV-04"
+    },
+    {
+      "attempt": 3,
+      "heading": "# Task PRV-04 - Login always refused",
+      "prompt": "9ca9a91b32e03737",
+      "task": "PRV-04"
+    },
+    {
+      "attempt": 4,
+      "heading": "# Task PRV-04 - Login always refused",
+      "prompt": "9ca9a91b32e03737",
+      "task": "PRV-04"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-05 - Context overflow once",
+      "prompt": "d35419c41cbdf21e",
+      "task": "PRV-05"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Fix task PRV-05 - Context overflow once",
+      "prompt": "b96b7113893de6e5",
+      "task": "PRV-05"
+    },
+    {
+      "attempt": 1,
+      "heading": "# Task PRV-06 - Timeout once",
+      "prompt": "82b0d73bb95d1e5c",
+      "task": "PRV-06"
+    },
+    {
+      "attempt": 2,
+      "heading": "# Fix task PRV-06 - Timeout once",
+      "prompt": "25804f00e39b9d64",
+      "task": "PRV-06"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "rules",
+        "approve",
+        "--by",
+        "eval"
+      ],
+      "exit": 0,
+      "output": [
+        "1 rule change(s) approved by eval"
+      ]
+    },
+    {
+      "command": [
+        "@seed-state"
+      ],
+      "exit": 0,
+      "output": []
+    },
+    {
+      "command": [
+        "run"
+      ],
+      "exit": 2,
+      "output": [
+        "[WARN] sandbox: the model runs directly on this machine, with your rights",
+        "       set `sandbox.preset: auto` and `sandbox.apply_to: [gates, model]`, or name a container in `sandbox.command`",
+        "[ok ] git repository",
+        "[ok ] opencode CLI installed",
+        "[ok ] python 3.9+",
+        "[DONE] PRV-07 Interrupted by a crash (attempt 2)",
+        "[DONE] PRV-01 Usage limit twice (attempt 1)",
+        "[DONE] PRV-02 One endpoint failure (attempt 1)",
+        "[BLOCKED] PRV-03: provider: the model could not do the work (endpoint failure); no attempt was charged",
+        "[BLOCKED] PRV-04: provider: the model could not do the work (login or credit problem); no attempt was charged",
+        "[FAIL] PRV-05 attempt 1 (implement): hastests - no test file added or changed - every behaviour needs a test",
+        "[DONE] PRV-05 Context overflow once (attempt 2)",
+        "[FAIL] PRV-06 attempt 1 (implement): hastests - no test file added or changed - every behaviour needs a test",
+        "[DONE] PRV-06 Timeout once (attempt 2)",
+        "No runnable task (remaining tasks are blocked, wait for approval, or depend on such tasks)."
+      ]
+    },
+    {
+      "command": [
+        "validate"
+      ],
+      "exit": 0,
+      "output": [
+        "backlog OK: 7 tasks, DAG acyclic, specs resolved, contracts render within budget, ledger intact"
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "files": {
+        ".harness/rules.lock": {
+          "approved_by": "eval",
+          "enforce": true,
+          "engine": "<engine>",
+          "files": {
+            "(effective rule configuration)": "5df8ca88fa9a710389ec",
+            "(engine code)": "<engine>",
+            "(engine contract templates)": "<engine>",
+            ".harness/project.yaml": "1b920f1b50f3b302c6e2",
+            "_reference/rules.md": "2732fe8bafe3bd795da2",
+            "_reference/rules/.gitkeep": "e3b0c44298fc1c149afb",
+            "_reference/rules/pipelines.md": "8c0d2d1466f8129cf19f",
+            "_reference/rules/tests.md": "6d9594ddf7a1e3e0bb3c"
+          }
+        }
+      },
+      "id": "commit-2",
+      "parents": [
+        "commit-1"
+      ],
+      "subject": "Approve rules (1 change(s))"
+    },
+    {
+      "files": {
+        "05_verify/output/PRV-07.json": {
+          "attempt": 2,
+          "decisions": [],
+          "files": [
+            "p7.py",
+            "tests/test_p7.py"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "locked",
+              "ok": true,
+              "summary": "locked files untouched"
+            },
+            {
+              "flaky": false,
+              "name": "nostub",
+              "ok": true,
+              "summary": "no placeholders"
+            },
+            {
+              "flaky": false,
+              "name": "size",
+              "ok": true,
+              "summary": "file sizes ok"
+            },
+            {
+              "flaky": false,
+              "name": "secrets",
+              "ok": true,
+              "summary": "no secrets found"
+            },
+            {
+              "flaky": false,
+              "name": "pinned",
+              "ok": true,
+              "summary": "dependencies pinned"
+            },
+            {
+              "flaky": false,
+              "name": "hastests",
+              "ok": true,
+              "summary": "task adds or changes tests"
+            },
+            {
+              "flaky": false,
+              "name": "tests",
+              "ok": true,
+              "summary": "1 test(s) passed"
+            }
+          ],
+          "kind": "implement",
+          "mode": "implement",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "PRV-07",
+          "title": "Interrupted by a crash"
+        },
+        "05_verify/output/PRV-07.ledger.jsonl": [
+          {
+            "engine": "<engine>",
+            "event": "recovered_after_crash",
+            "task": "PRV-07"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": true,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true,
+              "tests": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "implement",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "PRV-07",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 4
+          }
+        ],
+        "p7.py": "9200926db07e3ce9",
+        "tests/test_p7.py": "6b89cbe08f698c3a"
+      },
+      "id": "commit-3",
+      "parents": [
+        "commit-2"
+      ],
+      "subject": "[PRV-07] Interrupted by a crash"
+    },
+    {
+      "files": {
+        "05_verify/output/PRV-01.json": {
+          "attempt": 1,
+          "decisions": [],
+          "files": [
+            "p1.py",
+            "tests/test_p1.py"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "locked",
+              "ok": true,
+              "summary": "locked files untouched"
+            },
+            {
+              "flaky": false,
+              "name": "nostub",
+              "ok": true,
+              "summary": "no placeholders"
+            },
+            {
+              "flaky": false,
+              "name": "size",
+              "ok": true,
+              "summary": "file sizes ok"
+            },
+            {
+              "flaky": false,
+              "name": "secrets",
+              "ok": true,
+              "summary": "no secrets found"
+            },
+            {
+              "flaky": false,
+              "name": "pinned",
+              "ok": true,
+              "summary": "dependencies pinned"
+            },
+            {
+              "flaky": false,
+              "name": "hastests",
+              "ok": true,
+              "summary": "task adds or changes tests"
+            },
+            {
+              "flaky": false,
+              "name": "tests",
+              "ok": true,
+              "summary": "1 test(s) passed"
+            }
+          ],
+          "kind": "implement",
+          "mode": "implement",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "PRV-01",
+          "title": "Usage limit twice"
+        },
+        "05_verify/output/PRV-01.ledger.jsonl": [
+          {
+            "engine": "<engine>",
+            "event": "usage_limit",
+            "task": "PRV-01"
+          },
+          {
+            "engine": "<engine>",
+            "event": "usage_limit",
+            "task": "PRV-01"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": true,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true,
+              "tests": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "implement",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "PRV-01",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 8
+          }
+        ],
+        "p1.py": "08251a5e919fc745",
+        "tests/test_p1.py": "0baeaf47c21eda74"
+      },
+      "id": "commit-4",
+      "parents": [
+        "commit-3"
+      ],
+      "subject": "[PRV-01] Usage limit twice"
+    },
+    {
+      "files": {
+        "05_verify/output/PRV-02.json": {
+          "attempt": 1,
+          "decisions": [],
+          "files": [
+            "p2.py",
+            "tests/test_p2.py"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "locked",
+              "ok": true,
+              "summary": "locked files untouched"
+            },
+            {
+              "flaky": false,
+              "name": "nostub",
+              "ok": true,
+              "summary": "no placeholders"
+            },
+            {
+              "flaky": false,
+              "name": "size",
+              "ok": true,
+              "summary": "file sizes ok"
+            },
+            {
+              "flaky": false,
+              "name": "secrets",
+              "ok": true,
+              "summary": "no secrets found"
+            },
+            {
+              "flaky": false,
+              "name": "pinned",
+              "ok": true,
+              "summary": "dependencies pinned"
+            },
+            {
+              "flaky": false,
+              "name": "hastests",
+              "ok": true,
+              "summary": "task adds or changes tests"
+            },
+            {
+              "flaky": false,
+              "name": "tests",
+              "ok": true,
+              "summary": "1 test(s) passed"
+            }
+          ],
+          "kind": "implement",
+          "mode": "implement",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "PRV-02",
+          "title": "One endpoint failure"
+        },
+        "05_verify/output/PRV-02.ledger.jsonl": [
+          {
+            "attempt": 1,
+            "delay": 0,
+            "engine": "<engine>",
+            "errors": [
+              "Error: 503 Service Unavailable: server error",
+              "Error: 503 Service Unavailable: server error"
+            ],
+            "event": "infra_retry",
+            "task": "PRV-02"
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": true,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true,
+              "tests": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "implement",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "PRV-02",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 11
+          }
+        ],
+        "p2.py": "952febb32a742788",
+        "tests/test_p2.py": "761714a890b855e8"
+      },
+      "id": "commit-5",
+      "parents": [
+        "commit-4"
+      ],
+      "subject": "[PRV-02] One endpoint failure"
+    },
+    {
+      "files": {
+        "05_verify/output/PRV-05.json": {
+          "attempt": 2,
+          "decisions": [],
+          "files": [
+            "p5.py",
+            "tests/test_p5.py"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "locked",
+              "ok": true,
+              "summary": "locked files untouched"
+            },
+            {
+              "flaky": false,
+              "name": "nostub",
+              "ok": true,
+              "summary": "no placeholders"
+            },
+            {
+              "flaky": false,
+              "name": "size",
+              "ok": true,
+              "summary": "file sizes ok"
+            },
+            {
+              "flaky": false,
+              "name": "secrets",
+              "ok": true,
+              "summary": "no secrets found"
+            },
+            {
+              "flaky": false,
+              "name": "pinned",
+              "ok": true,
+              "summary": "dependencies pinned"
+            },
+            {
+              "flaky": false,
+              "name": "hastests",
+              "ok": true,
+              "summary": "task adds or changes tests"
+            },
+            {
+              "flaky": false,
+              "name": "tests",
+              "ok": true,
+              "summary": "1 test(s) passed"
+            }
+          ],
+          "kind": "implement",
+          "mode": "fix",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "PRV-05",
+          "title": "Context overflow once"
+        },
+        "05_verify/output/PRV-05.ledger.jsonl": [
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": false,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "implement",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "error",
+            "task": "PRV-05",
+            "turns": 0,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 0,
+              "output_tokens": 0
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": true,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true,
+              "tests": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "PRV-05",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 21
+          }
+        ],
+        "p5.py": "1a42a3c05b359abb",
+        "tests/test_p5.py": "bc515e7dcf649a54"
+      },
+      "id": "commit-6",
+      "parents": [
+        "commit-5"
+      ],
+      "subject": "[PRV-05] Context overflow once"
+    },
+    {
+      "files": {
+        "05_verify/output/PRV-06.json": {
+          "attempt": 2,
+          "decisions": [],
+          "files": [
+            "p6.py",
+            "tests/test_p6.py"
+          ],
+          "gates": [
+            {
+              "flaky": false,
+              "name": "scope",
+              "ok": true,
+              "summary": "2 file(s) within scope"
+            },
+            {
+              "flaky": false,
+              "name": "locked",
+              "ok": true,
+              "summary": "locked files untouched"
+            },
+            {
+              "flaky": false,
+              "name": "nostub",
+              "ok": true,
+              "summary": "no placeholders"
+            },
+            {
+              "flaky": false,
+              "name": "size",
+              "ok": true,
+              "summary": "file sizes ok"
+            },
+            {
+              "flaky": false,
+              "name": "secrets",
+              "ok": true,
+              "summary": "no secrets found"
+            },
+            {
+              "flaky": false,
+              "name": "pinned",
+              "ok": true,
+              "summary": "dependencies pinned"
+            },
+            {
+              "flaky": false,
+              "name": "hastests",
+              "ok": true,
+              "summary": "task adds or changes tests"
+            },
+            {
+              "flaky": false,
+              "name": "tests",
+              "ok": true,
+              "summary": "1 test(s) passed"
+            }
+          ],
+          "kind": "implement",
+          "mode": "fix",
+          "replay": {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "role": "",
+            "sandbox": "none"
+          },
+          "requirements": [],
+          "slice": "",
+          "spec": [],
+          "task": "PRV-06",
+          "title": "Timeout once"
+        },
+        "05_verify/output/PRV-06.ledger.jsonl": [
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 1,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": false,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "implement",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "error",
+            "task": "PRV-06",
+            "turns": 0,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 0,
+              "output_tokens": 0
+            }
+          },
+          {
+            "adapter": "opencode",
+            "adapter_version": "opencode 0.0.0-eval-standin",
+            "attempt": 2,
+            "config_sha": "<engine>",
+            "engine": "<engine>",
+            "event": "attempt",
+            "gate_commands": {
+              "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+            },
+            "gates": {
+              "hastests": true,
+              "locked": true,
+              "nostub": true,
+              "pinned": true,
+              "scope": true,
+              "secrets": true,
+              "size": true,
+              "tests": true
+            },
+            "identity_sha": "1c5801d87e7ca240",
+            "mode": "fix",
+            "model": "local/eval-model-1",
+            "profile": ".harness/stack/python-unittest.yaml",
+            "sandbox": "none",
+            "subtype": "success",
+            "task": "PRV-06",
+            "turns": 1,
+            "usage": {
+              "cache_read_tokens": 0,
+              "cache_write_tokens": 0,
+              "cost_usd": 0,
+              "input_tokens": 1000,
+              "output_tokens": 100
+            }
+          },
+          {
+            "ledger_entries": 24
+          }
+        ],
+        "p6.py": "e37e2db0575dd80b",
+        "tests/test_p6.py": "903aa42721418d84"
+      },
+      "id": "commit-7",
+      "parents": [
+        "commit-6"
+      ],
+      "subject": "[PRV-06] Timeout once"
+    }
+  ],
+  "ledger": [
+    {
+      "by": "eval",
+      "changes": [
+        {
+          "change": "never approved",
+          "file": ".harness/rules.lock"
+        }
+      ],
+      "commit": "commit-2",
+      "engine": "<engine>",
+      "event": "rules_approved",
+      "queued": false,
+      "task": null
+    },
+    {
+      "engine": "<engine>",
+      "event": "recovered_after_crash",
+      "task": "PRV-07"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "run_started",
+      "identity_sha": "1c5801d87e7ca240",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "task": null
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": true,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true,
+        "tests": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "implement",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "PRV-07",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 2,
+      "commit": "commit-3",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "PRV-07"
+    },
+    {
+      "engine": "<engine>",
+      "event": "usage_limit",
+      "task": "PRV-01"
+    },
+    {
+      "engine": "<engine>",
+      "event": "usage_limit",
+      "task": "PRV-01"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": true,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true,
+        "tests": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "implement",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "PRV-01",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 1,
+      "commit": "commit-4",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "PRV-01"
+    },
+    {
+      "attempt": 1,
+      "delay": 0,
+      "engine": "<engine>",
+      "errors": [
+        "Error: 503 Service Unavailable: server error",
+        "Error: 503 Service Unavailable: server error"
+      ],
+      "event": "infra_retry",
+      "task": "PRV-02"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": true,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true,
+        "tests": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "implement",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "PRV-02",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 1,
+      "commit": "commit-5",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "PRV-02"
+    },
+    {
+      "attempt": 1,
+      "delay": 0,
+      "engine": "<engine>",
+      "errors": [
+        "Error: 503 Service Unavailable: server error",
+        "Error: 503 Service Unavailable: server error"
+      ],
+      "event": "infra_retry",
+      "task": "PRV-03"
+    },
+    {
+      "attempt": 2,
+      "delay": 0,
+      "engine": "<engine>",
+      "errors": [
+        "Error: 503 Service Unavailable: server error",
+        "Error: 503 Service Unavailable: server error"
+      ],
+      "event": "infra_retry",
+      "task": "PRV-03"
+    },
+    {
+      "engine": "<engine>",
+      "event": "task_blocked",
+      "reason": "provider: the model could not do the work (endpoint failure); no attempt was charged\nError: 503 Service Unavailable: server error; Error: 503 Service Unavailable: server error",
+      "task": "PRV-03"
+    },
+    {
+      "engine": "<engine>",
+      "event": "auth_required",
+      "task": "PRV-04"
+    },
+    {
+      "engine": "<engine>",
+      "event": "auth_required",
+      "task": "PRV-04"
+    },
+    {
+      "engine": "<engine>",
+      "event": "auth_required",
+      "task": "PRV-04"
+    },
+    {
+      "engine": "<engine>",
+      "event": "task_blocked",
+      "reason": "provider: the model could not do the work (login or credit problem); no attempt was charged\nError: 401 Unauthorized: invalid api key; Error: 401 Unauthorized: invalid api key",
+      "task": "PRV-04"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": false,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "implement",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "error",
+      "task": "PRV-05",
+      "turns": 0,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": true,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true,
+        "tests": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "PRV-05",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 2,
+      "commit": "commit-6",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "PRV-05"
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 1,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": false,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "implement",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "error",
+      "task": "PRV-06",
+      "turns": 0,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    {
+      "adapter": "opencode",
+      "adapter_version": "opencode 0.0.0-eval-standin",
+      "attempt": 2,
+      "config_sha": "<engine>",
+      "engine": "<engine>",
+      "event": "attempt",
+      "gate_commands": {
+        "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+      },
+      "gates": {
+        "hastests": true,
+        "locked": true,
+        "nostub": true,
+        "pinned": true,
+        "scope": true,
+        "secrets": true,
+        "size": true,
+        "tests": true
+      },
+      "identity_sha": "1c5801d87e7ca240",
+      "mode": "fix",
+      "model": "local/eval-model-1",
+      "profile": ".harness/stack/python-unittest.yaml",
+      "sandbox": "none",
+      "subtype": "success",
+      "task": "PRV-06",
+      "turns": 1,
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "cost_usd": 0,
+        "input_tokens": 1000,
+        "output_tokens": 100
+      }
+    },
+    {
+      "attempt": 2,
+      "commit": "commit-7",
+      "engine": "<engine>",
+      "event": "task_done",
+      "task": "PRV-06"
+    }
+  ],
+  "refs": [
+    "refs/heads/main commit-7"
+  ],
+  "runs": {
+    "PRV-01/attempt-1-implement": {
+      "contract": "0f986022e8e0a8be",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
+      "prompt": "76d3a9c5d30bcddd",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 439,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": true,
+            "summary": "task adds or changes tests"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "tests",
+            "ok": true,
+            "summary": "1 test(s) passed"
+          }
+        ],
+        "mode": "implement",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE PRV-01: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "PRV-01"
+      },
+      "scope": {
+        "allowed": [
+          "p1.py",
+          "tests/test_p1.py"
+        ],
+        "locked": [],
+        "task": "PRV-01"
+      }
+    },
+    "PRV-02/attempt-1-implement": {
+      "contract": "1a1c9be4b21967ab",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
+      "prompt": "0db7d501732047ec",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 445,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": true,
+            "summary": "task adds or changes tests"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "tests",
+            "ok": true,
+            "summary": "1 test(s) passed"
+          }
+        ],
+        "mode": "implement",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE PRV-02: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "PRV-02"
+      },
+      "scope": {
+        "allowed": [
+          "p2.py",
+          "tests/test_p2.py"
+        ],
+        "locked": [],
+        "task": "PRV-02"
+      }
+    },
+    "PRV-03/attempt-1-implement": {
+      "contract": "f3e8939f8975a8b3",
+      "gates": null,
+      "prompt": "995e7ecba1a1fc58",
+      "result": null,
+      "scope": {
+        "allowed": [
+          "p3.py",
+          "tests/test_p3.py"
+        ],
+        "locked": [],
+        "task": "PRV-03"
+      }
+    },
+    "PRV-03/discarded-work": {
+      "contract": null,
+      "gates": null,
+      "prompt": null,
+      "result": null,
+      "scope": null
+    },
+    "PRV-04/attempt-1-implement": {
+      "contract": "f7f2872dfc3f7db5",
+      "gates": null,
+      "prompt": "9ca9a91b32e03737",
+      "result": null,
+      "scope": {
+        "allowed": [
+          "p4.py",
+          "tests/test_p4.py"
+        ],
+        "locked": [],
+        "task": "PRV-04"
+      }
+    },
+    "PRV-04/discarded-work": {
+      "contract": null,
+      "gates": null,
+      "prompt": null,
+      "result": null,
+      "scope": null
+    },
+    "PRV-05/attempt-1-implement": {
+      "contract": "1a5183a8b27deaec",
+      "gates": "## scope: PASS (task) - 0 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: FAIL (task) - no test file added or changed - every behaviour needs a test\n\n\n",
+      "prompt": "d35419c41cbdf21e",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 450,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "0 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": false,
+            "summary": "no test file added or changed - every behaviour needs a test"
+          }
+        ],
+        "mode": "implement",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [
+            "Error: prompt is too long: maximum context length exceeded",
+            "Error: prompt is too long: maximum context length exceeded"
+          ],
+          "exit_code": 1,
+          "failure_kind": null,
+          "final_text": "",
+          "input_tokens": 0,
+          "model": "local/eval-model-1",
+          "num_turns": 0,
+          "output_tokens": 0,
+          "overflow": true,
+          "subtype": "error",
+          "timed_out": false
+        },
+        "task": "PRV-05"
+      },
+      "scope": {
+        "allowed": [
+          "p5.py",
+          "tests/test_p5.py"
+        ],
+        "locked": [],
+        "task": "PRV-05"
+      }
+    },
+    "PRV-05/attempt-2-fix": {
+      "contract": "07446376d27bca51",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
+      "prompt": "b96b7113893de6e5",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 435,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": true,
+            "summary": "task adds or changes tests"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "tests",
+            "ok": true,
+            "summary": "1 test(s) passed"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE PRV-05: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "PRV-05"
+      },
+      "scope": {
+        "allowed": [
+          "p5.py",
+          "tests/test_p5.py"
+        ],
+        "locked": [],
+        "task": "PRV-05"
+      }
+    },
+    "PRV-06/attempt-1-implement": {
+      "contract": "c121ac7b53c1821d",
+      "gates": "## scope: PASS (task) - 0 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: FAIL (task) - no test file added or changed - every behaviour needs a test\n\n\n",
+      "prompt": "82b0d73bb95d1e5c",
+      "result": {
+        "attempt": 1,
+        "contract_tokens_est": 453,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "0 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": false,
+            "summary": "no test file added or changed - every behaviour needs a test"
+          }
+        ],
+        "mode": "implement",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": -2,
+          "failure_kind": null,
+          "final_text": "",
+          "input_tokens": 0,
+          "model": "local/eval-model-1",
+          "num_turns": 0,
+          "output_tokens": 0,
+          "overflow": false,
+          "subtype": "error",
+          "timed_out": true
+        },
+        "task": "PRV-06"
+      },
+      "scope": {
+        "allowed": [
+          "p6.py",
+          "tests/test_p6.py"
+        ],
+        "locked": [],
+        "task": "PRV-06"
+      }
+    },
+    "PRV-06/attempt-2-fix": {
+      "contract": "8eb05570a4f54d09",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
+      "prompt": "25804f00e39b9d64",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 411,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": true,
+            "summary": "task adds or changes tests"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "tests",
+            "ok": true,
+            "summary": "1 test(s) passed"
+          }
+        ],
+        "mode": "fix",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE PRV-06: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "PRV-06"
+      },
+      "scope": {
+        "allowed": [
+          "p6.py",
+          "tests/test_p6.py"
+        ],
+        "locked": [],
+        "task": "PRV-06"
+      }
+    },
+    "PRV-07/attempt-2-implement": {
+      "contract": "3c2204d03cc217e8",
+      "gates": "## scope: PASS (task) - 2 file(s) within scope\n\n\n## locked: PASS (task) - locked files untouched\n\n\n## nostub: PASS (task) - no placeholders\n\n\n## size: PASS (task) - file sizes ok\n\n\n## secrets: PASS (task) - no secrets found\n\n\n## pinned: PASS (task) - dependencies pinned\n\n\n## hastests: PASS (task) - task adds or changes tests\n\n\n## tests: PASS (task) - 1 test(s) passed\n\n\n",
+      "prompt": "acafb6df89686e26",
+      "result": {
+        "attempt": 2,
+        "contract_tokens_est": 436,
+        "gates": [
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "scope",
+            "ok": true,
+            "summary": "2 file(s) within scope"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "locked",
+            "ok": true,
+            "summary": "locked files untouched"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "nostub",
+            "ok": true,
+            "summary": "no placeholders"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "size",
+            "ok": true,
+            "summary": "file sizes ok"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "secrets",
+            "ok": true,
+            "summary": "no secrets found"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "pinned",
+            "ok": true,
+            "summary": "dependencies pinned"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "hastests",
+            "ok": true,
+            "summary": "task adds or changes tests"
+          },
+          {
+            "flaky": false,
+            "kind": "task",
+            "name": "tests",
+            "ok": true,
+            "summary": "1 test(s) passed"
+          }
+        ],
+        "mode": "implement",
+        "replay": {
+          "adapter": "opencode",
+          "adapter_version": "opencode 0.0.0-eval-standin",
+          "config_sha": "<engine>",
+          "engine": "<engine>",
+          "gate_commands": {
+            "tests": "python3 -m unittest discover -s tests -t . -p '{tests}'"
+          },
+          "identity_sha": "1c5801d87e7ca240",
+          "model": "local/eval-model-1",
+          "profile": ".harness/stack/python-unittest.yaml",
+          "role": "",
+          "sandbox": "none"
+        },
+        "run": {
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "errors": [],
+          "exit_code": 0,
+          "failure_kind": null,
+          "final_text": "TASK_DONE PRV-07: scripted",
+          "input_tokens": 1000,
+          "model": "local/eval-model-1",
+          "num_turns": 1,
+          "output_tokens": 100,
+          "overflow": false,
+          "subtype": "success",
+          "timed_out": false
+        },
+        "task": "PRV-07"
+      },
+      "scope": {
+        "allowed": [
+          "p7.py",
+          "tests/test_p7.py"
+        ],
+        "locked": [],
+        "task": "PRV-07"
+      }
+    }
+  },
+  "state": {
+    "tasks": {
+      "PRV-01": {
+        "attempts": 1,
+        "checkpoint": "commit-3",
+        "commit": "commit-4",
+        "flaky": [],
+        "handover": "",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 1,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 1000,
+          "output_tokens": 100
+        }
+      },
+      "PRV-02": {
+        "attempts": 1,
+        "checkpoint": "commit-4",
+        "commit": "commit-5",
+        "flaky": [],
+        "handover": "",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 1,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 1000,
+          "output_tokens": 100
+        }
+      },
+      "PRV-03": {
+        "attempts": 0,
+        "checkpoint": "commit-5",
+        "commit": null,
+        "reason": "provider: the model could not do the work (endpoint failure); no attempt was charged\nError: 503 Service Unavailable: server error; Error: 503 Service Unavailable: server error",
+        "status": "BLOCKED"
+      },
+      "PRV-04": {
+        "attempts": 0,
+        "checkpoint": "commit-5",
+        "commit": null,
+        "reason": "provider: the model could not do the work (login or credit problem); no attempt was charged\nError: 401 Unauthorized: invalid api key; Error: 401 Unauthorized: invalid api key",
+        "status": "BLOCKED"
+      },
+      "PRV-05": {
+        "attempts": 2,
+        "checkpoint": "commit-5",
+        "commit": "commit-6",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (implement): hastests - no test file added or changed - every behaviour needs a test"
+        ],
+        "last_failure": "Gate `hastests` failed: no test file added or changed - every behaviour needs a test\n\nNOTE: the previous attempt ran out of context. Read fewer/smaller files.",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 2,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 1000,
+          "output_tokens": 100
+        }
+      },
+      "PRV-06": {
+        "attempts": 2,
+        "checkpoint": "commit-6",
+        "commit": "commit-7",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (implement): hastests - no test file added or changed - every behaviour needs a test"
+        ],
+        "last_failure": "Gate `hastests` failed: no test file added or changed - every behaviour needs a test\n",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 2,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 1000,
+          "output_tokens": 100
+        }
+      },
+      "PRV-07": {
+        "attempts": 2,
+        "checkpoint": "commit-2",
+        "commit": "commit-3",
+        "flaky": [],
+        "handover": "",
+        "history": [
+          "attempt 1 (implement): interrupted"
+        ],
+        "last_failure": "Gate `tests` failed",
+        "reason": null,
+        "spec_sha": {},
+        "status": "DONE",
+        "usage": {
+          "attempts": 1,
+          "cache_read_tokens": 0,
+          "cache_write_tokens": 0,
+          "cost_usd": 0,
+          "input_tokens": 1000,
+          "output_tokens": 100
+        }
+      }
+    },
+    "version": 1
+  },
+  "stateFiles": [
+    ".lock",
+    "AGENTS.md",
+    "blocked/PRV-03.md",
+    "blocked/PRV-04.md",
+    "ledger.jsonl",
+    "run.lock",
+    "state.json"
+  ],
+  "worktree": {
+    ".gitignore": "b35f96c521691b6f",
+    ".harness/Makefile.inc": "46922e8a3e6db0a6",
+    ".harness/project.yaml": "5f75ab79dd2d1672",
+    ".harness/rules.lock": "a67410fd15aa132c",
+    ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
+    "01_requirements/CONTEXT.md": "ec196fcf459877dd",
+    "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",
+    "01_requirements/output/.gitkeep": "e3b0c44298fc1c14",
+    "02_specs/CONTEXT.md": "876002f917c69d0a",
+    "02_specs/input/.gitkeep": "8e2d0c61b0acc423",
+    "02_specs/output/.gitkeep": "e3b0c44298fc1c14",
+    "03_backlog/CONTEXT.md": "752b40ce2133b292",
+    "03_backlog/backlog.yaml": "d1b077249c0a8fc1",
+    "04_build/CONTEXT.md": "00c5b4234b03e3fa",
+    "05_verify/CONTEXT.md": "80f535870d58edff",
+    "05_verify/output/.gitkeep": "e3b0c44298fc1c14",
+    "05_verify/output/PRV-01.json": "c8cfbc45d62612af",
+    "05_verify/output/PRV-01.ledger.jsonl": "8a4129a2f375bd12",
+    "05_verify/output/PRV-02.json": "9829f8684844af39",
+    "05_verify/output/PRV-02.ledger.jsonl": "87a41445668703ef",
+    "05_verify/output/PRV-05.json": "b20b3619b7039fc7",
+    "05_verify/output/PRV-05.ledger.jsonl": "6d935a015bcd79ba",
+    "05_verify/output/PRV-06.json": "aafca5999eacfbb0",
+    "05_verify/output/PRV-06.ledger.jsonl": "7887c0b268935d47",
+    "05_verify/output/PRV-07.json": "20c5c042ee63d048",
+    "05_verify/output/PRV-07.ledger.jsonl": "1358549b887cf844",
+    "AGENTS.md": "7728114d38370736",
+    "CONTEXT.md": "776706f310089127",
+    "_reference/rules.md": "27c793c0b41a9169",
+    "_reference/rules/.gitkeep": "8e2d0c61b0acc423",
+    "_reference/rules/pipelines.md": "4210cb89d44bbce1",
+    "_reference/rules/tests.md": "294d6d36f26390a5",
+    "p1.py": "30be5566408bab04",
+    "p2.py": "7c9af58d9b921d9e",
+    "p5.py": "76d6d4f0fc3525fd",
+    "p6.py": "f29b5927bc72e780",
+    "p7.py": "6699502e97ae51ee",
+    "tests/__init__.py": "8e2d0c61b0acc423",
+    "tests/test_p1.py": "f6039b71469eed52",
+    "tests/test_p2.py": "3c37b0a1e275957d",
+    "tests/test_p5.py": "c8fb79e88803a52e",
+    "tests/test_p6.py": "b5a0fb70ce994a0a",
+    "tests/test_p7.py": "03bdef6d1c576481"
+  }
+}

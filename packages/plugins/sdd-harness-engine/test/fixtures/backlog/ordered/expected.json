@@ -1,0 +1,308 @@
+{
+  "order": [
+    "ABC-02",
+    "ABC-01",
+    "ABC-04",
+    "ABC-05",
+    "PHASE-1-GATE",
+    "ABC-03",
+    "ABC-03.1"
+  ],
+  "problems": [
+    "ABC-02: leaves out the gate(s) locked, nostub, size, secrets, pinned, hastests of kind implement; a task may add gates, never remove them"
+  ],
+  "tasks": {
+    "ABC-01": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {
+        "owner": "legal"
+      },
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "pinned",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ABC-01",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "src/a/**"
+      ],
+      "phase": 1,
+      "position": 1,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "test_a.py",
+      "title": "first",
+      "topics": []
+    },
+    "ABC-02": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ABC-02",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "src/b/**"
+      ],
+      "phase": 1,
+      "position": 2,
+      "priority": 10,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "test_b.py",
+      "title": "second",
+      "topics": []
+    },
+    "ABC-03": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "ABC-01"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "pinned",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ABC-03",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "src/c/**"
+      ],
+      "phase": 2,
+      "position": 0,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "test_c.py",
+      "title": "third",
+      "topics": []
+    },
+    "ABC-03.1": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "ABC-01"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "pinned",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ABC-03.1",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": "ABC-03",
+      "paths": [
+        "src/c/x.py"
+      ],
+      "phase": 2,
+      "position": 6,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": false,
+      "tests": "test_c.py",
+      "title": "part",
+      "topics": []
+    },
+    "ABC-04": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [],
+      "expect": "red",
+      "extra": {},
+      "gates": [
+        "scope",
+        "secrets",
+        "red"
+      ],
+      "goal": "g",
+      "id": "ABC-04",
+      "kind": "test-first",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "src/d/**",
+        "tests/**"
+      ],
+      "phase": 1,
+      "position": 3,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": false,
+      "tests": "test_d.py",
+      "title": "spec",
+      "topics": []
+    },
+    "ABC-05": {
+      "acceptance": [
+        "a"
+      ],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "ABC-04"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "scope",
+        "locked",
+        "nostub",
+        "size",
+        "secrets",
+        "pinned",
+        "hastests",
+        "tests"
+      ],
+      "goal": "g",
+      "id": "ABC-05",
+      "kind": "implement",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [
+        "src/d/**"
+      ],
+      "phase": 1,
+      "position": 4,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "test_d.py",
+      "title": "implement",
+      "topics": []
+    },
+    "PHASE-1-GATE": {
+      "acceptance": [],
+      "adrs": [],
+      "covers": [],
+      "deps": [
+        "ABC-01",
+        "ABC-02",
+        "ABC-05"
+      ],
+      "expect": "green",
+      "extra": {},
+      "gates": [
+        "suite"
+      ],
+      "goal": "whole suite",
+      "id": "PHASE-1-GATE",
+      "kind": "verify",
+      "locked": [],
+      "max_turns": 40,
+      "min_tests": 1,
+      "model": "",
+      "parent": null,
+      "paths": [],
+      "phase": 1,
+      "position": 5,
+      "priority": 40,
+      "read_first": [],
+      "reqs": [],
+      "require_headings": [],
+      "slice": "",
+      "spec": [],
+      "splittable": true,
+      "tests": "",
+      "title": "gate",
+      "topics": []
+    }
+  }
+}

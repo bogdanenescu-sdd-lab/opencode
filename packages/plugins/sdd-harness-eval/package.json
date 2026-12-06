@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/harness-eval",
+  "version": "0.1.0",
+  "description": "Evaluation data and tools for the SDD build harness: scripted scenarios, a stand-in model and a normaliser",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "standin",
+    "src",
+    "scenarios",
+    "baseline",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bun check --no-script",
+    "typecheck:tsc": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "1.0.9",
+    "@types/bun": "1.4.3",
+    "@typescript/native": "npm:typescript@7.1.0-beta"
+  }
+}

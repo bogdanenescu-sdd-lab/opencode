@@ -1,0 +1,8 @@
+# CAL-01 writes the tests and a placeholder; CAL-02 writes the code and nothing else.
+CAL-01:
+  - write:
+      calc.py: "def add(a, b):\n    return None\n"
+      tests/test_calc.py: "import unittest\n\nfrom calc import add\n\n\nclass AddTest(unittest.TestCase):\n    def test_1(self):\n        self.assertEqual(add(1, 2), 3)\n"
+CAL-02:
+  - write:
+      calc.py: "def add(a, b):\n    return a + b\n"

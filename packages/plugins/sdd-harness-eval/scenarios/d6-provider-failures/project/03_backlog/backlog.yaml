@@ -1,0 +1,12 @@
+# D6: what the provider does wrong, one task per kind (see ../script.yaml). Only the task's own failures may cost an
+# attempt; the provider's are waited out or retried, and block without charging when they don't go away.
+version: 1
+
+tasks:
+  - {id: PRV-01, title: Usage limit twice, phase: 1, goal: Provide f1(), acceptance: ["f1() returns 1"], paths: [p1.py, tests/test_p1.py], tests: test_p1.py, splittable: false}
+  - {id: PRV-02, title: One endpoint failure, phase: 1, goal: Provide f2(), acceptance: ["f2() returns 2"], paths: [p2.py, tests/test_p2.py], tests: test_p2.py, splittable: false}
+  - {id: PRV-03, title: Endpoint never answers, phase: 1, goal: Provide f3(), acceptance: ["f3() returns 3"], paths: [p3.py, tests/test_p3.py], tests: test_p3.py, splittable: false}
+  - {id: PRV-04, title: Login always refused, phase: 1, goal: Provide f4(), acceptance: ["f4() returns 4"], paths: [p4.py, tests/test_p4.py], tests: test_p4.py, splittable: false}
+  - {id: PRV-05, title: Context overflow once, phase: 1, goal: Provide f5(), acceptance: ["f5() returns 5"], paths: [p5.py, tests/test_p5.py], tests: test_p5.py, splittable: false}
+  - {id: PRV-06, title: Timeout once, phase: 1, goal: Provide f6(), acceptance: ["f6() returns 6"], paths: [p6.py, tests/test_p6.py], tests: test_p6.py, splittable: false}
+  - {id: PRV-07, title: Interrupted by a crash, phase: 1, priority: 1, goal: Provide f7(), acceptance: ["f7() returns 7"], paths: [p7.py, tests/test_p7.py], tests: test_p7.py, splittable: false}

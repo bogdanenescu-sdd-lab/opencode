@@ -1,0 +1,87 @@
+{
+  "documents": [
+    "01_requirements/input/business/2026-11-02-terms.md: `kind` is business or technical",
+    "01_requirements/input/business/2026-11-02-terms.md: `author` is missing",
+    "01_requirements/input/business/2026-11-02-terms.md: `submitted` is missing",
+    "01_requirements/input/business/2026-11-02-terms.md: the text starts with a `# title` line",
+    "01_requirements/output/requirements.md#req-pay: **Acceptance:** must be a list of `- ` items",
+    "01_requirements/output/requirements.md#req-wish: **Priority:** is must, should or could",
+    "02_specs/output/adr/ADR-0003-sneaky.md: `status` is one of proposed, accepted, superseded, written once as a plain line (`status: proposed`): no quotes, no comment after it",
+    "02_specs/output/adr/ADR-0003-sneaky.md: sections must be exactly, in this order: ## Context, ## Decision, ## Consequences, ## Alternatives considered",
+    "02_specs/output/billing.md#pay: unknown field **Colour:** (allowed: Covers, Behaviour, Acceptance, Rules, Errors, Notes)",
+    "02_specs/output/billing.md#pay: **Covers:** names 'req-ghost', which is not a requirement id",
+    "_reference/rules/orphan.md: a rule topic holds numbered rules (`1. ...`)"
+  ],
+  "identity": "# Standing instructions (AGENTS.md)\n\nYou are a senior Python engineer working inside an automated build harness for the project \"Shop\".\nYou run non-interactively: nobody will answer questions. Work only from the contract of the task (CONTEXT.md),\nthe files it names and the repository.\n\nHow to work:\n- You can read files, create and edit files, and run the verify commands named in the contract; nothing else.\n- Read a file before you edit it. Prefer small edits over rewriting whole files.\n- Search for code instead of reading whole directories or large files you do not need.\n- Create and change files ONLY inside the allowed paths of the contract. Changes elsewhere are rejected\n  automatically and the attempt fails, whatever tools you are able to use.\n- Never modify, delete, disable or weaken existing tests. Never leave placeholders, TODO markers, skipped or\n  disabled tests, or stubs that throw \"not implemented\". They fail the attempt.\n\nEngineering rules of this project (the full version is in the repository):\n1. Keep functions small.\n2. Name things plainly.\n\nprivacy:\n1. Never log personal data.\n\nReference implementation to imitate: (none)\n\nBefore you finish, write up to 15 lines to `.harness/handover.md`: what you found out, what you tried, what is\nstill open. The harness removes the file and hands it to the next attempt if this one is rejected; it is not part of\nyour change.\n\nFinish when the listed verify commands pass. Your last message must be one line:\n`TASK_DONE <task-id>: <what you changed>` - or `TASK_STUCK <task-id>: <why>` if impossible.\nThe harness verifies everything itself; claiming success does not make a task pass.\n",
+  "layout": [
+    "app/misc.txt: has no place in the project structure (no role in `layout.roles` matches it)",
+    "app/src/com/acme/app/shipping/domain/ship.py: slice 'shipping' is not defined by a specification (02_specs/output/shipping.md)"
+  ],
+  "rules": {
+    "always": "1. Keep functions small.\n2. Name things plainly.\n\nprivacy:\n1. Never log personal data.",
+    "names": [
+      "code",
+      "docs",
+      "orphan",
+      "privacy",
+      "process",
+      "ui"
+    ],
+    "problems": [
+      "_reference/rules/orphan.md: no `kinds`, `paths`, `always` or `on_request` in its front matter - it is never loaded"
+    ]
+  },
+  "tasks": {
+    "SH-01": {
+      "decisions": "### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.",
+      "fix": "# Fix task SH-01 - Place an order\n\nYour previous attempt was rejected by the harness. The working tree still contains it.\nFix the cause below; do not start over and do not touch unrelated files.\n\n## Rejection\n```\nGate `tests` failed: 1 test failed\n```\n\n## Previous attempts\nattempt 1 (implement): tests\n\n## Notes left by the previous attempt\n(none)\n\n## Acceptance criteria\n1. An order exists\n\n## Allowed paths\n- app/src/com/acme/app/orders/**\n\n## Locked paths (must stay byte-identical - restore them if you changed them)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Rules for this kind of work\n### code\n1. One function per behaviour.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.\n\n## Spec excerpt\n<!-- 02_specs/output/orders.md#place -->\n## Place {#place}\n**Covers:** req-order, tec-fast\n**Behaviour:** Given a cart, when the customer confirms, then an order is stored.\n**Acceptance:**\n- An order exists after confirming\n\n## Verify before finishing\n- `make test`\n\nReply with the single TASK_DONE line when the verify commands pass.\n",
+      "implement": "# Task SH-01 - Place an order\n\nKind: implement | Slice: orders | Requirements: req-order, tec-fast\n\n## Goal\nStore an order.\n\n## Acceptance criteria (all must hold)\n1. An order exists\n\n## Allowed paths (create/edit only these)\n- app/src/com/acme/app/orders/**\n\n## Locked paths (must stay byte-identical)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Read these first\n- (none)\n\n## Spec excerpt\n<!-- 02_specs/output/orders.md#place -->\n## Place {#place}\n**Covers:** req-order, tec-fast\n**Behaviour:** Given a cart, when the customer confirms, then an order is stored.\n**Acceptance:**\n- An order exists after confirming\n\n## Where files go (the fixed structure of the project; a file anywhere else is rejected)\n- domain: app/src/com/acme/app/orders/domain/*.py\n- web: app/web/orders/*.tsx\n\n## Rules for this kind of work\n### code\n1. One function per behaviour.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.\n\n## Existing files in scope\napp/src/com/acme/app/orders/domain/order.py\n\n## Verify before finishing\n\n\n## How to work\n1. Read the locked tests (if any) and the reference files - they define the expected API.\n2. Implement the smallest change that satisfies every acceptance criterion.\n3. Run the verify commands; fix until they pass.\n4. Reply with the single TASK_DONE line.\n",
+      "layout": "- domain: app/src/com/acme/app/orders/domain/*.py\n- web: app/web/orders/*.tsx",
+      "layout_problems": [],
+      "rules": "### code\n1. One function per behaviour.",
+      "waiting": []
+    },
+    "SH-02": {
+      "decisions": "### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.",
+      "fix": "# Fix task SH-02 - Pay\n\nYour previous attempt was rejected by the harness. The working tree still contains it.\nFix the cause below; do not start over and do not touch unrelated files.\n\n## Rejection\n```\nGate `tests` failed: 1 test failed\n```\n\n## Previous attempts\nattempt 1 (implement): tests\n\n## Notes left by the previous attempt\n(none)\n\n## Acceptance criteria\n1. Paid\n\n## Allowed paths\n- app/src/com/acme/app/billing/**\n\n## Locked paths (must stay byte-identical - restore them if you changed them)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Rules for this kind of work\n### code\n1. One function per behaviour.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.\n\n## Spec excerpt\n<!-- 02_specs/output/billing.md#pay -->\n## Pay {#pay}\n**Covers:** req-pay, req-ghost\n**Behaviour:** Paying marks the order paid.\n**Acceptance:**\n- The order is paid\n**Colour:** blue\n\n## Verify before finishing\n- `make test`\n\nReply with the single TASK_DONE line when the verify commands pass.\n",
+      "implement": "# Task SH-02 - Pay\n\nKind: implement | Slice: billing | Requirements: req-pay, req-missing\n\n## Goal\nMark paid.\n\n## Acceptance criteria (all must hold)\n1. Paid\n\n## Allowed paths (create/edit only these)\n- app/src/com/acme/app/billing/**\n\n## Locked paths (must stay byte-identical)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Read these first\n- (none)\n\n## Spec excerpt\n<!-- 02_specs/output/billing.md#pay -->\n## Pay {#pay}\n**Covers:** req-pay, req-ghost\n**Behaviour:** Paying marks the order paid.\n**Acceptance:**\n- The order is paid\n**Colour:** blue\n\n## Where files go (the fixed structure of the project; a file anywhere else is rejected)\n- domain: app/src/com/acme/app/billing/domain/*.py\n- web: app/web/billing/*.tsx\n\n## Rules for this kind of work\n### code\n1. One function per behaviour.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n### ADR-0001: Plain functions\nDecision: Use plain functions.\nConsequences: No frameworks.\n\n## Existing files in scope\n(no files yet)\n\n## Verify before finishing\n\n\n## How to work\n1. Read the locked tests (if any) and the reference files - they define the expected API.\n2. Implement the smallest change that satisfies every acceptance criterion.\n3. Run the verify commands; fix until they pass.\n4. Reply with the single TASK_DONE line.\n",
+      "layout": "- domain: app/src/com/acme/app/billing/domain/*.py\n- web: app/web/billing/*.tsx",
+      "layout_problems": [],
+      "rules": "### code\n1. One function per behaviour.",
+      "waiting": [
+        "02_specs/output/billing.md",
+        "02_specs/output/adr/ADR-0002-web.md"
+      ]
+    },
+    "SH-03": {
+      "decisions": "",
+      "fix": "# Fix task SH-03 - Order page\n\nYour previous attempt was rejected by the harness. The working tree still contains it.\nFix the cause below; do not start over and do not touch unrelated files.\n\n## Rejection\n```\nGate `tests` failed: 1 test failed\n```\n\n## Previous attempts\nattempt 1 (implement): tests\n\n## Notes left by the previous attempt\n(none)\n\n## Acceptance criteria\n1. A list\n\n## Allowed paths\n- app/web/orders/**\n\n## Locked paths (must stay byte-identical - restore them if you changed them)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Rules for this kind of work\n### ui\n1. Components stay in their slice.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n(none)\n\n## Spec excerpt\n(no spec excerpt)\n\n## Verify before finishing\n- `make test`\n\nReply with the single TASK_DONE line when the verify commands pass.\n",
+      "implement": "# Task SH-03 - Order page\n\nKind: ui | Slice: orders | Requirements: -\n\n## Goal\nShow orders.\n\n## Acceptance criteria (all must hold)\n1. A list\n\n## Allowed paths (create/edit only these)\n- app/web/orders/**\n\n## Locked paths (must stay byte-identical)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Read these first\n- (none)\n\n## Spec excerpt\n(no spec excerpt)\n\n## Where files go (the fixed structure of the project; a file anywhere else is rejected)\n- domain: app/src/com/acme/app/orders/domain/*.py\n- web: app/web/orders/*.tsx\n\n## Rules for this kind of work\n### ui\n1. Components stay in their slice.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n(none)\n\n## Existing files in scope\n(no files yet)\n\n## Verify before finishing\n\n\n## How to work\n1. Read the locked tests (if any) and the reference files - they define the expected API.\n2. Implement the smallest change that satisfies every acceptance criterion.\n3. Run the verify commands; fix until they pass.\n4. Reply with the single TASK_DONE line.\n",
+      "layout": "- domain: app/src/com/acme/app/orders/domain/*.py\n- web: app/web/orders/*.tsx",
+      "layout_problems": [],
+      "rules": "### ui\n1. Components stay in their slice.",
+      "waiting": []
+    },
+    "SH-04": {
+      "decisions": "",
+      "fix": "# Fix task SH-04 - Model the process\n\nYour previous attempt was rejected by the harness. The working tree still contains it.\nFix the cause below; do not start over and do not touch unrelated files.\n\n## Rejection\n```\nGate `tests` failed: 1 test failed\n```\n\n## Previous attempts\nattempt 1 (implement): tests\n\n## Notes left by the previous attempt\n(none)\n\n## Acceptance criteria\n-\n\n## Allowed paths\n- docs/process.md\n\n## Locked paths (must stay byte-identical - restore them if you changed them)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Rules for this kind of work\n### docs\n1. Docs in plain language.\n\n### process\n1. Processes are modelled first.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n(none)\n\n## Spec excerpt\n(no spec excerpt)\n\n## Verify before finishing\n- `make test`\n\nReply with the single TASK_DONE line when the verify commands pass.\n",
+      "implement": "# Task SH-04 - Model the process\n\nKind: doc | Slice: - | Requirements: -\n\n## Goal\nDescribe the process.\n\n## Acceptance criteria (all must hold)\n-\n\n## Allowed paths (create/edit only these)\n- docs/process.md\n\n## Locked paths (must stay byte-identical)\n- the harness workspace: the numbered stage folders and `.harness/`\n\n## Read these first\n- (none)\n\n## Spec excerpt\n(no spec excerpt)\n\n## Where files go (the fixed structure of the project; a file anywhere else is rejected)\n(this project defines no fixed structure; follow the allowed paths)\n\n## Rules for this kind of work\n### docs\n1. Docs in plain language.\n\n### process\n1. Processes are modelled first.\n\n## Decisions that apply (accepted architecture decisions; follow them)\n(none)\n\n## Existing files in scope\n(no files yet)\n\n## Verify before finishing\n\n\n## How to work\n1. Read the locked tests (if any) and the reference files - they define the expected API.\n2. Implement the smallest change that satisfies every acceptance criterion.\n3. Run the verify commands; fix until they pass.\n4. Reply with the single TASK_DONE line.\n",
+      "layout": "",
+      "layout_problems": [],
+      "rules": "### docs\n1. Docs in plain language.\n\n### process\n1. Processes are modelled first.",
+      "waiting": []
+    }
+  },
+  "trace": [
+    "SH-02: requirement 'req-missing' does not exist in 01_requirements/output/*.md",
+    "requirement 'req-wish' is not mentioned by any specification",
+    "requirement 'req-wish' is not covered by any task (`reqs:`)",
+    "specification section '02_specs/output/orders.md#cancel' is not cited by any task (`spec:`)"
+  ],
+  "validate": [
+    "SH-03: no gates - a task without gates can never be accepted",
+    "SH-03: the 'scope' gate is mandatory",
+    "SH-03: cites no specification; this project is built from approved specifications, so every task says which one it builds (`spec: [file#anchor]`)",
+    "SH-04: cites no specification; this project is built from approved specifications, so every task says which one it builds (`spec: [file#anchor]`)"
+  ]
+}

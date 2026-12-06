@@ -1,0 +1,113 @@
+import { describe, expect, test } from "bun:test"
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { gunzipSync } from "node:zlib"
+import type { Task } from "../src/backlog.js"
+import * as checks from "../src/checks.js"
+import { ExecEnv } from "../src/execenv.js"
+import { condense, Gates } from "../src/gates.js"
+import * as protect from "../src/protect.js"
+import { text as redact } from "../src/redact.js"
+import { make as makeReporter } from "../src/reporters.js"
+import { pyRegex } from "../src/pyregex.js"
+import { anchorsGate, backlogGate, chainGate, formatGate } from "../src/stages.js"
+import { ALL, REQ_SPEC } from "../src/trace.js"
+import { materialize, normal } from "./replay.js"
+
+// Every gate run and every helper call gen-harness 1.14.2's own tests made, with its result
+// (script/record-gate-samples.py). Configurations and project folders are kept once, in blobs.json.
+const FIXTURES = path.join(import.meta.dir, "fixtures", "gates")
+// A blob a secret scanner would flag is stored gzip + base64 (`encoded`), so the repository holds no realistic secret.
+const BLOBS: Record<string, unknown> = Object.fromEntries(
+  Object.entries(JSON.parse(readFileSync(path.join(FIXTURES, "blobs.json"), "utf8")) as Record<string, unknown>).map(([key, value]) => [
+    key,
+    value && typeof value === "object" && "encoded" in value
+      ? JSON.parse(gunzipSync(Buffer.from(String((value as { encoded: string }).encoded), "base64")).toString())
+      : value,
+  ]),
+)
+
+interface Sample {
+  fn: string
+  test: string
+  args?: unknown[]
+  result: unknown
+  files?: string
+  [key: string]: unknown
+}
+
+const SAMPLES: Sample[] = readFileSync(path.join(FIXTURES, "samples.jsonl"), "utf8")
+  .split("\n")
+  .filter(Boolean)
+  .map((line) => JSON.parse(line))
+  .map((sample) => (sample.encoded ? JSON.parse(gunzipSync(Buffer.from(sample.encoded, "base64")).toString()) : sample))
+
+const blob = <T,>(key: unknown) => BLOBS[String(key)] as T
+const config = (value: unknown) => (value && typeof value === "object" && "cfg" in value ? blob<Record<string, unknown>>((value as { cfg: string }).cfg) : value) as Record<string, unknown>
+
+function project(sample: Sample) {
+  const history = sample.bundle ? blob<{ bundle: string }>(sample.bundle).bundle : undefined
+  return materialize(blob<Record<string, string | null>>(sample.files ?? "") ?? {}, history, Boolean(sample.git), (sample.indexed as string[] | undefined) ?? [])
+}
+
+const HELPERS: Record<string, (sample: Sample, root: string) => unknown> = {
+  "checks.readable": (s, root) => checks.readable(root, s.args?.[1] as string[]),
+  "checks.scope": (s) => checks.scope(s.args?.[0] as string[], s.args?.[1] as string[]),
+  "checks.locked": (s) => checks.locked(s.args?.[0] as string[]),
+  "checks.nostub": (s, root) =>
+    checks.nostub(root, s.args?.[1] as string[], (s.args?.[2] as string[]).map((pattern) => pyRegex(pattern)), s.args?.[3] as string[]),
+  "checks.size": (s, root) => checks.size(root, s.args?.[1] as string[], s.args?.[2] as Record<string, number>),
+  "checks.hastests": (s) => checks.hastests(s.args?.[0] as string[], s.args?.[1] as string[]),
+  "checks.headings": (s, root) => checks.headings(root, s.args?.[1] as string[]),
+  "redact.text": (s) => redact(s.args?.[0] as string, (s.args?.[1] as Record<string, string>) ?? {}),
+  "gates.condense": (s) => condense(s.args?.[0] as string, (s.args?.[1] as number) ?? 120),
+  "OutputRegex.counts": (s) => makeReporter({ type: "output-regex", patterns: s.args?.[0], combine: s.args?.[1] }).counts("", s.args?.[2] as string),
+  "protect.reserved": (s) => protect.reserved(config(s.args?.[0])),
+  "protect.touched": (s) => protect.touched(s.args?.[0] as string[], config(s.args?.[1])),
+  "protect.task_problems": (s) => protect.taskProblems(s.args?.[0] as Task, config(s.args?.[1])),
+  "protect.floor_problems": (s, root) => protect.floorProblems(s.args?.[0] as Task, config(s.args?.[1]), s.args?.[2] ? root : ""),
+  "protect.setup_problems": (s) => protect.setupProblems(s.args?.[0] as Record<string, Task>, config(s.args?.[1])),
+  "protect.kind_outside": (s) => protect.kindOutside(s.args?.[0] as Task, s.args?.[1] as string[], config(s.args?.[2])),
+  "protect.earlier_tests": (s) => protect.earlierTests(s.args?.[0] as Task, config(s.args?.[1]), s.args?.[2] as string[], s.args?.[3] as string[]),
+  "protect.installed_once": (s) => protect.installedOnce(s.args?.[0] as Task, config(s.args?.[1]), s.args?.[2] as string[], s.args?.[3] as string[]),
+  "protect.text_problems": (s, root) => protect.textProblems(root, s.args?.[1] as Task, config(s.args?.[2])),
+}
+
+async function gateRun(sample: Sample, root: string) {
+  const cfg = { ...blob<Record<string, unknown>>(sample.cfg) }
+  const exec = sample.exec as { allow: string[]; env_set: Record<string, string>; command: string }
+  // A planning stage hands its own gates in; the chain gate checks what its stage covers.
+  const task = sample.task as Task
+  const stageGates = { "stage-format": formatGate, "stage-anchors": anchorsGate, "stage-backlog": backlogGate, "stage-chain": chainGate(task.id === "STAGE-2" ? [REQ_SPEC] : ALL) }
+  const gates = await Gates.create(root, JSON.parse(JSON.stringify(cfg).replaceAll("<root>", root)), {
+    extra: String(sample.gate).startsWith("stage-") ? stageGates : undefined,
+    fullCfg: blob(sample.full_cfg),
+    execenv: new ExecEnv({ sandbox: { env_allow: exec.allow, env_set: exec.env_set, command: exec.command } }),
+    precheck: sample.precheck ? () => String(sample.precheck) : undefined,
+  })
+  gates.protectedChanged = sample.protected_changed as string[]
+  const checkpoint = typeof sample.checkpoint === "string" ? sample.checkpoint : undefined
+  const result = await gates.runOne(String(sample.gate), sample.task as Task, sample.changed as string[], sample.locked_changed as string[], checkpoint)
+  return { name: result.name, ok: result.ok, summary: result.summary, detail: result.detail, kind: result.kind, flaky: result.flaky }
+}
+
+describe("gate samples recorded from gen-harness 1.14.2", () => {
+  test("every recorded function has a port", () => {
+    expect([...new Set(SAMPLES.map((sample) => sample.fn))].filter((fn) => fn !== "Gates.run_one" && !(fn in HELPERS))).toEqual([])
+  })
+
+  test.each(SAMPLES.map((sample, index) => [`${index} ${sample.fn} ${sample.gate ?? ""} (${sample.test.split(".").slice(-2).join(".")})`, sample] as const))(
+    "%s",
+    async (_, sample) => {
+      const root = project(sample)
+      try {
+        const actual = sample.fn === "Gates.run_one" ? await gateRun(sample, root) : HELPERS[sample.fn]?.(sample, root)
+        expect(normal(actual ?? null, root)).toEqual(normal(sample.result, root))
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    },
+    30000,
+  )
+})

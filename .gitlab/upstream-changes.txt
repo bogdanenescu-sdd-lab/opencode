@@ -1,0 +1,19 @@
+# Upstream OpenCode files this fork is allowed to change. Every other change must be a file upstream doesn't have,
+# such as a new folder under packages/plugins/sdd-*, so that merging upstream stays free of conflicts.
+# Checked by .gitlab/ci/upstream-guard.ts. Adding a path here needs a reason in the merge request and a reviewer's OK.
+.github/workflows/check-test.yml
+.github/workflows/triage-pr-standards.yml
+README.md
+bun.lock
+package.json
+packages/cli/package.json
+packages/cli/test/run/process.test.ts
+packages/desktop/package.json
+packages/gui-plugins/package.json
+packages/plugins/README.md
+packages/session-ui/package.json
+packages/simulation/package.json
+packages/tui/src/routes/session/form.tsx
+packages/tui/test/cli/tui/form.test.tsx
+packages/tui/test/mini/footer.view.test.tsx
+packages/tui/test/session-find.test.tsx

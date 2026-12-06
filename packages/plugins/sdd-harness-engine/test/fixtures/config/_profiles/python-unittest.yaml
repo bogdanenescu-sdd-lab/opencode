@@ -1,0 +1,68 @@
+# Stack profile: plain Python with the standard library's unittest. Small, and the proof that the engine is not
+# tied to the JVM: it is also the stack of the engine's own end-to-end test fixture.
+# On by default: secrets and pinned-dependency gates. Slice boundaries: set `backlog_rules.slices.enabled: true`,
+# `catalog.slice_imports.root` and add the `slices` gate to the `code` list (see docs/GATES.md).
+
+backlog_rules:
+  kind_paths:
+    pipeline: [".gitlab-ci.yml", "ci/**"]            # a pipeline task writes the pipeline, nothing else
+  protected_test_paths: ["tests/**"]     # helpers and fixtures of finished work, like its tests
+  gate_profiles:
+    code: [scope, locked, nostub, size, secrets, pinned, hastests, tests]
+    doc: [scope, headings]
+    phase: [suite]
+    pipeline: [scope, secrets, cipipeline]
+  kind_defaults:
+    pipeline: {gates: pipeline, splittable: false}
+    implement: {gates: code}
+    integration: {gates: code}
+    scaffold: {gates: code, splittable: false}
+    test-first: {gates: [scope, secrets, red], expect: red, splittable: false, min_tests: 1}
+    doc: {gates: doc, splittable: false}
+    verify: {gates: phase}
+
+
+sandbox:
+  env_allow+: [PYTHONPATH, PYTHONHASHSEED]
+
+gates:
+  max_lines: {py: 300}
+  forbidden_patterns:
+    - "\\bTODO\\b|\\bFIXME\\b|\\bXXX\\b"
+    - "#\\s*(?i:todo|fixme)\\b"                                # the same in lower case, in a comment
+    - "NotImplementedError|(?i:not (yet )?implemented)"
+    # a test that is switched off or expected to fail
+    - "unittest\\.skip|\\bskipTest\\(|\\bSkipTest\\b|expectedFailure|pytest\\.(skip|xfail|importorskip)|pytest\\.mark\\.(skip|xfail)"
+    - "^\\s*@skip(If|Unless)?\\b"                             # the same, imported by name
+  test_globs: ["tests/**/test_*.py", "**/test_*.py"]
+  reporter:
+    type: output-regex
+    patterns: {tests: "^Ran (\\d+) tests?", failures: "failures=(\\d+)", errors: "errors=(\\d+)", skipped: "skipped=(\\d+)"}
+  compile_error_markers: ["SyntaxError", "ImportError", "ModuleNotFoundError"]
+  plugins: ["catalog:secrets_scan", "catalog:pinned_dependencies", "catalog:slice_imports", "catalog:gitlab_ci"]
+  plugin_gates: [secrets, pinned, slices, cipipeline]
+  commands:
+    tests: "python3 -m unittest discover -s tests -t . -p '{tests}'"
+    suite: "python3 -m unittest discover -s tests -t ."
+
+model_verify:
+  default:
+    - "python3 -m unittest discover -s tests -t . -p '{tests}'"
+
+project:
+  vars:
+    role: senior Python engineer
+    test_selector_example: "test_<module>.py"
+
+scaffold:
+  ignore: ["__pycache__/", "*.pyc"]      # written by every test run; never part of a task
+  files:
+    _reference/rules.md: rules.md
+    _reference/rules/tests.md: rules/tests.md
+    _reference/rules/pipelines.md: ../_shared/rules/pipelines.md
+
+toolchain:
+  python: "python3 --version"
+
+preflight:
+  - {name: "python 3.9+", cmd: "python3 -c 'import sys; assert sys.version_info >= (3, 9)'"}

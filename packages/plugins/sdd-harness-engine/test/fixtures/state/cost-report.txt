@@ -1,0 +1,18 @@
+by task                attempts      input    output  cache wr   cache rd    cost $
+ABC-03                        1        500        20         0          0      0.12
+ABC-02                        1       3000       400        10          0      0.05
+ABC-01                        2       2000       240        40        900      0.02
+OLD-09                        1         10         1         0          0      0.00
+
+by kind                attempts      input    output  cache wr   cache rd    cost $
+doc                           1        500        20         0          0      0.12
+implement                     3       5000       640        50        900      0.07
+(not in backlog)              1         10         1         0          0      0.00
+
+by ladder step         attempts      input    output  cache wr   cache rd    cost $
+implement                     3       4700       570        50        900      0.19
+fix                           1        800        90         0          0      0.01
+diagnose                      1         10         1         0          0      0.00
+
+total                  attempts      input    output  cache wr   cache rd    cost $
+all                           5       5510       661        50        900      0.19

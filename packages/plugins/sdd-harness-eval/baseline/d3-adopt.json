@@ -1,0 +1,157 @@
+{
+  "blocked": [],
+  "calls": [],
+  "commands": [
+    {
+      "command": [
+        "adopt",
+        ".",
+        "--profile",
+        ".harness/stack/python-unittest.yaml",
+        "--name",
+        "Calculator",
+        "--no-copy"
+      ],
+      "exit": 0,
+      "output": [
+        "adopted <root> (commit commit-2)",
+        "assessment: 7 rule(s) not met (1 high)",
+        "  phase 2  medium pinned                   1  Dependencies that are not pinned",
+        "  phase 3  medium slice-imports            1  Slices import each other",
+        "  phase 4  high   tests                    1  No tests in the places the profile looks",
+        "  phase 5  low    placeholders             1  Placeholders, disabled tests or suppressed warnings",
+        "  phase 5  low    size                     1  Files over the size limit",
+        "  phase 6  medium pipeline                 1  The CI/CD pipeline is missing or unsound",
+        "  phase 7  medium requirements             1  No requirements or specifications describe the application",
+        "next: read <root>/00_adoption/output/ASSESSMENT.md, submit what the application does as business requirements (`./harness ui`), then `./harness stages` and `./harness run`"
+      ]
+    },
+    {
+      "command": [
+        "assess"
+      ],
+      "exit": 0,
+      "output": [
+        "assessment: 7 rule(s) not met (1 high)",
+        "  phase 2  medium pinned                   1  Dependencies that are not pinned",
+        "  phase 3  medium slice-imports            1  Slices import each other",
+        "  phase 4  high   tests                    1  No tests in the places the profile looks",
+        "  phase 5  low    placeholders             1  Placeholders, disabled tests or suppressed warnings",
+        "  phase 5  low    size                     1  Files over the size limit",
+        "  phase 6  medium pipeline                 1  The CI/CD pipeline is missing or unsound",
+        "  phase 7  medium requirements             1  No requirements or specifications describe the application",
+        "written: 00_adoption/output/ASSESSMENT.md"
+      ]
+    },
+    {
+      "command": [
+        "validate"
+      ],
+      "exit": 0,
+      "output": [
+        "backlog OK: 0 tasks, DAG acyclic, specs resolved, contracts render within budget, ledger intact"
+      ]
+    }
+  ],
+  "commits": [
+    {
+      "files": {
+        ".gitignore": "f3118b157946c6c9",
+        ".harness/Makefile.inc": "# include .harness/Makefile.inc\n# Uses `harness` from the PATH (pip install -e <harness>); set GEN_HARNESS to a checkout to run it from there.\nifdef GEN_HARNESS\nHARNESS := python3 $(GEN_HARNESS)/bin/harness --project $(CURDIR)\nelse\nHARNESS := harness --project $(CURDIR)\nendif\n\nharness-validate:  ; $(HARNESS) validate\nharness-plan:      ; $(HARNESS) plan\nharness-status:    ; $(HARNESS) status\nharness-cost:      ; $(HARNESS) status --cost\nharness-ui:        ; $(HARNESS) ui\nharness-login:     ; $(HARNESS) login\nharness-run: harness-login ; $(HARNESS) run --forever\nharness-once: harness-login ; $(HARNESS) run --once",
+        ".harness/project.yaml": "# Project configuration for the build harness. Layers on top of the stack profile; see\n# <harness>/docs/PROJECT-SETUP.md for every key. Only what differs from the profile is written here.\nprofile: .harness/stack/python-unittest.yaml\n\nproject:\n  name: \"Calculator\"\n  base_package: \"\"\n  reference_slice: \"\"            # path of one finished, exemplary piece of code the model should imitate\n  vars: {}                       # extra {{name}} values for the contract templates\n\n# The model that does the work: claude-code (default) or shell (any CLI; see docs/ADAPTERS.md).\n# Name the model exactly (an alias such as \"sonnet\" is refused: a run must be replayable). A ladder step or a kind\n# may name another one: ladder.default[3].model, backlog_rules.kind_defaults.doc.model.\nmodel:\n  adapter: claude-code\n  name: claude-sonnet-5-5\n\n# Where each task is built: worktree (isolated, default) or in-place.\nisolation:\n  mode: worktree\n  link: []                       # untracked dependency folders to symlink into each worktree (must be gitignored)\n\nbacklog_rules:\n  id_pattern: '^[A-Z][A-Z0-9]{1,5}-\\d{1,3}(?:\\.\\d+)*$|^PHASE-\\d-GATE$'\n  extra_fields: []               # business metadata you want on every task, e.g. [owner, regulation]\n\n# Specifications must be approved by a person (`Status: approved` in their first lines) before their tasks run.\ntrace:\n  require_approved: true\n\n# Spending limits in US dollars; 0 = none. A task over its limit is blocked, a run over its limit stops before the\n# next task. Set them to what you are willing to spend; see `harness status --cost`. (attempt_usd caps one model call.)\nbudget: {task_usd: 10, run_usd: 100}\n\n# Run gates (and optionally the model) inside a sandbox; {cmd} is the command, {workdir} the checkout. Examples:\n# sandbox:\n#   command: \"docker run --rm --network none -v {workdir}:{workdir} -w {workdir} my-build-image sh -c {cmd}\"\n#   env_allow+: [DATABASE_URL]          # variables beyond the default allow-list that gates may see\n\n# gates:\n#   requires: {tests: [\"database\"]}     # preflight check names a gate needs; if down, the task waits, no attempt is lost\n#   flaky: {gates: [tests], rerun: 1, max_per_phase: 2}\n#   plugins+: [\"catalog:licence_headers\"]  # more bundled gates, see docs/GATES.md\n# preflight+:\n#   - {name: \"database\", cmd: \"...\"}\n\nci:\n  enabled: false",
+        ".harness/rules.lock": {
+          "approved_by": "harness adopt",
+          "enforce": true,
+          "engine": "<engine>",
+          "files": {
+            "(effective rule configuration)": "7bb103a9fa2a4cdc13d8",
+            "(engine code)": "<engine>",
+            "(engine contract templates)": "<engine>",
+            ".harness/project.yaml": "57472b342a1570b275b4",
+            "_reference/rules.md": "2732fe8bafe3bd795da2",
+            "_reference/rules/.gitkeep": "e3b0c44298fc1c149afb",
+            "_reference/rules/pipelines.md": "8c0d2d1466f8129cf19f",
+            "_reference/rules/tests.md": "6d9594ddf7a1e3e0bb3c"
+          }
+        },
+        "00_adoption/CONTEXT.md": "5fb7ff8e6adf72a2",
+        "00_adoption/output/ASSESSMENT.md": "---\ngenerated: <date>\nengine: <engine>\nprofile: .harness/stack/python-unittest.yaml\ncommit: commit-1\nfiles: 31\nfindings: 7\n---\n# Adoption assessment\n\n## Summary\n\n| Rule | Severity | Findings | Phase |\n|---|---|---|---|\n| pinned | medium | 1 | 2 |\n| slice-imports | medium | 1 | 3 |\n| tests | high | 1 | 4 |\n| placeholders | low | 1 | 5 |\n| size | low | 1 | 5 |\n| pipeline | medium | 1 | 6 |\n| requirements | medium | 1 | 7 |\n\n## Findings\n\n### pinned: Dependencies that are not pinned\n**Severity:** medium\n**Count:** 1\n**Examples:**\n- requirements.txt:1: not pinned: requests>=2.0\n**To comply:** Give every dependency and plugin an exact version.\n\n### slice-imports: Slices import each other\n**Severity:** medium\n**Count:** 1\n**Examples:**\n- catalog.slice_imports.root is not configured\n**To comply:** Move what two slices share into the shared package.\n\n### tests: No tests in the places the profile looks\n**Severity:** high\n**Count:** 1\n**Examples:**\n- 3 source file(s), 0 test file(s)\n**To comply:** Add tests that match: tests/**/test_*.py, **/test_*.py\n\n### placeholders: Placeholders, disabled tests or suppressed warnings\n**Severity:** low\n**Count:** 1\n**Examples:**\n- calc/basic.py:6: # TODO: check the types\n**To comply:** Finish or remove each one.\n\n### size: Files over the size limit\n**Severity:** low\n**Count:** 1\n**Examples:**\n- calc/convert.py: 332 lines > 300 (split it)\n**To comply:** Split each file along its responsibilities.\n\n### pipeline: The CI/CD pipeline is missing or unsound\n**Severity:** medium\n**Count:** 1\n**Examples:**\n- the project has no .gitlab-ci.yml\n**To comply:** A pipeline with pinned images, no secrets, failing test and security jobs, named environments.\n\n### requirements: No requirements or specifications describe the application\n**Severity:** medium\n**Count:** 1\n**Examples:**\n- 01_requirements/output/ is empty\n**To comply:** Submit what the application does today as business requirements; the planning stages turn them into specifications, which also define the slices.\n\n## Roadmap\n\n### Phase 2 - One coherent stack\n- pinned: Give every dependency and plugin an exact version. (1 finding(s))\n\n### Phase 3 - Give every file its place\n- slice-imports: Move what two slices share into the shared package. (1 finding(s))\n\n### Phase 4 - Tests and architecture rules\n- tests: Add tests that match: tests/**/test_*.py, **/test_*.py (1 finding(s))\n\n### Phase 5 - Code hygiene\n- placeholders: Finish or remove each one. (1 finding(s))\n- size: Split each file along its responsibilities. (1 finding(s))\n\n### Phase 6 - Delivery\n- pipeline: A pipeline with pinned images, no secrets, failing test and security jobs, named environments. (1 finding(s))\n\n### Phase 7 - Describe the application\n- requirements: Submit what the application does today as business requirements; the planning stages turn them into specifications, which also define the slices. (1 finding(s))",
+        "01_requirements/CONTEXT.md": "7b2c3f0ed6268e24",
+        "01_requirements/input/.gitkeep": "e3b0c44298fc1c14",
+        "01_requirements/input/technical/<stamp>-adoption-2-one-coherent-stack.md": "4167fa6f11ba728d",
+        "01_requirements/input/technical/<stamp>-adoption-3-give-every-file-its-place.md": "f455d414ca91dbcc",
+        "01_requirements/input/technical/<stamp>-adoption-4-tests-and-architecture-rules.md": "05023b7f6d4260a9",
+        "01_requirements/input/technical/<stamp>-adoption-5-code-hygiene.md": "5e80439f28253715",
+        "01_requirements/input/technical/<stamp>-adoption-6-delivery.md": "194b26edd34e0a7f",
+        "01_requirements/input/technical/<stamp>-adoption-7-describe-the-application.md": "d5f36cfde21f74c2",
+        "01_requirements/output/.gitkeep": "",
+        "02_specs/CONTEXT.md": "382f894d657a974c",
+        "02_specs/input/.gitkeep": "e3b0c44298fc1c14",
+        "02_specs/output/.gitkeep": "",
+        "03_backlog/CONTEXT.md": "# Stage 3 - Backlog\n\n**Inputs:** `../02_specs/output/`, `../_reference/rules.md`.\n**Process:** `harness stage backlog` (or a person) writes `backlog.yaml`: a DAG of small tasks (each fits one context\nwindow: one concern, one slice, a few files).\n**Outputs:** `backlog.yaml` (and `overlay.yaml`, written by the harness when a task is split; do not edit by hand).\n**Check:** `harness validate` - ids, kinds, gates, slices and path breadth, tests selectors, dependencies, spec\nanchors, the chain requirement -> specification -> task, and that every contract renders within the token budget.",
+        "03_backlog/backlog.yaml": "# The build plan: a DAG of small tasks (each fits one context window). Business requirements go in the specs these\n# tasks point to. Rules for ids, kinds and gate profiles come from the stack profile and .harness/project.yaml.\nversion: 1\n\ndefaults:\n  max_turns: 40\n  priority: 50\n\ntasks: []\n# - id: ABC-01\n#   title: One short imperative sentence\n#   phase: 1\n#   kind: implement                 # kind_defaults of the profile give the gates\n#   deps: []\n#   spec: [02_specs/output/feature.md#anchor]\n#   goal: >-\n#     What to build, in the words of the specification.\n#   acceptance:\n#     - Observable criterion one\n#   paths: [src/**]                 # the only files this task may create or change\n#   tests: \"selector\"               # what the `tests` gate runs",
+        "04_build/CONTEXT.md": "f454df7cd7e84f85",
+        "05_verify/CONTEXT.md": "6ea1dc4d307c8d78",
+        "05_verify/output/.gitkeep": "",
+        "AGENTS.md": "4657d274ef1b6aab",
+        "CONTEXT.md": "3dfe74298b954239",
+        "_reference/rules.md": "0631e5ceb29798d7",
+        "_reference/rules/.gitkeep": "e3b0c44298fc1c14",
+        "_reference/rules/pipelines.md": "2973294c26a1afcb",
+        "_reference/rules/tests.md": "6819dc020177134c"
+      },
+      "id": "commit-2",
+      "parents": [
+        "commit-1"
+      ],
+      "subject": "Adopt harness <engine>"
+    }
+  ],
+  "ledger": [],
+  "refs": [
+    "refs/heads/main commit-2"
+  ],
+  "runs": {},
+  "state": null,
+  "stateFiles": [],
+  "worktree": {
+    ".gitignore": "b35f96c521691b6f",
+    ".harness/Makefile.inc": "46922e8a3e6db0a6",
+    ".harness/project.yaml": "a026c6fe185702e0",
+    ".harness/rules.lock": "a17896319b44bbeb",
+    ".harness/stack/_shared/rules/pipelines.md": "8c0d2d1466f8129c",
+    ".harness/stack/python-unittest.yaml": "6fbd6d9c9c9982b6",
+    ".harness/stack/python-unittest/rules.md": "2732fe8bafe3bd79",
+    ".harness/stack/python-unittest/rules/tests.md": "6d9594ddf7a1e3e0",
+    "00_adoption/CONTEXT.md": "9d49bcdfa23ddf8c",
+    "00_adoption/output/ASSESSMENT.md": "ae1849d2c8dc401b",
+    "01_requirements/CONTEXT.md": "ec196fcf459877dd",
+    "01_requirements/input/.gitkeep": "8e2d0c61b0acc423",
+    "01_requirements/input/technical/<stamp>-adoption-2-one-coherent-stack.md": "08579a8772b86b0b",
+    "01_requirements/input/technical/<stamp>-adoption-3-give-every-file-its-place.md": "1dbbc0ba85e7c49b",
+    "01_requirements/input/technical/<stamp>-adoption-4-tests-and-architecture-rules.md": "3ed18b345574978b",
+    "01_requirements/input/technical/<stamp>-adoption-5-code-hygiene.md": "b0459bbc554b6fcf",
+    "01_requirements/input/technical/<stamp>-adoption-6-delivery.md": "baa90e3f34d5efba",
+    "01_requirements/input/technical/<stamp>-adoption-7-describe-the-application.md": "00ffd49609cbff61",
+    "01_requirements/output/.gitkeep": "e3b0c44298fc1c14",
+    "02_specs/CONTEXT.md": "876002f917c69d0a",
+    "02_specs/input/.gitkeep": "8e2d0c61b0acc423",
+    "02_specs/output/.gitkeep": "e3b0c44298fc1c14",
+    "03_backlog/CONTEXT.md": "752b40ce2133b292",
+    "03_backlog/backlog.yaml": "b784f25a28e0562b",
+    "04_build/CONTEXT.md": "00c5b4234b03e3fa",
+    "05_verify/CONTEXT.md": "80f535870d58edff",
+    "05_verify/output/.gitkeep": "e3b0c44298fc1c14",
+    "AGENTS.md": "7728114d38370736",
+    "CONTEXT.md": "776706f310089127",
+    "README.md": "3384552ac0829089",
+    "_reference/rules.md": "27c793c0b41a9169",
+    "_reference/rules/.gitkeep": "8e2d0c61b0acc423",
+    "_reference/rules/pipelines.md": "4210cb89d44bbce1",
+    "_reference/rules/tests.md": "294d6d36f26390a5",
+    "calc/__init__.py": "8e2d0c61b0acc423",
+    "calc/basic.py": "75f76482264e5cd5",
+    "calc/convert.py": "4d02a706c1d88843",
+    "requirements.txt": "eb6d49b96344e71a"
+  }
+}

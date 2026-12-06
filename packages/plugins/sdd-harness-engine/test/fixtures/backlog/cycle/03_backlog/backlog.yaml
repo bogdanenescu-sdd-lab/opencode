@@ -1,0 +1,6 @@
+version: 1
+tasks:
+  - {id: AB-01, title: one, phase: 1, goal: g, acceptance: [a], paths: [x/**], deps: [AB-03]}
+  - {id: AB-02, title: two, phase: 1, goal: g, acceptance: [a], paths: [y/**], deps: [AB-01]}
+  - {id: AB-03, title: three, phase: 1, goal: g, acceptance: [a], paths: [z/**], deps: [AB-02]}
+  - {id: AB-04, title: free, phase: 1, goal: g, acceptance: [a], paths: [w/**]}

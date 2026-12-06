@@ -8,6 +8,8 @@
 # - Strix, an AI penetration tester, runs only on demand: the manual job strix-scan in the default branch and release
 #   tag pipelines builds that commit, then strix-run scans it and pages publishes the report on the project's GitLab
 #   Pages site. It reports and never blocks: findings show as a warning, and only a scan that could not run fails.
+# - upstream-guard (.gitlab/ci/harness.yml) fails when a change touches an upstream OpenCode file that
+#   .gitlab/upstream-changes.txt doesn't list, so merging upstream stays free of conflicts.
 
 workflow:
   rules:
@@ -17,6 +19,8 @@ workflow:
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # The SDD harness is built on this branch (sdd-harness/BACKLOG.md); each merge into it is tested again.
+    - if: $CI_COMMIT_BRANCH == "sdd-harness"
     - if: $CI_COMMIT_TAG =~ /^sdd-v/
     - if: $CI_PIPELINE_SOURCE == "web"
 
@@ -24,6 +28,7 @@ include:
   # GitLab's free SAST (Semgrep); its report is gated by sast-gate below.
   - template: Jobs/SAST.gitlab-ci.yml
   - local: .gitlab/ci/strix.yml
+  - local: .gitlab/ci/harness.yml
 
 stages: [sync, check, test, security, gate, build, verify, publish, strix, pentest, report]
 
@@ -89,6 +94,8 @@ unit-tests:
     - apt-get install -y -qq --no-install-recommends libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libgbm1
       libgtk-3-0 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2 libpango-1.0-0 libcairo2
       libxshmfence1 libx11-xcb1 xz-utils >/dev/null
+    # Python, which the harness's recorded gate samples run (the python-unittest stack's test command).
+    - apt-get install -y -qq --no-install-recommends python3 >/dev/null
     # Node, which some tests run beside Bun, as GitHub's workflow sets up.
     - curl -fsSL https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz | tar -xJ --strip-components=1 -C /usr/local
       --exclude CHANGELOG.md --exclude LICENSE --exclude README.md
@@ -268,6 +275,12 @@ release-build:
       for name in eu-profile eu-residency audit-trail data-protection ai-oversight; do
         cp "compliance/$name.jsonc" "release/opencode-$name.jsonc"
       done
+    # The SDD build harness: its engine and stacks side by side, which the installers unpack with --harness and run
+    # with the release binary's own Bun (packages/plugins/sdd-harness-engine/script/bundle.ts).
+    - |
+      bun packages/plugins/sdd-harness-engine/script/bundle.ts /tmp/harness
+      tar -czf release/opencode-harness.tar.gz -C /tmp/harness .
+      (cd /tmp/harness && zip -qr "$CI_PROJECT_DIR/release/opencode-harness.zip" .)
     # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
     - bun .gitlab/ci/sbom.ts "$VERSION" > release/opencode-sbom-bun.cdx.json
     # The binary starts with this release's version and loads the eleven plugins with a server part, in a fresh home.
@@ -288,6 +301,13 @@ release-build:
       /tmp/smoke/opencode service stop || true
       [ "$(loaded)" = 11 ]
       printf '%s\n' "$list" | grep -F "/sdd-session-cost"
+    # The release binary, as Bun, runs the harness: every stack is found, and a new project validates.
+    - |
+      mkdir -p /tmp/smoke/harness /tmp/smoke/project
+      tar -xzf release/opencode-harness.tar.gz -C /tmp/smoke/harness
+      harness() { BUN_BE_BUN=1 /tmp/smoke/opencode /tmp/smoke/harness/sdd-harness-engine/src/cli.ts "$@"; }
+      harness profiles | tee /dev/stderr | grep -c . | grep -qx 7
+      cd /tmp/smoke/project && git init -q && harness init --profile generic --name Smoke >/dev/null && harness validate
   artifacts:
     paths: [release/]
     expire_in: 1 week
@@ -344,7 +364,7 @@ release-publish:
       jq -n --arg tag "$CI_COMMIT_TAG" --arg sha "$CI_COMMIT_SHA" --arg version "$(cat release/version.txt)" --argjson links "$links" '{
         tag_name: $tag,
         name: ("OpenCode " + $version),
-        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s twelve plugins (opencode-plugins.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
+        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s twelve plugins (opencode-plugins.*), the SDD build harness (opencode-harness.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
         assets: {links: $links}
       }' > release.json
       curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @release.json \

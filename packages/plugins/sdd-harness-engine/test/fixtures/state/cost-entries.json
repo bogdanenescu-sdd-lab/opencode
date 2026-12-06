@@ -1,0 +1,13 @@
+{
+  "kinds": {"ABC-01": "implement", "ABC-02": "implement", "ABC-03": "doc"},
+  "entries": [
+    {"event": "run_started"},
+    {"event": "attempt", "task": "ABC-01", "mode": "implement", "usage": {"input_tokens": 1200, "output_tokens": 150, "cache_read_tokens": 900, "cache_write_tokens": 40, "cost_usd": 0.0123}},
+    {"event": "attempt", "task": "ABC-01", "mode": "fix", "usage": {"input_tokens": 800, "output_tokens": 90, "cost_usd": 0.0071}},
+    {"event": "attempt", "task": "ABC-02", "mode": "implement", "usage": {"input_tokens": 3000, "output_tokens": 400, "cache_write_tokens": 10, "cost_usd": 0.05}},
+    {"event": "attempt", "task": "ABC-03", "mode": "implement", "usage": {"input_tokens": 500, "output_tokens": 20, "cost_usd": 0.125}},
+    {"event": "attempt", "task": "OLD-09", "mode": "diagnose", "usage": {"input_tokens": 10, "output_tokens": 1, "cost_usd": 0.0001}},
+    {"event": "attempt", "task": "ABC-02"},
+    {"event": "task_done", "task": "ABC-01"}
+  ]
+}

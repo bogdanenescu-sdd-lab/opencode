@@ -1,0 +1,2 @@
+configuration invalid:
+  `project.name` is required

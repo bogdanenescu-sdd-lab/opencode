@@ -1,0 +1,868 @@
+[
+ {
+  "data": {
+   "value": "plain text"
+  },
+  "shared": {},
+  "expected": "value: plain text\n"
+ },
+ {
+  "data": {
+   "value": "a: b"
+  },
+  "shared": {},
+  "expected": "value: 'a: b'\n"
+ },
+ {
+  "data": {
+   "value": "key:value"
+  },
+  "shared": {},
+  "expected": "value: key:value\n"
+ },
+ {
+  "data": {
+   "value": "- dash"
+  },
+  "shared": {},
+  "expected": "value: '- dash'\n"
+ },
+ {
+  "data": {
+   "value": "-dash"
+  },
+  "shared": {},
+  "expected": "value: -dash\n"
+ },
+ {
+  "data": {
+   "value": "# hash"
+  },
+  "shared": {},
+  "expected": "value: '# hash'\n"
+ },
+ {
+  "data": {
+   "value": "a #b"
+  },
+  "shared": {},
+  "expected": "value: 'a #b'\n"
+ },
+ {
+  "data": {
+   "value": "a#b"
+  },
+  "shared": {},
+  "expected": "value: a#b\n"
+ },
+ {
+  "data": {
+   "value": "'quoted'"
+  },
+  "shared": {},
+  "expected": "value: '''quoted'''\n"
+ },
+ {
+  "data": {
+   "value": "say \"hi\""
+  },
+  "shared": {},
+  "expected": "value: say \"hi\"\n"
+ },
+ {
+  "data": {
+   "value": "it's"
+  },
+  "shared": {},
+  "expected": "value: it's\n"
+ },
+ {
+  "data": {
+   "value": "[x]"
+  },
+  "shared": {},
+  "expected": "value: '[x]'\n"
+ },
+ {
+  "data": {
+   "value": "{y}"
+  },
+  "shared": {},
+  "expected": "value: '{y}'\n"
+ },
+ {
+  "data": {
+   "value": "x, y"
+  },
+  "shared": {},
+  "expected": "value: x, y\n"
+ },
+ {
+  "data": {
+   "value": "?"
+  },
+  "shared": {},
+  "expected": "value: '?'\n"
+ },
+ {
+  "data": {
+   "value": "? q"
+  },
+  "shared": {},
+  "expected": "value: '? q'\n"
+ },
+ {
+  "data": {
+   "value": ":"
+  },
+  "shared": {},
+  "expected": "value: ':'\n"
+ },
+ {
+  "data": {
+   "value": "&anchor"
+  },
+  "shared": {},
+  "expected": "value: '&anchor'\n"
+ },
+ {
+  "data": {
+   "value": "*alias"
+  },
+  "shared": {},
+  "expected": "value: '*alias'\n"
+ },
+ {
+  "data": {
+   "value": "!tag"
+  },
+  "shared": {},
+  "expected": "value: '!tag'\n"
+ },
+ {
+  "data": {
+   "value": "|pipe"
+  },
+  "shared": {},
+  "expected": "value: '|pipe'\n"
+ },
+ {
+  "data": {
+   "value": ">fold"
+  },
+  "shared": {},
+  "expected": "value: '>fold'\n"
+ },
+ {
+  "data": {
+   "value": "%pct"
+  },
+  "shared": {},
+  "expected": "value: '%pct'\n"
+ },
+ {
+  "data": {
+   "value": "@at"
+  },
+  "shared": {},
+  "expected": "value: '@at'\n"
+ },
+ {
+  "data": {
+   "value": "`tick"
+  },
+  "shared": {},
+  "expected": "value: '`tick'\n"
+ },
+ {
+  "data": {
+   "value": ""
+  },
+  "shared": {},
+  "expected": "value: ''\n"
+ },
+ {
+  "data": {
+   "value": " "
+  },
+  "shared": {},
+  "expected": "value: ' '\n"
+ },
+ {
+  "data": {
+   "value": " leading"
+  },
+  "shared": {},
+  "expected": "value: ' leading'\n"
+ },
+ {
+  "data": {
+   "value": "trailing "
+  },
+  "shared": {},
+  "expected": "value: 'trailing '\n"
+ },
+ {
+  "data": {
+   "value": "line\n"
+  },
+  "shared": {},
+  "expected": "value: 'line\n\n  '\n"
+ },
+ {
+  "data": {
+   "value": "two\nlines"
+  },
+  "shared": {},
+  "expected": "value: 'two\n\n  lines'\n"
+ },
+ {
+  "data": {
+   "value": "a\n\nb"
+  },
+  "shared": {},
+  "expected": "value: 'a\n\n\n  b'\n"
+ },
+ {
+  "data": {
+   "value": "\nstarts"
+  },
+  "shared": {},
+  "expected": "value: '\n\n  starts'\n"
+ },
+ {
+  "data": {
+   "value": "ends\n\n"
+  },
+  "shared": {},
+  "expected": "value: 'ends\n\n\n  '\n"
+ },
+ {
+  "data": {
+   "value": "tab\tin"
+  },
+  "shared": {},
+  "expected": "value: \"tab\\tin\"\n"
+ },
+ {
+  "data": {
+   "value": "yes"
+  },
+  "shared": {},
+  "expected": "value: 'yes'\n"
+ },
+ {
+  "data": {
+   "value": "No"
+  },
+  "shared": {},
+  "expected": "value: 'No'\n"
+ },
+ {
+  "data": {
+   "value": "on"
+  },
+  "shared": {},
+  "expected": "value: 'on'\n"
+ },
+ {
+  "data": {
+   "value": "OFF"
+  },
+  "shared": {},
+  "expected": "value: 'OFF'\n"
+ },
+ {
+  "data": {
+   "value": "true"
+  },
+  "shared": {},
+  "expected": "value: 'true'\n"
+ },
+ {
+  "data": {
+   "value": "Null"
+  },
+  "shared": {},
+  "expected": "value: 'Null'\n"
+ },
+ {
+  "data": {
+   "value": "~"
+  },
+  "shared": {},
+  "expected": "value: '~'\n"
+ },
+ {
+  "data": {
+   "value": "1"
+  },
+  "shared": {},
+  "expected": "value: '1'\n"
+ },
+ {
+  "data": {
+   "value": "-12"
+  },
+  "shared": {},
+  "expected": "value: '-12'\n"
+ },
+ {
+  "data": {
+   "value": "1.5"
+  },
+  "shared": {},
+  "expected": "value: '1.5'\n"
+ },
+ {
+  "data": {
+   "value": "1e5"
+  },
+  "shared": {},
+  "expected": "value: 1e5\n"
+ },
+ {
+  "data": {
+   "value": "1.5e+3"
+  },
+  "shared": {},
+  "expected": "value: '1.5e+3'\n"
+ },
+ {
+  "data": {
+   "value": "0x1F"
+  },
+  "shared": {},
+  "expected": "value: '0x1F'\n"
+ },
+ {
+  "data": {
+   "value": "0o17"
+  },
+  "shared": {},
+  "expected": "value: 0o17\n"
+ },
+ {
+  "data": {
+   "value": "017"
+  },
+  "shared": {},
+  "expected": "value: '017'\n"
+ },
+ {
+  "data": {
+   "value": "0b101"
+  },
+  "shared": {},
+  "expected": "value: '0b101'\n"
+ },
+ {
+  "data": {
+   "value": "1:20"
+  },
+  "shared": {},
+  "expected": "value: '1:20'\n"
+ },
+ {
+  "data": {
+   "value": ".inf"
+  },
+  "shared": {},
+  "expected": "value: '.inf'\n"
+ },
+ {
+  "data": {
+   "value": ".NaN"
+  },
+  "shared": {},
+  "expected": "value: '.NaN'\n"
+ },
+ {
+  "data": {
+   "value": "2026-12-05"
+  },
+  "shared": {},
+  "expected": "value: '2026-12-05'\n"
+ },
+ {
+  "data": {
+   "value": "2026-12-05 10:00:00"
+  },
+  "shared": {},
+  "expected": "value: '2026-12-05 10:00:00'\n"
+ },
+ {
+  "data": {
+   "value": "="
+  },
+  "shared": {},
+  "expected": "value: '='\n"
+ },
+ {
+  "data": {
+   "value": "<<"
+  },
+  "shared": {},
+  "expected": "value: '<<'\n"
+ },
+ {
+  "data": {
+   "value": "é and ü"
+  },
+  "shared": {},
+  "expected": "value: é and ü\n"
+ },
+ {
+  "data": {
+   "value": "emoji 😀"
+  },
+  "shared": {},
+  "expected": "value: emoji 😀\n"
+ },
+ {
+  "data": {
+   "value": "\u0007bell"
+  },
+  "shared": {},
+  "expected": "value: \"\\abell\"\n"
+ },
+ {
+  "data": {
+   "value": "﻿bom"
+  },
+  "shared": {},
+  "expected": "value: \"\\uFEFFbom\"\n"
+ },
+ {
+  "data": {
+   "value": "nbsp here"
+  },
+  "shared": {},
+  "expected": "value: nbsp here\n"
+ },
+ {
+  "data": {
+   "value": "---"
+  },
+  "shared": {},
+  "expected": "value: '---'\n"
+ },
+ {
+  "data": {
+   "value": "..."
+  },
+  "shared": {},
+  "expected": "value: '...'\n"
+ },
+ {
+  "data": {
+   "value": "--- x"
+  },
+  "shared": {},
+  "expected": "value: '--- x'\n"
+ },
+ {
+  "data": {
+   "value": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+  },
+  "shared": {},
+  "expected": "value: word word word word word word word word word word word word word word word\n  word word word word word word word word word word word word word word word\n"
+ },
+ {
+  "data": {
+   "value": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word "
+  },
+  "shared": {},
+  "expected": "value: 'word word word word word word word word word word word word word word word\n  word word word word word word word word word word word word word word word '\n"
+ },
+ {
+  "data": {
+   "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "shared": {},
+  "expected": "value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+ },
+ {
+  "data": {
+   "value": "aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa \nnext"
+  },
+  "shared": {},
+  "expected": "value: \"aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa\\\n  \\ aaaa aaaa aaaa aaaa aaaa \\nnext\"\n"
+ },
+ {
+  "data": {
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy z"
+  },
+  "shared": {},
+  "expected": "value: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n  z\n"
+ },
+ {
+  "data": {
+   "value": "quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's quote's "
+  },
+  "shared": {},
+  "expected": "value: 'quote''s quote''s quote''s quote''s quote''s quote''s quote''s quote''s quote''s\n  quote''s quote''s quote''s quote''s quote''s quote''s '\n"
+ },
+ {
+  "data": {
+   "value": "\"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" "
+  },
+  "shared": {},
+  "expected": "value: '\"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\" \"double\"\n  \"double\" \"double\" \"double\" '\n"
+ },
+ {
+  "data": {
+   "value": "div(a, b) returns the whole quotient.\n"
+  },
+  "shared": {},
+  "expected": "value: 'div(a, b) returns the whole quotient.\n\n  '\n"
+ },
+ {
+  "data": {
+   "value": "multi\nline with ' quote\n"
+  },
+  "shared": {},
+  "expected": "value: 'multi\n\n  line with '' quote\n\n  '\n"
+ },
+ {
+  "data": {
+   "value": "line  two  spaces"
+  },
+  "shared": {},
+  "expected": "value: line  two  spaces\n"
+ },
+ {
+  "data": {
+   "value": "ends with space \n"
+  },
+  "shared": {},
+  "expected": "value: \"ends with space \\n\"\n"
+ },
+ {
+  "data": {
+   "value": "tab\nafter\tbreak"
+  },
+  "shared": {},
+  "expected": "value: \"tab\\nafter\\tbreak\"\n"
+ },
+ {
+  "data": [
+   "plain text"
+  ],
+  "shared": {},
+  "expected": "- plain text\n"
+ },
+ {
+  "data": [
+   "a: b"
+  ],
+  "shared": {},
+  "expected": "- 'a: b'\n"
+ },
+ {
+  "data": [
+   "key:value"
+  ],
+  "shared": {},
+  "expected": "- key:value\n"
+ },
+ {
+  "data": [
+   "- dash"
+  ],
+  "shared": {},
+  "expected": "- '- dash'\n"
+ },
+ {
+  "data": [
+   "-dash"
+  ],
+  "shared": {},
+  "expected": "- -dash\n"
+ },
+ {
+  "data": [
+   "# hash"
+  ],
+  "shared": {},
+  "expected": "- '# hash'\n"
+ },
+ {
+  "data": [
+   "a #b"
+  ],
+  "shared": {},
+  "expected": "- 'a #b'\n"
+ },
+ {
+  "data": [
+   "a#b"
+  ],
+  "shared": {},
+  "expected": "- a#b\n"
+ },
+ {
+  "data": [
+   "'quoted'"
+  ],
+  "shared": {},
+  "expected": "- '''quoted'''\n"
+ },
+ {
+  "data": [
+   "say \"hi\""
+  ],
+  "shared": {},
+  "expected": "- say \"hi\"\n"
+ },
+ {
+  "data": [
+   "it's"
+  ],
+  "shared": {},
+  "expected": "- it's\n"
+ },
+ {
+  "data": [
+   "[x]"
+  ],
+  "shared": {},
+  "expected": "- '[x]'\n"
+ },
+ {
+  "data": [
+   "{y}"
+  ],
+  "shared": {},
+  "expected": "- '{y}'\n"
+ },
+ {
+  "data": [
+   "x, y"
+  ],
+  "shared": {},
+  "expected": "- x, y\n"
+ },
+ {
+  "data": [
+   "?"
+  ],
+  "shared": {},
+  "expected": "- '?'\n"
+ },
+ {
+  "data": [
+   "? q"
+  ],
+  "shared": {},
+  "expected": "- '? q'\n"
+ },
+ {
+  "data": [
+   ":"
+  ],
+  "shared": {},
+  "expected": "- ':'\n"
+ },
+ {
+  "data": [
+   "&anchor"
+  ],
+  "shared": {},
+  "expected": "- '&anchor'\n"
+ },
+ {
+  "data": [
+   "*alias"
+  ],
+  "shared": {},
+  "expected": "- '*alias'\n"
+ },
+ {
+  "data": [
+   "!tag"
+  ],
+  "shared": {},
+  "expected": "- '!tag'\n"
+ },
+ {
+  "data": {
+   "n": 1,
+   "f": 1.5,
+   "neg": -3,
+   "t": true,
+   "f2": false,
+   "none": null
+  },
+  "shared": {},
+  "expected": "n: 1\nf: 1.5\nneg: -3\nt: true\nf2: false\nnone: null\n"
+ },
+ {
+  "data": {
+   "empty_list": [],
+   "empty_map": {},
+   "nested": {
+    "a": [
+     1,
+     [
+      2,
+      3
+     ],
+     {
+      "b": []
+     }
+    ]
+   }
+  },
+  "shared": {},
+  "expected": "empty_list: []\nempty_map: {}\nnested:\n  a:\n  - 1\n  - - 2\n    - 3\n  - b: []\n"
+ },
+ {
+  "data": [
+   [
+    1,
+    2
+   ],
+   [],
+   {},
+   [
+    []
+   ],
+   {
+    "k": [
+     {
+      "x": 1
+     },
+     {
+      "y": [
+       1
+      ]
+     }
+    ]
+   }
+  ],
+  "shared": {},
+  "expected": "- - 1\n  - 2\n- []\n- {}\n- - []\n- k:\n  - x: 1\n  - y:\n    - 1\n"
+ },
+ {
+  "data": {
+   "tasks": [
+    {
+     "id": "T.1",
+     "locked": "$ref:L",
+     "gates": "$ref:G"
+    },
+    {
+     "id": "T.2",
+     "locked": "$ref:L",
+     "gates": "$ref:G"
+    }
+   ]
+  },
+  "shared": {
+   "L": [],
+   "G": [
+    "scope",
+    "tests"
+   ]
+  },
+  "expected": "tasks:\n- id: T.1\n  locked: &id001 []\n  gates: &id002\n  - scope\n  - tests\n- id: T.2\n  locked: *id001\n  gates: *id002\n"
+ },
+ {
+  "data": {
+   "a": "$ref:M",
+   "b": "$ref:M",
+   "c": [
+    "$ref:M"
+   ]
+  },
+  "shared": {
+   "M": {
+    "k": "v"
+   }
+  },
+  "expected": "a: &id001\n  k: v\nb: *id001\nc:\n- *id001\n"
+ },
+ {
+  "data": {
+   "overlay": {
+    "tasks": [
+     {
+      "id": "CAL-05.1",
+      "title": "Divide whole numbers",
+      "phase": 1,
+      "kind": "implement",
+      "goal": "div(a, b) returns the whole quotient.\n",
+      "acceptance": [
+       "div(6, 3) returns 2"
+      ],
+      "covers": [
+       1
+      ],
+      "paths": [
+       "div.py",
+       "tests/test_div.py"
+      ],
+      "locked": "$ref:A",
+      "spec": "$ref:B",
+      "reqs": "$ref:C",
+      "gates": "$ref:D",
+      "tests": "test_div*.py",
+      "min_tests": 1,
+      "deps": [],
+      "parent": "CAL-05",
+      "priority": 50,
+      "max_turns": 40,
+      "splittable": false
+     },
+     {
+      "id": "CAL-05.2",
+      "title": "Refuse division by zero",
+      "phase": 1,
+      "kind": "implement",
+      "goal": "div(a, 0) raises ValueError.\n",
+      "acceptance": [
+       "div(1, 0) raises ValueError"
+      ],
+      "covers": [
+       2
+      ],
+      "paths": [
+       "div.py",
+       "tests/test_div_zero.py"
+      ],
+      "locked": "$ref:A",
+      "spec": "$ref:B",
+      "reqs": "$ref:C",
+      "gates": "$ref:D",
+      "tests": "test_div*.py",
+      "min_tests": 1,
+      "deps": [
+       "CAL-05.1"
+      ],
+      "parent": "CAL-05",
+      "priority": 50,
+      "max_turns": 40,
+      "splittable": false
+     }
+    ]
+   }
+  },
+  "shared": {
+   "A": [],
+   "B": [],
+   "C": [],
+   "D": [
+    "scope",
+    "locked",
+    "nostub",
+    "size",
+    "secrets",
+    "pinned",
+    "hastests",
+    "tests"
+   ]
+  },
+  "expected": "overlay:\n  tasks:\n  - id: CAL-05.1\n    title: Divide whole numbers\n    phase: 1\n    kind: implement\n    goal: 'div(a, b) returns the whole quotient.\n\n      '\n    acceptance:\n    - div(6, 3) returns 2\n    covers:\n    - 1\n    paths:\n    - div.py\n    - tests/test_div.py\n    locked: &id001 []\n    spec: &id002 []\n    reqs: &id003 []\n    gates: &id004\n    - scope\n    - locked\n    - nostub\n    - size\n    - secrets\n    - pinned\n    - hastests\n    - tests\n    tests: test_div*.py\n    min_tests: 1\n    deps: []\n    parent: CAL-05\n    priority: 50\n    max_turns: 40\n    splittable: false\n  - id: CAL-05.2\n    title: Refuse division by zero\n    phase: 1\n    kind: implement\n    goal: 'div(a, 0) raises ValueError.\n\n      '\n    acceptance:\n    - div(1, 0) raises ValueError\n    covers:\n    - 2\n    paths:\n    - div.py\n    - tests/test_div_zero.py\n    locked: *id001\n    spec: *id002\n    reqs: *id003\n    gates: *id004\n    tests: test_div*.py\n    min_tests: 1\n    deps:\n    - CAL-05.1\n    parent: CAL-05\n    priority: 50\n    max_turns: 40\n    splittable: false\n"
+ }
+]
