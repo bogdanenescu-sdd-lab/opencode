@@ -35,7 +35,7 @@ const SettingsFile = Schema.Struct({
   ),
   /**
    * Marks the commits OpenCode's agent makes with a trailer naming OpenCode and the model, such as
-   * `AI-Assisted: opencode anthropic/claude-sonnet-4`. Off unless present.
+   * `AI-Assisted: opencode example/model-1`. Off unless present.
    */
   commitTrailer: Schema.optionalKey(
     Schema.Struct({

@@ -1,3 +1,3 @@
 project: {name: X}
-model: {adapter: opencode, name: local/qwen3.8-27b}
+model: {adapter: opencode, name: example/model-1}
 ladder: {default: [{mode: guess}]}

@@ -34,9 +34,8 @@ contracts_dir: .harness/contracts        # a project may override any engine con
 
 model:
   adapter: opencode                      # opencode | (fake: dry runs)
-  name: ""                               # required: provider/model, a full model identifier; an alias is refused
-                                         # unless allow_alias
-  allow_alias: false
+  name: ""                               # required: <provider>/<model>, any model `opencode models` lists
+  allow_alias: false                     # true: also accept a name not written <provider>/<model>
   env_override: HARNESS_MODEL            # environment variable that overrides the name for one run
 
 adapters:
@@ -50,7 +49,7 @@ adapters:
     pinned_version: ""                   # when set, preflight FAILS if `opencode --version` differs
     smoke_test: false                    # preflight makes one tiny real call with the exact flags of a run
     extra_args: []
-    env_pass: []                         # besides OPENCODE_*: the key of your provider, e.g. [OPENAI_API_KEY]
+    env_pass: []                         # besides OPENCODE_*: your provider's key variable, e.g. [<PROVIDER>_API_KEY]
     timeout_seconds: 2700
     failure_patterns: {auth: [], limit: [], overflow: [], infra: []}   # added to the built-in ones
 

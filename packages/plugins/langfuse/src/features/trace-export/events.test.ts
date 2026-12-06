@@ -69,7 +69,7 @@ describe("toTraceEvent", () => {
         sessionID,
         assistantMessageID,
         agent: "build",
-        model: { id: "qwen3-coder", providerID: "lmstudio", variant: "fast" },
+        model: { id: "example-model", providerID: "lmstudio", variant: "fast" },
         started: 4_900,
       },
     })
@@ -79,7 +79,7 @@ describe("toTraceEvent", () => {
       messageID: assistantMessageID,
       agent: "build",
       provider: "lmstudio",
-      model: "qwen3-coder",
+      model: "example-model",
       variant: "fast",
       startedAt: 4_900,
     })
@@ -464,7 +464,7 @@ describe("subagents, automations and compactions", () => {
       data: {
         sessionID,
         reason: "auto",
-        model: { id: "qwen3-coder", providerID: "lmstudio" },
+        model: { id: "example-model", providerID: "lmstudio" },
         text: "The user fixed the login test",
         cost: 0.01,
         tokens,
@@ -474,7 +474,7 @@ describe("subagents, automations and compactions", () => {
     expect(withoutContent).toEqual({
       ...base,
       type: "compaction.ended",
-      model: { provider: "lmstudio", id: "qwen3-coder" },
+      model: { provider: "lmstudio", id: "example-model" },
       cost: 0.01,
       usage: { input: 100, output: 20, reasoning: 5, cacheRead: 40, cacheWrite: 2 },
     })

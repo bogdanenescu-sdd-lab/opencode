@@ -6,16 +6,16 @@ const provider = {
   id: "azure",
   settings: {},
   models: [
-    { id: "gpt-5", modelID: "GPT-5" },
-    { id: "gpt-5-mini", modelID: "gpt-5-mini" },
+    { id: "model-a", modelID: "MODEL-A" },
+    { id: "model-a-mini", modelID: "model-a-mini" },
     { id: "o3", modelID: "o3" },
   ],
 }
 const inventory = (location: string): AzureInventory => ({
   location,
   deployments: [
-    { name: "gpt-5", type: "DataZoneStandard" },
-    { name: "gpt-5-mini", type: "GlobalStandard" },
+    { name: "model-a", type: "DataZoneStandard" },
+    { name: "model-a-mini", type: "GlobalStandard" },
   ],
 })
 const found = (location: string): AzureLookup => ({ status: "found", inventory: inventory(location) })
@@ -54,7 +54,7 @@ describe("azureModelProblems", () => {
     expect(azureModelProblems({}, provider, inventory("swedencentral"))).toEqual([
       {
         providerID: "azure",
-        modelID: "gpt-5-mini",
+        modelID: "model-a-mini",
         reason: "its GlobalStandard deployment may process outside the EU",
       },
       { providerID: "azure", modelID: "o3", reason: "no deployment named o3" },

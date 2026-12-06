@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { buildReport, type UsageRecord } from "./domain.js"
 
-const local = { providerID: "local", id: "qwen" }
+const local = { providerID: "local", id: "model-a" }
 const hosted = { providerID: "opencode", id: "big-pickle" }
 const tokens = (input: number, output: number, reasoning: number, read: number, write: number) => ({
   input,

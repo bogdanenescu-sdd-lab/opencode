@@ -21,7 +21,7 @@ export const turnRow = (overrides: Partial<TurnRow> = {}): TurnRow => ({
   outcome: "succeeded",
   durationMs: 4_240,
   agent: "build",
-  models: ["qwen3-coder"],
+  models: ["example-model"],
   steps: 2,
   toolCalls: 1,
   errors: 0,

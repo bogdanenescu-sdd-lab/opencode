@@ -10,7 +10,7 @@ const row = (overrides: Partial<TurnRow> = {}): TurnRow => ({
   outcome: "succeeded",
   durationMs: 4_240,
   agent: "build",
-  models: ["qwen3-coder"],
+  models: ["example-model"],
   steps: 2,
   toolCalls: 1,
   errors: 0,
@@ -35,11 +35,11 @@ describe("turnLine", () => {
   test("a finished turn: time, how long it took, calls, tools, tokens, cost and model", () => {
     const result = line({ cost: 0.0042 }, 100)
     expect(result).toMatchObject({ mark: "✓", tone: "ok" })
-    expect(result.text).toBe("07:05:09    4.2s     2     1    2.6k  $0.0042 qwen3-coder")
+    expect(result.text).toBe("07:05:09    4.2s     2     1    2.6k  $0.0042 example-model")
   })
 
   test("a free model has a dash for its cost", () => {
-    expect(line({}, 100).text).toContain("       - qwen3-coder")
+    expect(line({}, 100).text).toContain("       - example-model")
   })
 
   test("a running turn counts up from its start instead of showing a duration", () => {

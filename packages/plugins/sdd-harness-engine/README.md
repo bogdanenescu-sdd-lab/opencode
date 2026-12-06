@@ -5,7 +5,7 @@ deterministic gates pass. It is being ported from gen-harness 1.14.2 one module 
 [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md), and every deliberate difference from gen-harness is listed
 in [sdd-harness/differences.md](../../../sdd-harness/differences.md).
 
-It doesn't depend on OpenCode; the `@sdd/harness` plugin drives it. The model always runs through OpenCode
+It doesn't depend on OpenCode; the `@sdd/project` plugin drives it. The model always runs through OpenCode
 (`opencode run`), one separate process per attempt.
 
 ## Command line
@@ -13,9 +13,18 @@ It doesn't depend on OpenCode; the `@sdd/harness` plugin drives it. The model al
 ```sh
 sdd-harness version                    # the engine's version and commit
 sdd-harness profiles                   # the installed stacks (sdd-stack-* packages next to this one)
+sdd-harness documents                  # the requirement, specification and decision documents, approved or draft
+sdd-harness approve [FILE ...] --by NAME   # a person approves them
 sdd-harness config [--json]            # the effective configuration of the project in the current folder
 sdd-harness --project DIR config       # ... of another project
+sdd-harness status [--cost | --json]   # where the run stands; --json feeds the project panel in OpenCode's terminal
+sdd-harness ui [--port 8787] [--no-open] [--read-only]   # the project's dashboard in a browser (src/dashboard)
+sdd-harness users list | add NAME [--role approver] | remove NAME   # the dashboard's accounts; one makes it ask for a login
 ```
+
+The dashboard answers only on this machine unless `--host` says otherwise; then actions are off unless
+`--allow-remote-actions` is given, it answers only to this machine's addresses and the names given with `--host-name`,
+and with accounts it should be served over HTTPS (`--tls-cert`, `--tls-key`).
 
 ## Configuration
 

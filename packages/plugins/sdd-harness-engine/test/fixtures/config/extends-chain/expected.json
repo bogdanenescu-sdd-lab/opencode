@@ -66,7 +66,7 @@
     "kind_defaults": {
       "doc": {
         "gates": "doc",
-        "model": "local/small-1",
+        "model": "example/small-1",
         "splittable": false
       },
       "implement": {
@@ -295,7 +295,7 @@
       },
       {
         "mode": "fix",
-        "model": "local/qwen3.8-27b-fix"
+        "model": "example/model-2"
       }
     ],
     "doc": [
@@ -337,7 +337,7 @@
     "adapter": "opencode",
     "allow_alias": false,
     "env_override": "HARNESS_MODEL",
-    "name": "local/qwen3.8-27b"
+    "name": "example/model-1"
   },
   "model_verify": {
     "default": []
@@ -347,7 +347,7 @@
   "planning": {
     "adapter": "",
     "auto_update": true,
-    "model": "local/qwen3.8-27b-plan"
+    "model": "example/model-3"
   },
   "poll_seconds": 600,
   "preflight": [],
@@ -366,7 +366,7 @@
   },
   "roles": {
     "pipeline": {
-      "model": "local/qwen3.8-27b",
+      "model": "example/model-1",
       "name": "DevOps engineer",
       "role": "release engineer",
       "topics": [

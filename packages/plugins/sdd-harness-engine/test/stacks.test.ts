@@ -86,7 +86,7 @@ describe("the web base", () => {
 
   test("on its own: init writes its rules and the project validates", async () => {
     const root = repository()
-    const written = await initProject(root, "web-base", "Shop")
+    const written = await initProject(root, "web-base", "Shop", "", false, "example/model-1")
     expect(written).toEqual(
       expect.arrayContaining(["_reference/rules/ui.md", "_reference/rules/database.md", "_reference/rules/identity.md", "_reference/stack/dependency-cruiser.cjs"]),
     )
@@ -96,7 +96,7 @@ describe("the web base", () => {
 
   test("its topic rules load only for the tasks they are about", async () => {
     const root = repository()
-    await initProject(root, "web-base", "Shop")
+    await initProject(root, "web-base", "Shop", "", false, "example/model-1")
     const cfg = await loadConfig(root)
     const loaded = (task: { kind: string; paths: string[]; topics?: string[] }) => load(root, cfg).filter((topic) => applies(topic, task)).map((topic) => topic.name).sort()
     expect(loaded({ kind: "implement", paths: ["app/src/main/java/com/acme/shop/orders/**"] })).toEqual([])
@@ -126,7 +126,7 @@ describe("the web base", () => {
       },
     })
     const root = repository()
-    await initProject(root, "web-base", "Shop")
+    await initProject(root, "web-base", "Shop", "", false, "example/model-1")
     mkdirSync(path.join(root, "deploy", "keycloak"), { recursive: true })
     writeFileSync(path.join(root, "deploy", "keycloak", "realm.json"), '{"realm": "shop", "clients": [{"clientId": "api", "secret": "${API_SECRET}", "name": "${client_api}"}]}')
     writeFileSync(path.join(root, "deploy", "keycloak", "dev-realm.json"), '{"realm": "shop", "users": [{"username": "alice"}]}')
@@ -182,7 +182,7 @@ describe("the web base", () => {
       ].join("\n"),
     )
     const root = repository()
-    await initProject(root, "web", "Shop", "", false, undefined, stacks)
+    await initProject(root, "web", "Shop", "", false, "example/model-1", stacks)
     const cfg = await loadConfig(root, { stacksDir: stacks })
     const sandbox = cfg.sandbox as Record<string, string[]>
     expect(sandbox.env_allow).toEqual(expect.arrayContaining(["PATH", "HOME", "PGHOST", "KEYCLOAK_URL", "QUARKUS_*"]))
@@ -195,7 +195,7 @@ describe("the web base", () => {
 describe("init with an installed stack", () => {
   test("python-unittest: its rules land in the project and the project validates", async () => {
     const root = repository()
-    const written = await initProject(root, "python-unittest", "Calculator", "calc")
+    const written = await initProject(root, "python-unittest", "Calculator", "calc", false, "example/model-1")
     expect(written).toEqual(expect.arrayContaining(["_reference/rules.md", "_reference/rules/tests.md", "_reference/rules/pipelines.md"]))
     const own = path.join(STACKS_DIR, "sdd-stack-python-unittest", "profile")
     expect(readFileSync(path.join(root, "_reference", "rules.md"), "utf8")).toBe(readFileSync(path.join(own, "rules.md"), "utf8"))
@@ -207,7 +207,7 @@ describe("init with an installed stack", () => {
 
   test("generic: the neutral rules and the pipeline rules", async () => {
     const root = repository()
-    const written = await initProject(root, "generic", "Demo")
+    const written = await initProject(root, "generic", "Demo", "", false, "example/model-1")
     expect(written).toEqual(expect.arrayContaining(["_reference/rules.md", "_reference/rules/pipelines.md"]))
     expect(existsSync(path.join(root, "_reference", "rules", "tests.md"))).toBe(false)
   })
@@ -224,7 +224,7 @@ describe("init with an installed stack", () => {
     writeFileSync(path.join(mine, "profile", "rules.md"), "# Rules of mine\n")
     expect(listProfiles(stacks)).toEqual(["generic", "mine"])
     const root = repository()
-    await initProject(root, "mine", "Demo", "", false, undefined, stacks)
+    await initProject(root, "mine", "Demo", "", false, "example/model-1", stacks)
     // Its own file from its own folder, generic's from generic's.
     expect(readFileSync(path.join(root, "_reference", "rules.md"), "utf8")).toBe("# Rules of mine\n")
     expect(readFileSync(path.join(root, "_reference", "rules", "pipelines.md"), "utf8")).toBe(
@@ -239,7 +239,7 @@ describe("init with an installed stack", () => {
     mkdirSync(path.join(stacks, "sdd-stack-broken"))
     writeFileSync(path.join(stacks, "sdd-stack-broken", "profile.yaml"), "scaffold:\n  files: {_reference/rules.md: rules.md}\n")
     const root = repository()
-    await expect(initProject(root, "broken", "Demo", "", false, undefined, stacks)).rejects.toThrow("scaffold file rules.md not found")
+    await expect(initProject(root, "broken", "Demo", "", false, "example/model-1", stacks)).rejects.toThrow("scaffold file rules.md not found")
     expect(existsSync(path.join(root, ".harness"))).toBe(false)
   })
 })

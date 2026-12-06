@@ -5,26 +5,34 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { make as makeAdapter } from "./adapters/index.js"
+import { OpenCodeAdapter } from "./adapters/opencode.js"
+import { namedModels } from "./config.js"
 import { BacklogError, load, type Task, validate as validateBacklog } from "./backlog.js"
 import { missing } from "./confine.js"
 import { ContextBuilder, digest, estimateTokens } from "./context.js"
-import { report } from "./costs.js"
+import { fixed, report, total } from "./costs.js"
 import { problems as documentProblems, waiting } from "./documents.js"
 import { ExecEnv, runCommand } from "./execenv.js"
 import { changes, describe, status as rulesStatus } from "./governance.js"
 import { scan } from "./layout.js"
 import type { Orchestrator } from "./orchestrator.js"
-import { approveRules } from "./review.js"
+import { approvable, approve, approveRules, isApproved } from "./review.js"
 import { enabled as signoffEnabled, sign, status as signoffStatus } from "./signoff.js"
-import { PlanError } from "./planning.js"
+import { PlanError, STAGE_IDS } from "./planning.js"
 import { problems as ruleProblems } from "./rules.js"
+import { NAMES } from "./stages.js"
 import { BLOCKED, CI_PENDING, RUNNING, SPLIT, State } from "./state.js"
 import { check as traceCheck, stale } from "./trace.js"
 import { isMapping } from "./yaml.js"
 
 export async function preflight(cfg: Record<string, unknown>, root: string) {
   const execenv = new ExecEnv(cfg, process.env, root)
-  const checks = [{ name: "git repository", cmd: "git rev-parse --git-dir" }, ...makeAdapter(root, cfg, execenv).preflightChecks()]
+  const adapter = makeAdapter(root, cfg, execenv)
+  const checks = [
+    { name: "git repository", cmd: "git rev-parse --git-dir" },
+    // With OpenCode, the CLI check also finds every model the project names (HX-18).
+    ...(adapter instanceof OpenCodeAdapter ? adapter.preflightChecks(namedModels(cfg)) : adapter.preflightChecks()),
+  ]
   let failures = 0
   const problem = missing(execenv.preset)
   if (problem) {
@@ -156,6 +164,44 @@ export function status(orch: Orchestrator, cost = false) {
   return 0
 }
 
+/**
+ * Where the project stands, as JSON for the project panel in OpenCode's terminal (HX-14): the planning stages, the
+ * backlog's tasks by status, what is running and at which ladder step, the next task and what was spent so far. The
+ * figures come from the same records as `status` and the same sums as `status --cost`.
+ */
+export function statusJson(orch: Orchestrator) {
+  const tasks = Object.values(orch.tasks)
+  const counts = Object.fromEntries(
+    [...new Set(tasks.map((task) => orch.state.status(task.id)))].sort().map((key) => [key, tasks.filter((task) => orch.state.status(task.id) === key).length]),
+  )
+  const running = orch.order().flatMap((task) => {
+    const record = orch.state.task(task.id)
+    if (record.status !== RUNNING) return []
+    const ladder = orch.eng.ladder(task)
+    return [{ id: task.id, title: task.title, step: String(ladder[record.attempts]?.mode ?? ""), attempt: record.attempts + 1, of: ladder.length }]
+  })
+  const next = orch.nextTask()
+  // The cost as `status --cost` writes it, which rounds half to even.
+  const spent = total(orch.state.entries())
+  console.log(
+    JSON.stringify({
+      stages: NAMES.map((name) => {
+        const id = STAGE_IDS[name] ?? ""
+        const record = orch.state.has(id) ? orch.state.task(id) : undefined
+        return { name, status: record?.status ?? "NOT_STARTED", attempts: record?.attempts ?? 0 }
+      }),
+      tasks: { total: tasks.length, counts },
+      running,
+      next: next ? { id: next.id, title: next.title } : null,
+      cost: spent === undefined ? null : { ...spent, cost_text: fixed(spent.cost_usd ?? 0, 2) },
+      runner: orch.state.runnerPid() || null,
+      // What this status is read from: a screen that shows it reads it again when one of them changes.
+      files: [orch.state.path, orch.state.ledgerPath, path.join(orch.root, String(orch.cfg.backlog))],
+    }),
+  )
+  return 0
+}
+
 export function showPrompt(orch: Orchestrator, taskId: string, mode = "") {
   const task = orch.tasks[taskId]
   if (!task) {
@@ -219,6 +265,33 @@ export async function rulesCommand(root: string, cfg: Record<string, unknown>, a
   else
     console.log(
       `${out.approved.length} rule change(s) approved by ${by.trim()}` +
+        (out.queued ? " (queued in the inbox: the running harness takes it in after its current task)" : ""),
+    )
+  return 0
+}
+
+/**
+ * The requirement, specification and decision documents a person approves, with where each stands (`documents`), or
+ * the approval of the named ones, every one not yet approved when none is named (`approve`). Added by the port
+ * (HX-13): gen-harness offered this on its dashboard only.
+ */
+export async function documentsCommand(root: string, cfg: Record<string, unknown>, action: "list" | "approve", files: string[], by: string) {
+  const all = approvable(root, cfg).sort()
+  if (action === "list") {
+    for (const rel of all) console.log(`${isApproved(root, rel, cfg) ? "approved" : "draft   "}  ${rel}`)
+    if (all.length === 0) console.log("no requirement, specification or decision document yet")
+    return 0
+  }
+  if (!by.trim()) {
+    console.error("error: --by NAME is required: an approval carries the name of the person who gave it")
+    return 2
+  }
+  const state = new State(path.join(root, String(cfg.state_dir)))
+  const out = await approve(root, cfg, state, files.length > 0 ? files : undefined, by, Boolean(state.runnerPid()))
+  if (out.approved.length === 0) console.log("nothing to approve: every document named is approved already")
+  else
+    console.log(
+      `approved by ${by.trim()}: ${out.approved.join(", ")}` +
         (out.queued ? " (queued in the inbox: the running harness takes it in after its current task)" : ""),
     )
   return 0

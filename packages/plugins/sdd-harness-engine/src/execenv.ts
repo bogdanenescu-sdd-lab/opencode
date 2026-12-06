@@ -12,6 +12,7 @@
 //
 // Commands run in their own process group; on a timeout the whole group is killed, so no build tool is left behind.
 
+import { forget, track } from "./children.js"
 import { spawn } from "node:child_process"
 import { homedir } from "node:os"
 import { command as confined, resolve } from "./confine.js"
@@ -34,6 +35,7 @@ export interface Completed {
 export function runCommand(cmd: string, cwd: string, timeoutSeconds: number, env: Record<string, string>) {
   return new Promise<Completed>((resolve) => {
     const child = spawn("/bin/sh", ["-c", cmd], { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] })
+    track(child.pid)
     const stdout: Buffer[] = []
     const stderr: Buffer[] = []
     child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk))
@@ -44,6 +46,7 @@ export function runCommand(cmd: string, cwd: string, timeoutSeconds: number, env
       killGroup(child.pid)
     }, timeoutSeconds * 1000)
     child.on("close", (code, signal) => {
+      forget(child.pid)
       clearTimeout(timer)
       const out = Buffer.concat(stdout).toString("utf8")
       if (timedOut) resolve({ returncode: TIMEOUT_CODE, stdout: out, stderr: `${TIMEOUT_TEXT} ${Math.trunc(timeoutSeconds)}s` })

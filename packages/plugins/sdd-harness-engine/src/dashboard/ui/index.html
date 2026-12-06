@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1 id="project">Harness</h1>
+      <p id="meta" class="muted"></p>
+    </div>
+  </div>
+  <div class="pills">
+    <span id="run-pill" class="pill">idle</span>
+    <span id="ledger-pill" class="pill">ledger</span>
+    <span id="rules-pill" class="pill">rules</span>
+    <button id="theme" class="ghost" type="button" title="Switch between the system, light and dark theme">Theme: system</button>
+    <button id="pause" class="ghost" type="button" aria-pressed="false">Pause</button>
+    <span id="user" class="pill" hidden></span>
+    <button id="logout" class="ghost" type="button" hidden>Log out</button>
+    <span id="updated" class="muted small"></span>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="banner" hidden></div>
+
+  <section aria-label="Stages">
+    <ol id="stages" class="stages"></ol>
+  </section>
+
+  <section id="tiles" class="tiles" aria-label="Summary"></section>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    <button role="tab" data-tab="backlog" aria-selected="true">Backlog</button>
+    <button role="tab" data-tab="graph" aria-selected="false">Dependency graph</button>
+    <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+    <button role="tab" data-tab="cost" aria-selected="false">Tokens and cost</button>
+  </nav>
+
+  <section id="tab-plan" class="panel" role="tabpanel" hidden>
+    <div id="plan-next" class="next"></div>
+    <div id="rules-box" class="card rules-box" hidden>
+      <h3>Rules changed: a person must approve them</h3>
+      <p class="muted small">What tells the model how to work, and what decides whether its work is accepted, differs from what was approved. Nothing runs until someone reviews and approves the change.</p>
+      <div id="rules-changes"></div>
+      <div class="actions" id="rules-actions"></div>
+    </div>
+    <div id="signoff-box" class="card rules-box" hidden>
+      <h3>A finished phase waits for your review</h3>
+      <p class="muted small">Every task of the phase passed its gates. The next phase starts when a person has read the result and signs it off.</p>
+      <div class="actions" id="signoff-actions"></div>
+    </div>
+    <div class="plan">
+      <div class="plan-col">
+        <div class="card">
+          <h3>Submit a requirement</h3>
+          <p id="readonly-note" class="muted" hidden>This dashboard is read-only. Start it without <code>--read-only</code> on this machine to submit requirements.</p>
+          <form id="req-form" autocomplete="off">
+            <label>Your name
+              <input id="who" name="author" type="text" maxlength="80" required placeholder="Who is submitting or approving">
+            </label>
+            <fieldset>
+              <legend>Kind</legend>
+              <label class="radio"><input type="radio" name="kind" value="business" checked> Business <span class="muted small">what users and the organisation need</span></label>
+              <label class="radio"><input type="radio" name="kind" value="technical"> Technical <span class="muted small">constraints: integration, performance, security, operations</span></label>
+            </fieldset>
+            <label>Title
+              <input id="req-title" name="title" type="text" maxlength="140" required placeholder="One line that names the need">
+            </label>
+            <label>Requirement
+              <textarea id="req-body" name="body" rows="8" maxlength="20000" required placeholder="Describe it in your own words: who needs it, what must happen, how you would know it works."></textarea>
+            </label>
+            <div class="form-foot">
+              <span id="req-msg" class="small" role="status"></span>
+              <button id="req-send" class="primary" type="submit">Submit requirement</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 id="subs-title">Submitted</h3>
+          <div id="subs"></div>
+        </div>
+      </div>
+      <div class="plan-col">
+        <div class="card">
+          <h3>From requirements to a backlog</h3>
+          <label class="inline">Planning model
+            <input id="plan-model" type="text" list="plan-models" autocomplete="off" spellcheck="false">
+            <datalist id="plan-models"></datalist>
+          </label>
+          <p id="plan-model-note" class="muted small"></p>
+          <div id="plan-actions" class="actions"></div>
+          <ol id="plan-steps" class="steps"></ol>
+        </div>
+        <div class="card">
+          <h3 id="job-title">Job output</h3>
+          <pre id="job-log" class="log"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-backlog" class="panel" role="tabpanel">
+    <div id="phases" class="phases"></div>
+    <div class="toolbar">
+      <div id="filters" class="chips" role="group" aria-label="Filter by status"></div>
+      <input id="search" type="search" placeholder="Search id, title, slice" aria-label="Search tasks">
+    </div>
+    <div class="table-wrap">
+      <table id="tasks">
+        <thead><tr>
+          <th>Task</th><th>Status</th><th>Kind</th><th>Phase</th><th>Slice</th><th>Attempts</th>
+          <th class="num">Tokens</th><th class="num">Cost</th><th>Depends on</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="empty" class="muted" hidden>No task matches.</p>
+    </div>
+  </section>
+
+  <section id="tab-graph" class="panel" role="tabpanel" hidden>
+    <p class="muted small">Tasks left to right in the order their dependencies allow. Select a task for its detail.</p>
+    <div id="legend" class="legend"></div>
+    <div class="graph-wrap"><svg id="graph" role="img" aria-label="Task dependency graph"></svg></div>
+  </section>
+
+  <section id="tab-activity" class="panel" role="tabpanel" hidden>
+    <p class="muted small">The ledger, newest first. Every entry is written by the harness and chained to the one before.</p>
+    <ol id="feed" class="feed"></ol>
+  </section>
+
+  <section id="tab-cost" class="panel" role="tabpanel" hidden>
+    <div id="cost" class="cost"></div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" aria-label="Task detail" hidden>
+  <div class="drawer-head">
+    <div>
+      <h2 id="d-title"></h2>
+      <p id="d-sub" class="muted small"></p>
+    </div>
+    <button id="d-close" class="ghost" type="button" aria-label="Close">Close</button>
+  </div>
+  <div id="d-body" class="drawer-body"></div>
+</aside>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="viewer-box" role="dialog" aria-modal="true" aria-labelledby="v-title">
+    <div class="drawer-head">
+      <h2 id="v-title"></h2>
+      <div>
+        <button id="v-edit" class="ghost" type="button" hidden>Edit</button>
+        <button id="v-save" class="primary" type="button" hidden>Save as draft</button>
+        <button id="v-raw" class="ghost" type="button" hidden>Raw</button>
+        <button id="v-close" class="ghost" type="button">Close</button>
+      </div>
+    </div>
+    <div id="v-body" class="viewer-body"></div>
+  </div>
+</div>
+
+<div id="login" class="viewer" hidden>
+  <form id="login-form" class="login-box" autocomplete="on">
+    <h2>Log in</h2>
+    <p class="muted small">This project has accounts: what you submit or approve is recorded under your name.</p>
+    <label>Name <input id="login-name" name="username" type="text" maxlength="80" required autocomplete="username"></label>
+    <label>Password <input id="login-password" name="password" type="password" maxlength="200" required autocomplete="current-password"></label>
+    <p id="login-error" class="bad small" hidden></p>
+    <button class="primary" type="submit">Log in</button>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

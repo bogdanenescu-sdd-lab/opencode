@@ -78,7 +78,7 @@ const spans = [
     attributes: {
       ...shared,
       "langfuse.observation.type": "generation",
-      "langfuse.observation.model.name": "qwen3-coder-30b",
+      "langfuse.observation.model.name": "example-model-30b",
       "langfuse.observation.model.parameters": JSON.stringify({ temperature: 0.2, provider: "ollama" }),
       "langfuse.observation.usage_details": JSON.stringify({
         input: 1200,
@@ -122,7 +122,7 @@ const spans = [
       "langfuse.observation.type": "generation",
       "langfuse.observation.level": "ERROR",
       "langfuse.observation.status_message": "Context length exceeded",
-      "langfuse.observation.model.name": "qwen3-coder-30b",
+      "langfuse.observation.model.name": "example-model-30b",
       "langfuse.observation.usage_details": JSON.stringify({ input: 5000, output: 0, total: 5000 }),
     },
   }),
@@ -183,7 +183,7 @@ check("step 1 is a generation", String(generation?.type).toUpperCase() === "GENE
 check("tool call is a TOOL observation", String(read1?.type).toUpperCase() === "TOOL")
 check("session id is mapped", generation?.sessionId === sessionId)
 check("parent links survive", generation?.parentObservationId === root && read1?.parentObservationId === step1)
-check("model name is mapped", generation?.model === "qwen3-coder-30b")
+check("model name is mapped", generation?.model === "example-model-30b")
 check("input and output tokens are mapped", usage.input === 1200 && usage.output === 340)
 check("custom usage keys survive (reasoning, cache_read)", usage.reasoning === 50 && usage.cache_read === 800)
 check("cost details are mapped", Number(generation?.totalCost) > 0)

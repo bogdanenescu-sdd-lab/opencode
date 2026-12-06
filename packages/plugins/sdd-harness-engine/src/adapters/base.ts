@@ -3,6 +3,7 @@
 //
 // Failure kinds an adapter may report (failures.ts): AUTH, LIMIT, INFRA, or none; an overflow has its own flag.
 
+import { forget, track } from "../children.js"
 import { spawn } from "node:child_process"
 import { closeSync, openSync } from "node:fs"
 import { constants } from "node:os"
@@ -116,6 +117,7 @@ export function runProcess(input: {
       detached: true,
       stdio: [input.stdin === undefined ? "ignore" : "pipe", out, out],
     })
+    track(child.pid)
     if (input.stdin !== undefined) child.stdin?.end(input.stdin)
     const state = { timedOut: false, kill: undefined as ReturnType<typeof setTimeout> | undefined }
     const timer = setTimeout(() => {
@@ -124,6 +126,7 @@ export function runProcess(input: {
       state.kill = setTimeout(() => signalGroup(child.pid, "SIGKILL"), (input.graceSeconds ?? 30) * 1000)
     }, input.timeoutSeconds * 1000)
     const done = (code: number) => {
+      forget(child.pid)
       clearTimeout(timer)
       clearTimeout(state.kill)
       closeSync(out)

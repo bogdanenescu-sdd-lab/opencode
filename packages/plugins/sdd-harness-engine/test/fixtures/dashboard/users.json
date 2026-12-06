@@ -1,0 +1,14 @@
+{
+  "Ana Pop": {
+    "hash": "aee16dbbab87b770b639b9063663f68198fc0cf1ee464f6c3f1cdddaa8a05443",
+    "role": "approver",
+    "rounds": 1000,
+    "salt": "efa006b2ceeaa116feceb3eb6b275ef8"
+  },
+  "Dan": {
+    "hash": "8a4c633f7d05ad4c9b35d0f573d54c7833f9d7dc4a1c1cbfd9f46d7beb1c35a2",
+    "role": "submitter",
+    "rounds": 1000,
+    "salt": "f4463555cdd2a4de947f4b6f3e1f0580"
+  }
+}

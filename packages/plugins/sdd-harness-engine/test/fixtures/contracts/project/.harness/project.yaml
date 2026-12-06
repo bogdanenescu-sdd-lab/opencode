@@ -6,7 +6,7 @@ project:
   vars: {}
 model:
   adapter: opencode
-  name: local/qwen3.8-27b
+  name: example/model-1
 isolation:
   mode: worktree
   link: []

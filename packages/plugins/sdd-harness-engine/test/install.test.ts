@@ -49,7 +49,7 @@ describe.skipIf(!process.env.SDD_OPENCODE_BIN)("an installed harness", () => {
     mkdirSync(project)
     const env = { HOME: home, PATH: `${path.join(home, ".opencode", "bin")}:/usr/bin:/bin:/usr/sbin:/sbin`, LANG: "en_US.UTF-8" }
     const git = "git -c user.name=t -c user.email=t@t"
-    expect(sh(`git init -q -b main && ${git} commit -q --allow-empty -m start && sdd-harness init --profile python-unittest --name Calc --package calc`, project, env).code).toBe(0)
+    expect(sh(`git init -q -b main && ${git} commit -q --allow-empty -m start && sdd-harness init --profile python-unittest --name Calc --package calc --model example/model-1`, project, env).code).toBe(0)
     writeFileSync(
       path.join(project, "03_backlog", "backlog.yaml"),
       'version: 1\ntasks:\n  - id: CAL-01\n    title: Add two numbers\n    phase: 1\n    kind: implement\n    goal: add(a, b) returns the sum of a and b.\n    acceptance:\n      - "add(1, 2) returns 3"\n    paths: [calc.py, tests/**]\n    tests: test_calc.py\n    splittable: false\n',

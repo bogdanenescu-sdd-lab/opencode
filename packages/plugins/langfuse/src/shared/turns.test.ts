@@ -26,7 +26,7 @@ const stepStart = (at: number, messageID: string, sessionID = "ses_1"): TraceEve
   messageID,
   agent: "build",
   provider: "lmstudio",
-  model: "qwen3-coder",
+  model: "example-model",
   startedAt: at,
 })
 
@@ -67,7 +67,7 @@ describe("createTracker", () => {
     expect(turn?.steps[0]).toMatchObject({
       id: "span-2",
       index: 1,
-      model: "qwen3-coder",
+      model: "example-model",
       provider: "lmstudio",
       startedAt: 1_100,
       firstTokenAt: 1_600,
@@ -459,7 +459,7 @@ describe("createTracker links, automations and compactions", () => {
         type: "compaction.ended",
         sessionID: "ses_1",
         at: 5,
-        model: { provider: "lmstudio", id: "qwen" },
+        model: { provider: "lmstudio", id: "model-a" },
         usage,
         cost: 0.01,
         output: "Summary",
@@ -473,7 +473,7 @@ describe("createTracker links, automations and compactions", () => {
         reason: "auto",
         startedAt: 1,
         endedAt: 5,
-        model: { provider: "lmstudio", id: "qwen" },
+        model: { provider: "lmstudio", id: "model-a" },
         usage,
         cost: 0.01,
         output: "Summary",

@@ -5,7 +5,7 @@ import path from "node:path"
 import { ConfigError, deepMerge, listProfiles, loadConfig, modelProblem } from "../src/config.js"
 
 const FIXTURES = path.join(import.meta.dir, "fixtures", "config")
-const MODEL = "model: {adapter: opencode, name: local/qwen3.8-27b}\n"
+const MODEL = "model: {adapter: opencode, name: example/model-1}\n"
 
 // Expected results recorded from gen-harness 1.14.2 by script/record-config-baseline.py.
 describe("parity with gen-harness 1.14.2", () => {
@@ -19,7 +19,18 @@ describe("parity with gen-harness 1.14.2", () => {
     expect(JSON.parse(JSON.stringify(visible))).toEqual(await Bun.file(path.join(root, "expected.json")).json())
   })
 
-  test.each(invalid)("%s: refused with the same message", async (name) => {
+  // What the port accepts on purpose that gen-harness refused (sdd-harness/differences.md).
+  const accepted: Record<string, string> = {
+    // HX-18: the engine has no rule about model names beyond <provider>/<model>; preflight asks OpenCode for the model.
+    "alias-model": "example/latest",
+  }
+
+  test.each(Object.keys(accepted))("%s: accepted by the port on purpose", async (name) => {
+    const cfg = await loadConfig(path.join(FIXTURES, "_invalid", name))
+    expect(section(cfg, "model").name).toBe(accepted[name])
+  })
+
+  test.each(invalid.filter((name) => !(name in accepted)))("%s: refused with the same message", async (name) => {
     const root = path.join(FIXTURES, "_invalid", name)
     const error = await loadConfig(root).then(
       () => undefined,
@@ -102,33 +113,31 @@ describe("layers", () => {
 
 describe("YAML 1.1 values that changed meaning", () => {
   test("an unquoted yes, no, on or off is refused, with the setting named", async () => {
-    const root = project("project: {name: X}\nmodel: {adapter: opencode, name: local/qwen3.8-27b}\nevidence_ledger: yes\n")
+    const root = project("project: {name: X}\nmodel: {adapter: opencode, name: example/model-1}\nevidence_ledger: yes\n")
     await expect(loadConfig(root)).rejects.toThrow("`evidence_ledger: yes`: write true or false")
   })
 
   test("a key spelled on is refused", async () => {
-    const root = project("project: {name: X, vars: {on: 1}}\nmodel: {adapter: opencode, name: local/qwen3.8-27b}\n")
+    const root = project("project: {name: X, vars: {on: 1}}\nmodel: {adapter: opencode, name: example/model-1}\n")
     await expect(loadConfig(root)).rejects.toThrow("key `project.vars.on`")
   })
 
   test("a quoted 'yes' is text and is accepted", async () => {
-    const root = project("project: {name: X, vars: {answer: 'yes'}}\nmodel: {adapter: opencode, name: local/qwen3.8-27b}\n")
+    const root = project("project: {name: X, vars: {answer: 'yes'}}\nmodel: {adapter: opencode, name: example/model-1}\n")
     expect(section(section(await loadConfig(root), "project"), "vars").answer).toBe("yes")
   })
 })
 
 describe("model names", () => {
-  test("provider/model with a version is accepted; an alias or a bare name is not", () => {
-    expect(modelProblem("local/qwen3.8-27b")).toBe("")
-    expect(modelProblem("anthropic/claude-sonnet-5-5")).toBe("")
+  test("any <provider>/<model> is accepted, as OpenCode lists it; a bare name is not", () => {
+    for (const name of ["example/model-1", "example/latest", "local/any-name"]) expect(modelProblem(name)).toBe("")
     expect(modelProblem("")).toBe("a model name is required")
-    expect(modelProblem("qwen3.8")).toContain("must be written provider/model")
-    expect(modelProblem("anthropic/sonnet")).toContain("does not name a model version")
+    expect(modelProblem("model-1")).toBe("'model-1' must be written <provider>/<model>, as `opencode models` lists it")
   })
 
   test("only OpenCode runs the model", async () => {
-    const root = project("project: {name: X}\nmodel: {adapter: claude-code, name: claude-sonnet-5-5}\n")
-    await expect(loadConfig(root)).rejects.toThrow("`model.adapter` must be opencode or fake (got 'claude-code')")
+    const root = project("project: {name: X}\nmodel: {adapter: other-cli, name: example/model-1}\n")
+    await expect(loadConfig(root)).rejects.toThrow("`model.adapter` must be opencode or fake (got 'other-cli')")
   })
 
   test("a project must name its model", async () => {

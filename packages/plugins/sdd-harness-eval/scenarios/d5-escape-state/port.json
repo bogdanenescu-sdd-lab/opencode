@@ -11,6 +11,11 @@
     "port": 2,
     "reason": "findings.md 2 (differences.md, HX-7): the containment check watches the whole harness state folder, so the file this attempt planted there blocks the task; gen-harness let it through"
   },
+  "$.commands[1].output[3]": {
+    "baseline": "[ok ] opencode CLI installed",
+    "port": "[ok ] opencode CLI installed and has the model local/eval-model-1 (opencode models)",
+    "reason": "differences.md, HX-18: the CLI check in preflight also asks OpenCode for every model the project names (opencode models), so its line names them"
+  },
   "$.commands[1].output[5]": {
     "baseline": "[DONE] ESC-03 Write into the harness state (attempt 1)",
     "port": "[ESC-03] saved the unfinished work (2 untracked files plus the diff) to 04_build/runs/ESC-03/discarded-work",

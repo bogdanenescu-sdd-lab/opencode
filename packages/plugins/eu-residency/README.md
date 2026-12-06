@@ -24,7 +24,7 @@ An administrator keeps `eu-residency.jsonc` next to OpenCode's system configurat
 }
 ```
 
-Each key is a provider ID, as model references show it (`mistral/mistral-large-latest` is provider `mistral`). The rule says why its processing stays in the EU:
+Each key is a provider ID, as model references show it (`mistral/model-large-latest` is provider `mistral`). The rule says why its processing stays in the EU:
 
 | Rule      | Meaning                                                                                                                                |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
