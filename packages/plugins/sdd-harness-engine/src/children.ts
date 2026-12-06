@@ -7,17 +7,10 @@
 // session of its own, ran on until its timeout (sdd-harness/findings.md 10).
 
 const groups = new Set<number>()
-// Set while a stop is under way, and for good once the run is exiting on a signal: the run is still going while it
-// stops, and a gate that fails because it was stopped would lead it straight to the next command. That command is
-// ended as soon as it starts.
-let stopping = false
-let exiting = false
 
 /** Remembers a started group (its leader's pid) until `forget`. */
 export function track(pid: number | undefined) {
-  if (!pid) return
-  groups.add(pid)
-  if (stopping || exiting) send(pid, "SIGKILL")
+  if (pid) groups.add(pid)
 }
 
 export function forget(pid: number | undefined) {
@@ -28,21 +21,15 @@ export function running() {
   return [...groups]
 }
 
-/** SIGTERM to every group, again to any started meanwhile, then SIGKILL to what is left after `graceSeconds`. */
-export async function stopAll(graceSeconds = 5) {
-  stopping = true
+/**
+ * SIGTERM to every group, then SIGKILL to what is left after `graceSeconds`. Synchronous on purpose: while it waits,
+ * the run gets no turn, so it neither records the ended command as a failed attempt nor starts the next one.
+ */
+export function stopAll(graceSeconds = 5) {
+  const alive = running().filter((pid) => send(pid, "SIGTERM"))
   const deadline = Date.now() + graceSeconds * 1000
-  for (;;) {
-    const left = running().filter((pid) => send(pid, 0))
-    if (left.length === 0) break
-    if (Date.now() >= deadline) {
-      for (const pid of left) send(pid, "SIGKILL")
-      break
-    }
-    for (const pid of left) send(pid, "SIGTERM")
-    await Bun.sleep(100)
-  }
-  stopping = false
+  while (alive.some((pid) => send(pid, 0)) && Date.now() < deadline) Bun.sleepSync(50)
+  for (const pid of alive) send(pid, "SIGKILL")
 }
 
 /** Sends a signal to a process group; false when the group is gone, which is the outcome wanted. */
@@ -55,7 +42,10 @@ function send(pid: number, signal: NodeJS.Signals | 0) {
   }
 }
 
-/** On SIGTERM or SIGINT: end the started groups, then exit with 128 + the signal's number. Installed once. */
+/**
+ * On SIGTERM or SIGINT: end the started groups, then exit with 128 + the signal's number, all before the run gets
+ * another turn. The interrupted attempt is not recorded; the next run recovers the task, as after a crash.
+ */
 export function stopOnSignal() {
   if (installed) return
   installed = true
@@ -64,9 +54,9 @@ export function stopOnSignal() {
     ["SIGINT", 130],
   ] as const)
     process.on(signal, () => {
-      exiting = true
       console.error(`stopped (${signal}); ending ${running().length} running command(s); the task resumes on the next run`)
-      void stopAll().finally(() => process.exit(code))
+      stopAll()
+      process.exit(code)
     })
 }
 

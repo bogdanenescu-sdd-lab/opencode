@@ -30,20 +30,13 @@ describe("the started process groups", () => {
     track(polite.pid)
     track(stubborn.pid)
     expect(running()).toEqual([polite.pid, stubborn.pid])
-    await stopAll(1)
+    stopAll(1)
     await Promise.all([polite.exited, stubborn.exited])
     expect([alive(polite.pid), alive(stubborn.pid)]).toEqual([false, false])
     // The engine forgets a group when its process closes (execenv, adapters/base); here the test does.
     forget(polite.pid)
     forget(stubborn.pid)
     expect(running()).toEqual([])
-    // A stop that has ended leaves new groups alone (a test process runs many files).
-    const later = Bun.spawn(["sh", "-c", "sleep 30"], { detached: true })
-    track(later.pid)
-    await Bun.sleep(300)
-    expect(alive(later.pid)).toBe(true)
-    later.kill("SIGKILL")
-    forget(later.pid)
   })
 })
 
