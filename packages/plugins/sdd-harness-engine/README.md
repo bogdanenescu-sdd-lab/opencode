@@ -26,7 +26,8 @@ a list. A profile is a path relative to the project, or the name of an installed
 ([sdd-stack-python-unittest](../sdd-stack-python-unittest/README.md)), `web-base`, the shared base of the web stacks
 ([sdd-stack-web-base](../sdd-stack-web-base/README.md)), `quarkus-quinoa`
 ([sdd-stack-quarkus-quinoa](../sdd-stack-quarkus-quinoa/README.md)), `spring`
-([sdd-stack-spring](../sdd-stack-spring/README.md)), or `dotnet` ([sdd-stack-dotnet](../sdd-stack-dotnet/README.md)).
+([sdd-stack-spring](../sdd-stack-spring/README.md)), `dotnet` ([sdd-stack-dotnet](../sdd-stack-dotnet/README.md)), or `node`
+([sdd-stack-node](../sdd-stack-node/README.md)).
 
 ## Tests
 

@@ -1,0 +1,185 @@
+# Stack profile: Node.js 26 + NestJS (TypeScript) + a React/TypeScript web UI (Vite) + PostgreSQL (SQL through pg,
+# node-pg-migrate) + Keycloak, vertical slices, in one npm workspace (api/ and web/, one lock file at the root).
+# PostgreSQL, Keycloak and the React UI come from the shared base (web-base); this profile adds the back end and every
+# setting that names a folder of the application. A project with another layout overrides the commands and the slice
+# roots in its project.yaml.
+#
+# What this profile enforces without any project configuration (besides the base's database, identity and UI gates):
+#   architecture  dependency-cruiser rules for api/ and web/, installed by the scaffold task from _reference/stack/ and
+#                 locked for every later task; `arch` is required on code tasks
+#   slices        a task names one slice and may only write inside it (plus migrations)
+#   security      secrets and pinned-version gates on every code task, npm audit and SBOM at each phase gate
+#   structure     the `layout` gate: inside `api/`, `web/` and `deploy/` every file has exactly one role
+#   format        Prettier applied before the gates, then checked
+#   one stack     the `uistack` gate over the whole workspace's lock file: NestJS, React and their companions each
+#                 installed once, in one version; no second HTTP framework, no ORM or query builder, no Testcontainers
+#   migrations    node-pg-migrate SQL migrations are newer than every existing one and never change once they exist
+#   tests         a test file of finished work changes only when a task names it; the `coverage` gate: at least 80% of
+#                 the lines a back-end task changed are run by the test suite (lcov)
+
+extends: web-base
+
+backlog_rules:
+  gate_profiles:
+    # setup is checked like a feature: the model writes the backlog, so a lighter list here would be a way around
+    scaffold:    [scope, layout, locked, nostub, size, secrets, pinned, uistack, migrations, realm, hastests, format, compile, tests, arch, suite, coverage, ui]
+    test-first:  [scope, layout, locked, secrets, format, compile, red]
+    slice:       [scope, layout, locked, nostub, size, secrets, pinned, uistack, migrations, realm, hastests, format, compile, tests, arch, suite, coverage]
+    ui:          [scope, layout, locked, nostub, size, secrets, pinned, uistack, hastests, ui]
+    doc:         [scope, locked, headings]
+    pipeline:    [scope, layout, locked, secrets, cipipeline]      # the DevOps role: GitLab CI/CD
+    phase:       [full, audit, sbom]
+  kind_defaults:
+    scaffold:    {gates: scaffold, max_turns: 60, splittable: false}
+    test-first:  {gates: test-first, expect: red, max_turns: 35, splittable: false, min_tests: 4}
+    implement:   {gates: slice}
+    integration: {gates: slice}
+    ui:          {gates: ui, max_turns: 45}
+    doc:         {gates: doc, max_turns: 30, splittable: false}
+    pipeline:    {gates: pipeline, max_turns: 30, splittable: false}
+    verify:      {gates: phase}
+  required_gates:
+    implement:   [layout, arch, secrets, uistack]
+    integration: [layout, arch, secrets, uistack]
+    scaffold:    [layout, arch, uistack]
+    test-first:  [layout]
+    pipeline:    [layout, secrets, cipipeline]
+    ui:          [layout, ui, uistack, secrets]
+  protected_test_paths: ["api/test/**"]   # test helpers and fixtures of finished work
+  always_locked+:                         # installed by the scaffold task, then fixed for everyone else
+    - "api/.dependency-cruiser.cjs"
+    - "web/.dependency-cruiser.cjs"
+  scope_limits: {max_paths: 8, min_depth: 3, exempt_kinds: [scaffold, doc, pipeline, verify]}
+  slices:
+    enabled: true
+    roots:
+      - "api/src/features/{slice}/**"
+      - "web/src/features/{slice}/**"
+      - "web/e2e/{slice}/**"
+    shared_paths+:
+      - "api/migrations/**"
+
+# The fixed structure of the application. A slice is the name of a specification file (02_specs/output/<slice>.md);
+# `shared` is the one slice without a specification. Add a role in project.yaml with `layout: {roles+: [...]}`.
+# The base's roles (pipeline, realm, deployment) come first; the first role a file matches decides.
+layout:
+  enforce: true
+  managed_roots+: [api, web]
+  extra_slices: [shared]
+  roles+:
+    # back end
+    - {role: api-boundaries,    pattern: "api/.dependency-cruiser.cjs"}
+    - {role: api-configuration, pattern: "api/*"}
+    - {role: api-configuration, pattern: "api/.*"}
+    - {role: entry-point,       pattern: "api/src/main.ts"}
+    - {role: root-module,       pattern: "api/src/app.module.ts"}
+    - {role: slice-module,      pattern: "api/src/features/{slice}/{slice}.module.ts"}
+    - {role: domain,            pattern: "api/src/features/{slice}/domain/**/*.ts"}
+    - {role: application,       pattern: "api/src/features/{slice}/application/**/*.ts"}
+    - {role: infrastructure,    pattern: "api/src/features/{slice}/infrastructure/**/*.ts"}
+    - {role: api,               pattern: "api/src/features/{slice}/api/**/*.ts"}
+    - {role: shared,            pattern: "api/src/shared/**/*.ts"}
+    - {role: migration,         pattern: "api/migrations/*.sql"}
+    - {role: test-support,      pattern: "api/test/**"}
+    # web UI
+    - {role: ui-feature,        pattern: "web/src/features/{slice}/**"}
+    - {role: ui-shared,         pattern: "web/src/shared/**"}
+    - {role: ui-entry,          pattern: "web/src/*"}
+    - {role: ui-e2e,            pattern: "web/e2e/{slice}/**"}
+    - {role: ui-public,         pattern: "web/public/**"}
+    - {role: ui-boundaries,     pattern: "web/.dependency-cruiser.cjs"}
+    - {role: ui-configuration,  pattern: "web/*"}
+    - {role: ui-configuration,  pattern: "web/.*"}
+
+adapters:
+  opencode:
+    # what the worker agent may run: npm scripts and the workspace's own tools
+    shell: ["npm *", "npx tsc *", "npx vitest *", "npx depcruise *", "npx prettier *", "npx node-pg-migrate *", "git status *", "git diff *", "ls *"]
+
+git:
+  clean_roots: [api, web, docs, deploy]
+
+gates:
+  test_globs:
+    - "api/src/**/*.test.ts"
+    - "api/test/**/*.test.ts"
+    - "web/src/**/*.test.ts"
+    - "web/src/**/*.test.tsx"
+    - "web/e2e/**/*.spec.ts"
+  # Vitest's JUnit report of the back end
+  reporter: {type: junit-xml, glob: "api/test-results/junit.xml"}
+  counted: [suite, full]                  # these run tests too: a failure in the report fails them even when the
+                                          # command ended well
+  prepare:
+    - "test ! -x node_modules/.bin/prettier || npx prettier --write --log-level warn api web/src"
+  commands:
+    format: "npx prettier --check --log-level warn api web/src"
+    compile: "npm run -s -w api build"
+    tests: "npm run -s -w api test -- '{tests}'"
+    arch: "npm run -s -w api arch && npx depcruise web/src --config web/.dependency-cruiser.cjs"
+    # the suites load the realm files into the Keycloak of the environment first (web-base)
+    suite: "node ci/scripts/keycloak-import.mjs && npm run -s -w api test -- --coverage"
+    ui: "npm run -s -w web check"
+    full: "node ci/scripts/keycloak-import.mjs && npm run -s -w api build && npm run -s -w api test -- --coverage && npm run -s -w web check"
+    # supply chain; npm sbom leaves out the dependencies of workspaces, CycloneDX's tool does not
+    audit: "npm audit --omit=dev --audit-level=high"
+    sbom: "npx cyclonedx-npm --omit dev --output-file api/test-results/sbom.cdx.json"
+
+catalog:
+  npm:                                    # the whole workspace as one set of packages; React's lists come from web-base
+    manifest: package.json
+    lock: package-lock.json
+    single+: ["@nestjs/core", "@nestjs/common", "@nestjs/platform-express", "@nestjs/testing", "@nestjs/passport",
+              "reflect-metadata", "rxjs", "pg", "dependency-cruiser", "vitest"]
+    forbidden+: ["koa", "@hapi/*", "fastify", "@adonisjs/*", "@feathersjs/*", "@loopback/*", "sails",
+                 "typeorm", "prisma", "@prisma/*", "sequelize", "@mikro-orm/*", "drizzle-orm", "knex", "mongoose",
+                 "testcontainers", "@testcontainers/*"]
+  migrations:                             # node-pg-migrate SQL files with UTC timestamps
+    dir: api/migrations
+    pattern: '^(\d{17})_[a-z0-9-]+\.sql$'
+  secrets: {skip: ["package-lock.json"]}
+  # the lines a back-end task changed are run by the tests; read from the lcov report the `suite` gate leaves
+  coverage: {lcov: api/coverage/lcov.info}
+
+model_verify:
+  default:
+    - "npm run -s -w api build"
+    - "npm run -s -w api test -- '{tests}'"
+    - "npm run -s -w api arch"
+  ui:
+    - "npm run -s -w web check"
+  doc: []
+
+project:
+  reference_slice: _reference/stack/SLICE-LAYOUT.md
+  vars:
+    role: senior TypeScript engineer
+    test_selector_example: "src/features/<feature>/"
+    test_first_rules: |
+      - Production code: create only the classes/functions the tests need, with bodies that return a
+        trivial wrong value (e.g. `return undefined`, `return []`, `return false`).
+        Do NOT implement behaviour. Do NOT throw "not implemented".
+      - Tests must compile and must FAIL on assertions. A test that ends in an exception (for example a
+        TypeError on a stub's result) is rejected: assert on the returned value directly.
+      - Domain tests are plain Vitest (no Nest testing module). Use in-memory fakes of ports.
+
+scaffold:
+  # build output and reports of tsc, Vitest, Vite and Playwright: never part of a task
+  ignore+: ["api/dist/", "api/coverage/", "api/test-results/", "web/dist/", "web/coverage/", "web/test-results/",
+            "web/playwright-report/"]
+  files:
+    _reference/rules.md: rules.md
+    _reference/rules/backend.md: rules/backend.md
+    _reference/rules/ui.md: rules/ui.md                    # the base's UI, database and identity rules, for Node
+    _reference/rules/database.md: rules/database.md
+    _reference/rules/identity.md: rules/identity.md
+    _reference/rules/scaffold.md: rules/scaffold.md
+    _reference/rules/stack.md: rules/stack.md
+    _reference/stack/SLICE-LAYOUT.md: SLICE-LAYOUT.md
+    _reference/stack/api-dependency-cruiser.cjs: stack/api-dependency-cruiser.cjs
+
+toolchain:
+  npm: "npm -v"
+
+preflight+:
+  - {name: "npm 11+", cmd: "npm -v | grep -Eq '^(1[1-9])\\.'"}

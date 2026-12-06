@@ -832,6 +832,10 @@
       "name": "@sdd/stack-generic",
       "version": "0.1.0",
     },
+    "packages/plugins/sdd-stack-node": {
+      "name": "@sdd/stack-node",
+      "version": "0.1.0",
+    },
     "packages/plugins/sdd-stack-python-unittest": {
       "name": "@sdd/stack-python-unittest",
       "version": "0.1.0",
@@ -2533,6 +2537,8 @@
     "@sdd/stack-dotnet": ["@sdd/stack-dotnet@workspace:packages/plugins/sdd-stack-dotnet"],
 
     "@sdd/stack-generic": ["@sdd/stack-generic@workspace:packages/plugins/sdd-stack-generic"],
+
+    "@sdd/stack-node": ["@sdd/stack-node@workspace:packages/plugins/sdd-stack-node"],
 
     "@sdd/stack-python-unittest": ["@sdd/stack-python-unittest@workspace:packages/plugins/sdd-stack-python-unittest"],
 

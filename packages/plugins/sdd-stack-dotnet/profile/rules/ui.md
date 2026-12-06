@@ -13,3 +13,5 @@ The web UI is React with TypeScript, built by Vite, in `web/`; the paths below a
 6. Tests: Vitest + Testing Library next to the component (`*.test.tsx`), asserting what the user sees. Flows across
    pages: Playwright in `e2e/<Slice>/*.spec.ts`. Vitest writes lcov coverage.
 7. `npm run check` must pass: type check, lint, unit tests and the dependency-cruiser boundary check.
+8. TypeScript is 6.0.x (6.0.3 on 2026-12-06): dependency-cruiser cannot read TypeScript 7.0; move to 7 once a release
+   it supports (7.1) is out.

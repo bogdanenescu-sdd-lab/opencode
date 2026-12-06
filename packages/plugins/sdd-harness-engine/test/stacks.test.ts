@@ -78,8 +78,8 @@ describe("the web base", () => {
       "gates.requires.suite": ["database", "identity provider"],
       "gates.requires.full": ["database", "identity provider"],
       "scaffold.files.ci/scripts/keycloak-import.mjs": ["missing"],
-      // Checks that both can be reached; Node 24 LTS (gen-harness: 22 or 24).
-      preflight: ["node 24", "database", "identity provider"],
+      // Checks that both can be reached; Node 26 LTS (gen-harness: 22 or 24).
+      preflight: ["node 26", "database", "identity provider"],
     }
     expect(differences(base, recorded, "")).toEqual(Object.entries(changed).flatMap(([at, items]) => items.map((item) => `${at}: ${item}`)))
   })
@@ -188,7 +188,7 @@ describe("the web base", () => {
     expect(sandbox.env_allow).toEqual(expect.arrayContaining(["PATH", "HOME", "PGHOST", "KEYCLOAK_URL", "QUARKUS_*"]))
     const gates = cfg.gates as Record<string, string[]>
     expect(gates.plugin_gates).toEqual(["secrets", "pinned", "migrations", "realm", "cipipeline", "uistack", "coverage", "stack"])
-    expect((cfg.preflight as { name: string }[]).map((check) => check.name)).toEqual(["node 24", "database", "identity provider", "java"])
+    expect((cfg.preflight as { name: string }[]).map((check) => check.name)).toEqual(["node 26", "database", "identity provider", "java"])
   })
 })
 
