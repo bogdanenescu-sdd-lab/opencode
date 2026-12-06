@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-quarkus-quinoa",
+  "version": "0.1.0",
+  "description": "SDD harness stack: Quarkus (Java, Maven) with the React web UI built and served by Quinoa, PostgreSQL and Keycloak",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}

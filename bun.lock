@@ -832,6 +832,10 @@
       "name": "@sdd/stack-python-unittest",
       "version": "0.1.0",
     },
+    "packages/plugins/sdd-stack-quarkus-quinoa": {
+      "name": "@sdd/stack-quarkus-quinoa",
+      "version": "0.1.0",
+    },
     "packages/plugins/sdd-stack-web-base": {
       "name": "@sdd/stack-web-base",
       "version": "0.1.0",
@@ -2521,6 +2525,8 @@
     "@sdd/stack-generic": ["@sdd/stack-generic@workspace:packages/plugins/sdd-stack-generic"],
 
     "@sdd/stack-python-unittest": ["@sdd/stack-python-unittest@workspace:packages/plugins/sdd-stack-python-unittest"],
+
+    "@sdd/stack-quarkus-quinoa": ["@sdd/stack-quarkus-quinoa@workspace:packages/plugins/sdd-stack-quarkus-quinoa"],
 
     "@sdd/stack-web-base": ["@sdd/stack-web-base@workspace:packages/plugins/sdd-stack-web-base"],
 

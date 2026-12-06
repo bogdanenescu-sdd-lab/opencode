@@ -23,8 +23,9 @@ Engine defaults ([defaults/engine.yaml](defaults/engine.yaml), which is also the
 then the project's `.harness/project.yaml`. Mappings merge, other values replace, and a key ending in `+` appends to
 a list. A profile is a path relative to the project, or the name of an installed stack: `generic`
 ([sdd-stack-generic](../sdd-stack-generic/README.md), which also explains how to add a stack), `python-unittest`
-([sdd-stack-python-unittest](../sdd-stack-python-unittest/README.md)), or `web-base`, the shared base of the web stacks
-([sdd-stack-web-base](../sdd-stack-web-base/README.md)).
+([sdd-stack-python-unittest](../sdd-stack-python-unittest/README.md)), `web-base`, the shared base of the web stacks
+([sdd-stack-web-base](../sdd-stack-web-base/README.md)), or `quarkus-quinoa`
+([sdd-stack-quarkus-quinoa](../sdd-stack-quarkus-quinoa/README.md)).
 
 ## Tests
 
