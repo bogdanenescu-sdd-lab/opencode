@@ -94,6 +94,7 @@ Running it again updates to the latest release.
 | `--gitlab <url>`       | `-GitLab <url>`       | Install from a GitLab copy of the fork, with a token in `OPENCODE_SDD_GITLAB_TOKEN`; see [README.md](README.md#installing-from-a-gitlab-copy)                                      |
 | `--project <path>`     | `-Project <path>`     | The GitLab project, when it isn't `sd/opencode`                                                                                                                                    |
 | `--eu-profile`         | `-EuProfile`          | Also install the EU profile as the system configuration, and the EU residency policy, audit trail and data protection settings beside it (administrator rights; from `sdd-v1.6.0`) |
+| `--harness`            | `-Harness`            | Also install the SDD build harness, the command `sdd-harness`; see [sdd-harness/README.md](sdd-harness/README.md) (from the first release that has it)                             |
 
 With options, macOS and Linux add `bash -s --`:
 
