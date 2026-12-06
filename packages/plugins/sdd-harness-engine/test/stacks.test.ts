@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { listProfiles, loadConfig, loadProfile, STACKS_DIR } from "../src/config.js"
 import { isMapping } from "../src/yaml.js"
+import { applies, load } from "../src/rules.js"
 import { initProject } from "../src/scaffold.js"
 
 // The stack packages: gen-harness's `generic` and `python-unittest` profiles as `sdd-stack-*` packages next to the
@@ -88,6 +89,17 @@ describe("the web base", () => {
     )
     const validate = Bun.spawnSync(["bun", CLI, "validate"], { cwd: root, env: { ...process.env, HOME: root } })
     expect([validate.exitCode, validate.stdout.toString()]).toEqual([0, expect.stringContaining("backlog OK")])
+  })
+
+  test("its topic rules load only for the tasks they are about", async () => {
+    const root = repository()
+    await initProject(root, "web-base", "Shop")
+    const cfg = await loadConfig(root)
+    const loaded = (task: { kind: string; paths: string[]; topics?: string[] }) => load(root, cfg).filter((topic) => applies(topic, task)).map((topic) => topic.name).sort()
+    expect(loaded({ kind: "implement", paths: ["app/src/main/java/com/acme/shop/orders/**"] })).toEqual([])
+    expect(loaded({ kind: "ui", paths: ["web/src/features/orders/**"] })).toEqual(["ui"])
+    expect(loaded({ kind: "implement", paths: ["deploy/keycloak/**"] })).toEqual(["identity"])
+    expect(loaded({ kind: "implement", paths: ["db/**"], topics: ["database"] })).toEqual(["database"])
   })
 
   test("a stack on top of it keeps the defaults, the base's lists and its own", async () => {

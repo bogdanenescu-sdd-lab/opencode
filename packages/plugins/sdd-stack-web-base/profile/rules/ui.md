@@ -1,6 +1,5 @@
 ---
 kinds: [ui]
-paths: ["**/*.tsx"]
 ---
 The web UI is React with TypeScript, built by Vite, in the folder the stack's rules name; the paths below are inside
 it.

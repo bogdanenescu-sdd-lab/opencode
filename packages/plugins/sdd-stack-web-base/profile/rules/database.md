@@ -1,5 +1,4 @@
 ---
-paths: ["**/*.sql"]
 on_request: true
 ---
 The database is PostgreSQL. The stack's rules name its migration tool and folder.
