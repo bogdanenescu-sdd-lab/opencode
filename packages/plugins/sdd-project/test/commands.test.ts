@@ -58,7 +58,7 @@ afterAll(() => {
 
 describe("the commands and tools with the project tool", () => {
   test("/project-init makes the project and adds the analyst agent once", async () => {
-    const reply = await slash("project-init", "python-unittest Calc --package calc")
+    const reply = await slash("project-init", "python-unittest Calc --package calc --model example/model-1")
     expect(reply).toContain("written: .harness/project.yaml")
     expect(reply).toContain("Added the project-analyst agent")
     expect(readFileSync(path.join(project, ".opencode", "agents", "project-analyst.md"), "utf8")).toBe(ANALYST)

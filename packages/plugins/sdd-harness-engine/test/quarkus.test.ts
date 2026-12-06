@@ -79,7 +79,7 @@ describe("the configuration of gen-harness's quarkus-react-pg", () => {
   test("every file gets the role it got with gen-harness", async () => {
     const recorded = await Bun.file(path.join(FIXTURES, "quarkus-react-pg", "expected.json")).json()
     const root = temp("sdd-quarkus-roles-")
-    await initProject(root, "quarkus-quinoa", "Leave requests", "com.acme.leave")
+    await initProject(root, "quarkus-quinoa", "Leave requests", "com.acme.leave", false, "example/model-1")
     const cfg = await loadConfig(root)
     const base = "app/src/main/java/com/acme/leave"
     const files = [
@@ -108,7 +108,7 @@ describe("the stack in a project", () => {
   beforeAll(async () => {
     root = temp("sdd-quarkus-")
     Bun.spawnSync(["git", "init", "-q"], { cwd: root })
-    await initProject(root, "quarkus-quinoa", "Shop", "com.acme.shop")
+    await initProject(root, "quarkus-quinoa", "Shop", "com.acme.shop", false, "example/model-1")
     cfg = await loadConfig(root)
   })
 
@@ -224,7 +224,7 @@ describe.skipIf(!process.env.SDD_MAVEN_TESTS)("the architecture test with Maven"
   test("a slice that keeps the rules passes; a domain class that knows a use case fails", async () => {
     const root = temp("sdd-quarkus-maven-")
     Bun.spawnSync(["git", "init", "-q"], { cwd: root })
-    await initProject(root, "quarkus-quinoa", "Shop", "com.acme.shop")
+    await initProject(root, "quarkus-quinoa", "Shop", "com.acme.shop", false, "example/model-1")
     const main = path.join(root, "app", "src", "main", "java", "com", "acme", "shop")
     const tests = path.join(root, "app", "src", "test", "java", "com", "acme", "shop")
     for (const [rel, text] of Object.entries(SOURCES)) {

@@ -43,7 +43,7 @@ let cfg: Record<string, unknown> = {}
 beforeAll(async () => {
   root = temp("sdd-node-")
   git(root, "init", "-q")
-  await initProject(root, "node", "Shop")
+  await initProject(root, "node", "Shop", "", false, "example/model-1")
   cfg = await loadConfig(root)
 })
 
@@ -228,7 +228,7 @@ describe.skipIf(!process.env.SDD_NODE_TESTS)("with npm, NestJS and Vitest", () =
   test("the workspace installs, builds and tests; the architecture rules and the gates read what it wrote", async () => {
     const at = temp("sdd-node-npm-")
     git(at, "init", "-q")
-    await initProject(at, "node", "Shop")
+    await initProject(at, "node", "Shop", "", false, "example/model-1")
     const project = await loadConfig(at)
     write(at, SOURCES)
     cpSync(path.join(at, "_reference", "stack", "api-dependency-cruiser.cjs"), path.join(at, "api", ".dependency-cruiser.cjs"))

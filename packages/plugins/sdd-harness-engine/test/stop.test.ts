@@ -52,7 +52,7 @@ describe("stopping a run", () => {
     const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: project, env })
     git("init", "-q", "-b", "main")
     git("commit", "-q", "--allow-empty", "-m", "start")
-    await initProject(project, "python-unittest", "Calc", "calc")
+    await initProject(project, "python-unittest", "Calc", "calc", false, "example/model-1")
     // The tests gate sleeps for a length of its own, so the test can find it (the shell replaces itself with sleep).
     const marker = `sleep 60.${process.pid % 997}`
     const config = path.join(project, ".harness", "project.yaml")

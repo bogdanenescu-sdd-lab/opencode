@@ -28,7 +28,7 @@ let cfg: Record<string, unknown> = {}
 beforeAll(async () => {
   root = temp("sdd-spring-")
   Bun.spawnSync(["git", "init", "-q"], { cwd: root })
-  await initProject(root, "spring", "Shop", "com.acme.shop")
+  await initProject(root, "spring", "Shop", "com.acme.shop", false, "example/model-1")
   cfg = await loadConfig(root)
 })
 
@@ -227,7 +227,7 @@ describe.skipIf(!process.env.SDD_MAVEN_TESTS)("the architecture test with Maven"
   test("a slice that keeps the rules passes; a domain class that knows a use case fails", async () => {
     const project = temp("sdd-spring-maven-")
     Bun.spawnSync(["git", "init", "-q"], { cwd: project })
-    await initProject(project, "spring", "Shop", "com.acme.shop")
+    await initProject(project, "spring", "Shop", "com.acme.shop", false, "example/model-1")
     const main = path.join(project, "app", "src", "main", "java", "com", "acme", "shop")
     const tests = path.join(project, "app", "src", "test", "java", "com", "acme", "shop")
     for (const [rel, text] of Object.entries(SOURCES)) {

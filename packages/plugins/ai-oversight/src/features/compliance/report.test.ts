@@ -41,7 +41,7 @@ const input = (controls: readonly ControlEntry[], extra: Partial<ReportInput> = 
   controls,
   models: [
     { providerID: "mistral", id: "large", name: "Mistral Large" },
-    { providerID: "openai", id: "gpt", name: "From a user's config" },
+    { providerID: "openai", id: "model-b", name: "From a user's config" },
   ],
   ...extra,
 })
@@ -67,7 +67,7 @@ describe("modelRows", () => {
         finding: false,
       },
       {
-        model: "openai/gpt",
+        model: "openai/model-b",
         name: "From a user's config",
         location: "provider not in the EU residency policy",
         evidence: "",
@@ -105,7 +105,7 @@ describe("riskInputs", () => {
         { acknowledged: false },
       ),
     )
-    expect(items).toContain("openai/gpt is offered although its provider is not in the EU residency policy.")
+    expect(items).toContain("openai/model-b is offered although its provider is not in the EU residency policy.")
     expect(items.some((item) => item.startsWith("Data protection is off"))).toBe(true)
     expect(items).toContain(
       "Audit trail: not installed, or not loaded yet. Its control can't be relied on until this is resolved.",

@@ -8,9 +8,9 @@ project:
   reference_slice: ""            # path of one finished, exemplary piece of code the model should imitate
   vars: {}                       # extra {{name}} values for the contract templates
 
-# The model that does the work, through OpenCode, written provider/model. Name it exactly (an alias such as "sonnet"
-# is refused: a run must be replayable). A ladder step or a kind may name another one: ladder.default[3].model,
-# backlog_rules.kind_defaults.doc.model.
+# The model that does the work, through OpenCode: any model `opencode models` lists, written <provider>/<model> as it
+# lists it; preflight checks that OpenCode has it. A ladder step or a kind may name another one:
+# ladder.default[3].model, backlog_rules.kind_defaults.doc.model.
 model:
   adapter: opencode
   name: "@@model@@"

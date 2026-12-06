@@ -155,7 +155,7 @@ async function project(backlog: string, extra = "") {
   const root = mkdtempSync(path.join(tmpdir(), "sdd-backlog-"))
   write(
     path.join(root, ".harness", "project.yaml"),
-    `profile: ${path.join(PROFILES, "python-unittest.yaml")}\nproject: {name: X}\nmodel: {adapter: opencode, name: local/qwen3.8-27b}\n${extra}`,
+    `profile: ${path.join(PROFILES, "python-unittest.yaml")}\nproject: {name: X}\nmodel: {adapter: opencode, name: example/model-1}\n${extra}`,
   )
   write(path.join(root, "03_backlog", "backlog.yaml"), backlog)
   const cfg = await loadConfig(root)

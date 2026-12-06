@@ -18,7 +18,7 @@ import { ConfigError, loadConfig } from "./config.js"
 import { run } from "./git.js"
 import { writeLock } from "./governance.js"
 import { inputDir, makeGit } from "./planning.js"
-import { DEFAULT_MODEL, initProject } from "./scaffold.js"
+import { initProject, NO_MODEL } from "./scaffold.js"
 import { engineId } from "./version.js"
 
 const STAGE_CONTRACT = `# Stage 0 - Adoption
@@ -66,6 +66,8 @@ export interface AdoptOptions {
 export async function adopt(folder: string, options: AdoptOptions) {
   const target = path.resolve(folder)
   if (!existsSync(target) || !statSync(target).isDirectory()) throw new ConfigError(`${target} is not a folder`)
+  // Before anything is changed: a project names its model.
+  if (!options.model?.trim()) throw new ConfigError(NO_MODEL)
   if (existsSync(path.join(target, ".harness", "project.yaml")))
     throw new ConfigError("this project already has a harness (.harness/project.yaml); use `sdd-harness assess` to measure it again")
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: target })
@@ -77,7 +79,7 @@ export async function adopt(folder: string, options: AdoptOptions) {
     git("-c", "user.name=harness-agent", "-c", "user.email=harness-agent@localhost", "commit", "-q", "-m", "Project as it was before the harness")
   } else if (git("status", "--porcelain").stdout.toString().trim() && !options.allowDirty)
     throw new ConfigError("the project has uncommitted changes; commit or stash them first (or pass --allow-dirty), so the adoption is one clean commit")
-  const written = await initProject(target, options.profile, options.name, options.pkg ?? "", false, options.model ?? DEFAULT_MODEL)
+  const written = await initProject(target, options.profile, options.name, options.pkg ?? "", false, options.model ?? "")
   const cfg = await loadConfig(target)
   const result = await writeAssessment(target, cfg, true)
   written.push("00_adoption/CONTEXT.md", ...result.written)

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { buildReport } from "../cost-report/domain.js"
 import { reportLines } from "./lines.js"
 
-const model = { providerID: "local", id: "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF" }
+const model = { providerID: "local", id: "example/model-27b-gguf" }
 
 describe("reportLines", () => {
   test("lays the report out like Claude Code's /cost", () => {
@@ -20,7 +20,7 @@ describe("reportLines", () => {
       startedAt: 0,
       subagentSessions: 2,
     })
-    const lines = reportLines(report, () => ({ name: "Qwen3.8 27B (Q8_0)", context: 216_832 }), 160)
+    const lines = reportLines(report, () => ({ name: "Example Model 27B (Q8_0)", context: 216_832 }), 160)
     expect(lines.map((line) => line.text)).toEqual([
       "Total cost:            $0.00, no price known",
       "Total duration (API):  19m 42s",
@@ -29,7 +29,7 @@ describe("reportLines", () => {
       "Cache hit rate:        91%",
       "",
       "Usage by model:",
-      "  Qwen3.8 27B (Q8_0)",
+      "  Example Model 27B (Q8_0)",
       "    4.2k input, 31.2k output, 96k reasoning, 44k cache read, 0 cache write  ($0.00, no price known, 1 request)",
       "",
       "Includes 2 subagent sessions.",
@@ -43,7 +43,7 @@ describe("reportLines", () => {
       subagentSessions: 0,
     })
     const lines = reportLines(report, () => undefined, 30).map((item) => item.text)
-    expect(lines).toContain("  local/mradermacher/Qwen3.…")
+    expect(lines).toContain("  local/example/model-27b-g…")
     expect(lines).toContain(
       "    0 input, 0 output, 0 reasoning, 0 cache read, 0 cache write  ($0.00, no price known, 1 request)",
     )

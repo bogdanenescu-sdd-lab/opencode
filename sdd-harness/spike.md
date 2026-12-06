@@ -3,7 +3,7 @@
 Date: 2026-12-05. This spike adds no product code. Setup:
 - OpenCode `2.4.4+sdd.1.6.0`, installed from the GitHub release into a throwaway HOME together with the 12 bundled
   plugins.
-- The Qwen model `mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF` on the local model server.
+- A local model, served by the local model server (named in the CI variables, not here).
 - Every provider denied except `local`, and web search denied.
 - gen-harness 1.14.2 on Python 3.9, unchanged.
 

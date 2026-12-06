@@ -1,0 +1,7 @@
+{
+  "$.commands[1].output[3]": {
+    "baseline": "[ok ] opencode CLI installed",
+    "port": "[ok ] opencode CLI installed and has the model local/eval-model-1 (opencode models)",
+    "reason": "differences.md, HX-18: the CLI check in preflight also asks OpenCode for every model the project names (opencode models), so its line names them"
+  }
+}

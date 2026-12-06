@@ -45,8 +45,8 @@ function watch(answers: readonly (AzureInventory | Error)[]) {
   return { run, lookups, reloads }
 }
 
-const sweden: AzureInventory = { location: "swedencentral", deployments: [{ name: "gpt-5", type: "DataZoneStandard" }] }
-const moved: AzureInventory = { location: "eastus", deployments: [{ name: "gpt-5", type: "DataZoneStandard" }] }
+const sweden: AzureInventory = { location: "swedencentral", deployments: [{ name: "model-a", type: "DataZoneStandard" }] }
+const moved: AzureInventory = { location: "eastus", deployments: [{ name: "model-a", type: "DataZoneStandard" }] }
 
 describe("watchAzure", () => {
   test("records the first answer and reloads the models, then reloads again only when the answer changes", async () => {

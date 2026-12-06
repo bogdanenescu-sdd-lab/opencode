@@ -20,18 +20,18 @@ const at = Date.parse("2026-12-02T09:30:00Z")
 describe("noteRequest", () => {
   test("adds requests to their day's record", async () => {
     const memory = memoryStore()
-    const request = { providerID: "local", modelID: "qwen", host: "127.0.0.1:8888", at }
+    const request = { providerID: "local", modelID: "model-a", host: "127.0.0.1:8888", at }
     await Effect.runPromise(noteRequest(memory.store, request).pipe(Effect.andThen(noteRequest(memory.store, request))))
     expect(memory.data.get("egress/2026-12-02")).toEqual([
-      { providerID: "local", modelID: "qwen", host: "127.0.0.1:8888", count: 2, first: at, last: at },
+      { providerID: "local", modelID: "model-a", host: "127.0.0.1:8888", count: 2, first: at, last: at },
     ])
   })
 
   test("starts a day again when what is stored is not a record", async () => {
     const memory = memoryStore({ "egress/2026-12-02": { broken: true } })
-    await Effect.runPromise(noteRequest(memory.store, { providerID: "local", modelID: "qwen", host: "h", at }))
+    await Effect.runPromise(noteRequest(memory.store, { providerID: "local", modelID: "model-a", host: "h", at }))
     expect(memory.data.get("egress/2026-12-02")).toEqual([
-      { providerID: "local", modelID: "qwen", host: "h", count: 1, first: at, last: at },
+      { providerID: "local", modelID: "model-a", host: "h", count: 1, first: at, last: at },
     ])
   })
 })

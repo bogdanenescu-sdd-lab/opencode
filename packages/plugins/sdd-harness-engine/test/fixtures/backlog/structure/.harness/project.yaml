@@ -1,6 +1,6 @@
 profile: ../../config/_profiles/generic.yaml
 project: {name: Fixture, base_package: com.acme.app}
-model: {adapter: opencode, name: local/qwen3.8-27b}
+model: {adapter: opencode, name: example/model-1}
 layout:
   enforce: true
   managed_roots: [app]

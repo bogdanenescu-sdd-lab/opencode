@@ -10,7 +10,7 @@ Context now:           48.2k of 217k tokens (22%)
 Cache hit rate:        91%
 
 Usage by model:
-  Qwen3.8 27B Fable Coding (Q8_0)
+  Example Model 27B (Q8_0)
     4.2k input, 31.2k output, 96k reasoning, 44k cache read, 0 cache write  ($0.00, no price known, 12 requests)
   Big Pickle
     1.1k input, 900 output, 0 reasoning, 12k cache read, 3.1k cache write  ($0.02, 2 requests)

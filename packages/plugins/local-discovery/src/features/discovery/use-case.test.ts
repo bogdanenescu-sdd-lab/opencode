@@ -12,7 +12,7 @@ const endpoint: Endpoint = {
   includeUnloaded: false,
 }
 
-const models = { data: [{ id: "qwen", context_length: 40960, loaded: true }] }
+const models = { data: [{ id: "model-a", context_length: 40960, loaded: true }] }
 const props = { default_generation_settings: { n_ctx: 216832 }, modalities: { vision: true } }
 
 /** Answers from a fixed table and records each request; a URL missing from the table fails as the server would. */
@@ -31,7 +31,7 @@ describe("discover", () => {
   test("reads the model list, then /props beside /v1, with the key", async () => {
     const server = serverPorts({ "http://gpu:8888/v1/models": models, "http://gpu:8888/props": props })
     expect(await Effect.runPromise(discover(endpoint, server.ports))).toEqual([
-      { id: "qwen", name: "qwen", context: 216832, vision: true },
+      { id: "model-a", name: "model-a", context: 216832, vision: true },
     ])
     expect(server.requests).toEqual([
       { url: "http://gpu:8888/v1/models", apiKey: "sk-test" },
@@ -42,7 +42,7 @@ describe("discover", () => {
   test("still lists the models when the server has no /props", async () => {
     const server = serverPorts({ "http://gpu:8888/v1/models": models })
     expect(await Effect.runPromise(discover(endpoint, server.ports))).toEqual([
-      { id: "qwen", name: "qwen", context: 40960 },
+      { id: "model-a", name: "model-a", context: 40960 },
     ])
   })
 

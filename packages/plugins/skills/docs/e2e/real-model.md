@@ -8,7 +8,7 @@ Any OpenAI-compatible server works. With LM Studio, load a model with tool use a
 
 ```sh
 # The model's weights: the "model" layer of its Ollama manifest.
-blob=$(python3 -c "import json;d=json.load(open('$HOME/.ollama/models/manifests/registry.ollama.ai/library/qwen3.6/latest'));print([l['digest'] for l in d['layers'] if 'model' in l['mediaType']][0].replace(':','-'))")
+blob=$(python3 -c "import json;d=json.load(open('$HOME/.ollama/models/manifests/registry.ollama.ai/library/<model>/<tag>'));print([l['digest'] for l in d['layers'] if 'model' in l['mediaType']][0].replace(':','-'))")
 llama-server -m ~/.ollama/models/blobs/$blob --jinja --port 47930 -c 32768
 ```
 
