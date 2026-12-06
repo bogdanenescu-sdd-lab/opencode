@@ -36,7 +36,7 @@ describe("toEntry", () => {
 
   test("records a prompt by where it came from, never its text", () => {
     const recorded = entry("session.inbox.enqueued", {
-      item: { type: "user", payload: { prompt: { text: "Customer IBAN RO49AAAA1B31007593840000" } } },
+      item: { type: "user", payload: { prompt: { text: "Customer IBAN FR1420041010050500013M02606" } } },
     })
     expect(recorded).toMatchObject({ event: "prompt", source: "user" })
     expect(JSON.stringify(recorded)).not.toContain("IBAN")
@@ -72,10 +72,10 @@ describe("toEntry", () => {
   test("records failures by kind, never by message, which can quote content", () => {
     const failed = entry("session.step.failed", {
       assistantMessageID: "msg_1",
-      error: { type: "content-filter", message: "The prompt mentions Ana Popescu" },
+      error: { type: "content-filter", message: "The prompt mentions Ana Example" },
     })
     expect(failed).toMatchObject({ event: "model.failed", error: "content-filter" })
-    expect(JSON.stringify(failed)).not.toContain("Popescu")
+    expect(JSON.stringify(failed)).not.toContain("Example")
     expect(entry("session.execution.failed", { error: { type: "provider", message: "x" } })).toMatchObject({
       error: "provider",
     })

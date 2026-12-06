@@ -1,3 +1,5 @@
+import { GENERAL_LABELS, SCHEMES } from "./national-ids.js"
+
 /**
  * The kinds of personal data found. Each detector checks what a pattern finds before calling it a match: a checksum,
  * a valid date or range, so code, version numbers and timestamps are left alone.
@@ -22,10 +24,10 @@ export const labels: Record<DetectorName, string> = {
   "national-id": "NATIONAL_ID",
 }
 
-interface Detector {
-  readonly pattern: RegExp
-  readonly valid: (value: string) => boolean
-}
+/** A pattern and the check of what it finds, or a finder of its own where one pattern is not enough. */
+type Detector =
+  | { readonly pattern: RegExp; readonly valid: (value: string) => boolean }
+  | { readonly find: (text: string) => { start: number; end: number; value: string }[] }
 
 const detectors: Record<DetectorName, Detector> = {
   email: { pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, valid: () => true },
@@ -37,19 +39,19 @@ const detectors: Record<DetectorName, Detector> = {
   iban: { pattern: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g, valid: validIban },
   card: { pattern: /\b(?:\d{4}[ -]){3}\d{1,7}\b|\b\d{15,16}\b/g, valid: validCard },
   ip: { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, valid: publicIPv4 },
-  // Romania's CNP: 13 digits with a sex and century digit, a birth date, a county and a check digit.
-  "national-id": { pattern: /\b[1-8]\d{12}\b/g, valid: validCnp },
+  // A national identification number of any EU member state (national-ids.ts).
+  "national-id": { find: nationalIds },
 }
 
 /** Every match of the chosen kinds, earliest first, without overlaps: an earlier or longer match wins. */
 export function findMatches(text: string, kinds: readonly DetectorName[]): Match[] {
-  const found = kinds.flatMap((kind) =>
-    [...text.matchAll(detectors[kind].pattern)].flatMap((match) =>
-      detectors[kind].valid(match[0])
-        ? [{ kind, start: match.index, end: match.index + match[0].length, value: match[0] }]
-        : [],
-    ),
-  )
+  const found = kinds.flatMap((kind) => {
+    const detector = detectors[kind]
+    if ("find" in detector) return detector.find(text).map((match) => ({ kind, ...match }))
+    return [...text.matchAll(detector.pattern)].flatMap((match) =>
+      detector.valid(match[0]) ? [{ kind, start: match.index, end: match.index + match[0].length, value: match[0] }] : [],
+    )
+  })
   const sorted = found.toSorted((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start))
   return sorted.reduce<Match[]>((kept, match) => {
     const last = kept[kept.length - 1]
@@ -100,19 +102,26 @@ function publicIPv4(value: string) {
   return true
 }
 
-/** Romania's CNP: a real birth date for its century digit, a county from 01 to 52, and the check digit. */
-function validCnp(value: string) {
-  const sex = Number(value[0])
-  const century = sex <= 2 ? 1900 : sex <= 4 ? 1800 : sex <= 6 ? 2000 : 1900
-  const year = century + Number(value.slice(1, 3))
-  const month = Number(value.slice(3, 5))
-  const day = Number(value.slice(5, 7))
-  const date = new Date(Date.UTC(year, month - 1, day))
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false
-  const county = Number(value.slice(7, 9))
-  if (county < 1 || county > 52) return false
-  const weights = "279146358279"
-  const total = [...weights].reduce((sum, weight, index) => sum + Number(weight) * Number(value[index]), 0)
-  const check = total % 11 === 10 ? 1 : total % 11
-  return check === Number(value[12])
+/**
+ * National identification numbers of the EU member states (national-ids.ts): every state's pattern and checks. One whose
+ * checks alone would also pass ordinary numbers counts only after a word that names it, within 40 characters before.
+ */
+function nationalIds(text: string) {
+  const seen = new Set<string>()
+  return Object.values(SCHEMES).flatMap((scheme) => {
+    // A label is whole words: "id no" names a number, "did not" does not.
+    const escaped = [...scheme.names, ...GENERAL_LABELS].map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    const labelled = new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${escaped.join("|")})(?![\\p{L}\\p{N}])`, "iu")
+    return [...text.matchAll(scheme.pattern)].flatMap((match) => {
+      const value = match[0]
+      const start = match.index
+      const key = `${start}:${value}`
+      // Digits that continue a decimal number (0.1055613458) are no identifier.
+      if (seen.has(key) || /\d[.,]$/.test(text.slice(Math.max(0, start - 2), start)) || !scheme.valid(value)) return []
+      const needsLabel = typeof scheme.needsLabel === "function" ? scheme.needsLabel(value) : scheme.needsLabel === true
+      if (needsLabel && !labelled.test(text.slice(Math.max(0, start - 40), start))) return []
+      seen.add(key)
+      return [{ start, end: start + value.length, value }]
+    })
+  })
 }

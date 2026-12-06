@@ -10,7 +10,7 @@ Status: approved 2026-12-05. Work starts with HX-0.
 | Decision | Choice |
 |---|---|
 | Where it lives | In this fork. Developed on the GitLab-only branch `sdd-harness`; public later. |
-| Licence | MIT, the same as OpenCode. Copyright holder: Shift Digital Developers SRL (Romanian company, registration code 50310288). |
+| Licence | MIT, the same as OpenCode. Copyright holder: Shift Digital Developers SRL. |
 | Evaluation model | The Qwen model on the local model server: `mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF`. The server address and key stay in protected CI variables, never in the repository. |
 | Evaluation runner | Not the Strix runner. Evaluation jobs run on the normal `desktop` runner. PostgreSQL and Keycloak run as CI service containers next to the job, so the job needs no privileged Docker. |
 | Workers | OpenCode only: each task attempt runs `opencode run` with this fork's binary. The Claude Code, Codex and shell adapters are not ported. |
