@@ -60,6 +60,8 @@ default:
   cache:
     key:
       files: [bun.lock]
+      # A new prefix starts a fresh cache: the one before was saved incomplete (no turbo platform binary).
+      prefix: bun-v2
     paths: [.cache/bun]
     policy: pull
   before_script:
@@ -234,6 +236,8 @@ release-build:
   cache:
     key:
       files: [bun.lock]
+      # A new prefix starts a fresh cache: the one before was saved incomplete (no turbo platform binary).
+      prefix: bun-v2
     paths: [.cache/bun]
     policy: pull
   script:
