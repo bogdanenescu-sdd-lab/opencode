@@ -12,6 +12,7 @@ and adds its back end.
 | `profile/rules/ui.md`, `database.md`, `identity.md` | Topic rules: the React UI, PostgreSQL migrations and tests, Keycloak. A stack replaces one by naming the same destination in its `scaffold.files`. |
 | `profile/rules/pipelines.md` | The pipeline rules every stack shares (the same file as in `sdd-stack-generic`). |
 | `profile/stack/dependency-cruiser.cjs` | The boundaries between UI features; the scaffold task installs it in the UI folder, where it is locked. |
+| `profile/stack/keycloak-import.mjs` | Loads the realm files into Keycloak before the tests. `init` installs it as `ci/scripts/keycloak-import.mjs`, locked; the stack's `suite` and `full` commands and the pipeline run it first. |
 
 ## What a stack adds
 
@@ -38,6 +39,13 @@ containers. Every stack maps them to its own settings.
 | `PGHOST`, `PGPORT` | The PostgreSQL server | `localhost`, `5432` |
 | `PGDATABASE`, `PGUSER`, `PGPASSWORD` | The test database and its account | the stack's defaults |
 | `KEYCLOAK_URL` | Keycloak's base URL, e.g. `http://localhost:8080` | `http://localhost:8080` |
+| `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD` | An administrator of Keycloak's master realm, for loading the realm files | required when the project has realm files |
+
+**The realm.** `node ci/scripts/keycloak-import.mjs` loads every `deploy/keycloak/*.json` into that Keycloak: a realm
+file replaces the realm of the same name, a `dev-*.json` for a realm loaded in the same run is added to it (development
+users), and `${NAME}` placeholders (client secrets) are filled from the environment. Each stack's `suite` and `full`
+commands run it before the tests, and so does the pipeline. In CI, the two administrator variables are masked CI
+variables, never part of the repository.
 
 The preflight checks `database` (a TCP connection to `PGHOST:PGPORT`) and `identity provider` (Keycloak's
 `realms/master`) run with Node, so no client tools are needed. They are optional: while one fails, the `suite` and

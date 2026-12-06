@@ -71,10 +71,13 @@ describe("the web base", () => {
     const base = await loadProfile("web-base", "/")
     const recorded = await Bun.file(path.join(FIXTURES, "quarkus-react-pg", "expected.json")).json()
     const changed = {
-      // Tests reach PostgreSQL and Keycloak through the environment instead of starting them (Dev Services).
-      "sandbox.env_allow": ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "KEYCLOAK_URL"],
+      // Tests reach PostgreSQL and Keycloak through the environment instead of starting them (Dev Services); the
+      // realm files are loaded into that Keycloak by the installed import script.
+      "backlog_rules.always_locked": ["ci/scripts/keycloak-import.mjs"],
+      "sandbox.env_allow": ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "KEYCLOAK_URL", "KEYCLOAK_ADMIN_USER", "KEYCLOAK_ADMIN_PASSWORD"],
       "gates.requires.suite": ["database", "identity provider"],
       "gates.requires.full": ["database", "identity provider"],
+      "scaffold.files.ci/scripts/keycloak-import.mjs": ["missing"],
       // Checks that both can be reached; Node 24 LTS (gen-harness: 22 or 24).
       preflight: ["node 24", "database", "identity provider"],
     }
@@ -100,6 +103,65 @@ describe("the web base", () => {
     expect(loaded({ kind: "ui", paths: ["web/src/features/orders/**"] })).toEqual(["ui"])
     expect(loaded({ kind: "implement", paths: ["deploy/keycloak/**"] })).toEqual(["identity"])
     expect(loaded({ kind: "implement", paths: ["db/**"], topics: ["database"] })).toEqual(["database"])
+  })
+
+  // Checked once by hand against Keycloak 26.4 (load, reload, a dev user's token, the filled client secret); here a
+  // stand-in answers the four calls the script makes.
+  test("the realm import loads realm files through Keycloak's admin API", async () => {
+    const calls: string[] = []
+    const bodies: Record<string, unknown>[] = []
+    const keycloak = Bun.serve({
+      port: 0,
+      async fetch(request) {
+        const url = new URL(request.url)
+        calls.push(`${request.method} ${url.pathname}`)
+        if (url.pathname.endsWith("/openid-connect/token")) {
+          const form = new URLSearchParams(await request.text())
+          return form.get("password") === "admin-pw" ? Response.json({ access_token: "t" }) : new Response("", { status: 401 })
+        }
+        if (request.headers.get("authorization") !== "Bearer t") return new Response("", { status: 401 })
+        if (request.method === "DELETE") return new Response("", { status: 404 })
+        bodies.push((await request.json()) as Record<string, unknown>)
+        return new Response("", { status: 201 })
+      },
+    })
+    const root = repository()
+    await initProject(root, "web-base", "Shop")
+    mkdirSync(path.join(root, "deploy", "keycloak"), { recursive: true })
+    writeFileSync(path.join(root, "deploy", "keycloak", "realm.json"), '{"realm": "shop", "clients": [{"clientId": "api", "secret": "${API_SECRET}", "name": "${client_api}"}]}')
+    writeFileSync(path.join(root, "deploy", "keycloak", "dev-realm.json"), '{"realm": "shop", "users": [{"username": "alice"}]}')
+    // Not spawnSync: the stand-in answers from this process's event loop.
+    const run = async (env: Record<string, string>) => {
+      const child = Bun.spawn(["node", path.join("ci", "scripts", "keycloak-import.mjs")], {
+        cwd: root,
+        env: { PATH: process.env.PATH ?? "", KEYCLOAK_URL: `http://127.0.0.1:${keycloak.port}`, ...env },
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      return { exitCode: await child.exited, stdout: await new Response(child.stdout).text(), stderr: await new Response(child.stderr).text() }
+    }
+    try {
+      const admin = { KEYCLOAK_ADMIN_USER: "admin", KEYCLOAK_ADMIN_PASSWORD: "admin-pw" }
+      expect((await run({})).stderr).toContain("set KEYCLOAK_ADMIN_USER and KEYCLOAK_ADMIN_PASSWORD")
+      expect((await run(admin)).stderr).toContain("realm.json: set API_SECRET")
+      expect((await run({ ...admin, KEYCLOAK_ADMIN_PASSWORD: "wrong" })).stderr).toContain("login was refused (401)")
+      calls.length = 0
+      const done = await run({ ...admin, API_SECRET: 'quote"d' })
+      expect([done.exitCode, done.stdout.toString()]).toEqual([0, "keycloak-import: realm.json loaded as realm shop\nkeycloak-import: dev-realm.json added to realm shop\n"])
+      expect(calls).toEqual([
+        "POST /realms/master/protocol/openid-connect/token",
+        "DELETE /admin/realms/shop",
+        "POST /admin/realms",
+        "POST /admin/realms/shop/partialImport",
+      ])
+      // The secret is filled in as valid JSON; Keycloak's own lower-case `${...}` texts stay.
+      expect(bodies[0]).toEqual({ realm: "shop", clients: [{ clientId: "api", secret: 'quote"d', name: "${client_api}" }] })
+      expect(bodies[1]).toMatchObject({ realm: "shop", ifResourceExists: "OVERWRITE" })
+    } finally {
+      keycloak.stop(true)
+    }
+    const locked = await loadConfig(root)
+    expect((locked.backlog_rules as Record<string, string[]>).always_locked).toContain("ci/scripts/keycloak-import.mjs")
   })
 
   test("a stack on top of it keeps the defaults, the base's lists and its own", async () => {

@@ -9,7 +9,8 @@
 #   database      the migrations gate (naming, order, a migration once added is never edited); tests run against a
 #                 real PostgreSQL reached through PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD
 #   identity      the realm gate: the Keycloak realm kept as code in deploy/keycloak/ has no secret, no wide redirect,
-#                 TLS and brute-force protection on; tests reach Keycloak at KEYCLOAK_URL
+#                 TLS and brute-force protection on; tests reach Keycloak at KEYCLOAK_URL, after
+#                 ci/scripts/keycloak-import.mjs (installed and locked) loaded the realm files into it
 #   web UI        the uistack gate (the framework packages exist once, in one version; no second framework;
 #                 package.json and the lock agree); boundaries between features with dependency-cruiser
 #   every stack   secrets, pinned versions, the GitLab CI role, coverage of changed lines (80%)
@@ -18,6 +19,8 @@
 # reached; the `suite` and `full` gates wait for them instead of failing.
 
 backlog_rules:
+  always_locked+:
+    - "ci/scripts/keycloak-import.mjs"               # loads the realm before the tests; installed by init
   kind_paths:
     pipeline: [".gitlab-ci.yml", "ci/**"]            # a pipeline task writes the pipeline, nothing else
   slices:
@@ -34,7 +37,8 @@ layout:
     - {role: deployment,        pattern: "deploy/**"}
 
 sandbox:
-  env_allow+: [PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, KEYCLOAK_URL, "npm_config_*"]
+  env_allow+: [PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, KEYCLOAK_URL, KEYCLOAK_ADMIN_USER, KEYCLOAK_ADMIN_PASSWORD,
+               "npm_config_*"]
   write_paths+: ["~/.npm"]
 
 gates:
@@ -74,6 +78,7 @@ scaffold:
     _reference/rules/identity.md: rules/identity.md
     _reference/rules/pipelines.md: rules/pipelines.md
     _reference/stack/dependency-cruiser.cjs: stack/dependency-cruiser.cjs
+    ci/scripts/keycloak-import.mjs: stack/keycloak-import.mjs   # a stack's suite and full commands run it first
 
 toolchain:
   node: "node -v"
