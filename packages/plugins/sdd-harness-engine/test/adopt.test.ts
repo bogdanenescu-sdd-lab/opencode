@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { adopt, writeAssessment } from "../src/adopt.js"
 import { ConfigError, loadConfig } from "../src/config.js"
 import { changes } from "../src/governance.js"
-import { initProject } from "../src/scaffold.js"
+import { configuredModel, initProject } from "../src/scaffold.js"
 
 // Ported from gen-harness's test_adopt (guards and progress) and test_ci_init_cli (init); the adoption itself is
 // compared with gen-harness on the d3-adopt scenario (sdd-harness-eval). The project is that scenario's.
@@ -137,6 +137,17 @@ describe("init", () => {
     expect(readFileSync(path.join(root, "_reference", "rules.md"), "utf8")).toBe("mine\n")
     expect(readFileSync(path.join(root, ".gitignore"), "utf8").split(".harness/state/").length - 1).toBe(1)
     for (const folder of ["01_requirements/input", "02_specs/output", "05_verify/output"]) expect(existsSync(path.join(root, folder, ".gitkeep"))).toBe(true)
+  })
+
+  test("without OpenCode installed there is no configured model, and init says how to name one", () => {
+    const root = existing()
+    expect(configuredModel(root, path.join(root, "no-such-opencode"))).toBe("")
+    // A PATH with bun and git but no opencode, as on a CI runner.
+    const bin = path.join(root, "only-bun")
+    mkdirSync(bin)
+    for (const tool of ["bun", "git"]) symlinkSync(Bun.which(tool) ?? tool, path.join(bin, tool))
+    const init = Bun.spawnSync([process.execPath, CLI, "init", "--profile", PROFILE, "--name", "X"], { cwd: root, env: { ...process.env, PATH: bin } })
+    expect([init.exitCode, init.stderr.toString()]).toEqual([2, expect.stringContaining("no model: pass --model <provider>/<model>")])
   })
 
   test("an unknown profile and a missing name are refused on the command line", () => {

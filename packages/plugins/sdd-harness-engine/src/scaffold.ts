@@ -19,6 +19,8 @@ export const NO_MODEL =
  * wins), or "" when none is. The engine names no model of its own (sdd-harness/BACKLOG.md, HX-18).
  */
 export function configuredModel(root: string, binary = "opencode") {
+  // Without OpenCode installed there is no configured model; spawning a missing command would throw.
+  if (!Bun.which(binary)) return ""
   const done = Bun.spawnSync([binary, "debug", "config", "--standalone"], { cwd: root, stdout: "pipe", stderr: "ignore", timeout: 60_000 })
   if (done.exitCode !== 0) return ""
   const sources: unknown = (() => {
