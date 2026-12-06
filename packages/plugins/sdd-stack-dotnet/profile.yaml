@@ -1,0 +1,212 @@
+# Stack profile: ASP.NET Core (.NET 10 LTS, minimal APIs, EF Core) + a React/TypeScript web UI (Vite, in web/) +
+# PostgreSQL + Keycloak, vertical slices. PostgreSQL, Keycloak and the React UI come from the shared base (web-base);
+# this profile adds the back end and every setting that names a folder of the application.
+# Paths assume  app/App.slnx  with  app/src/Api  and  app/tests/Api.Tests,  web/  (the Vite application), and
+# global.json at the root of the repository, where the SDK finds it for every command the gates run. A project
+# with another layout overrides the commands and the slice roots in its project.yaml.
+#
+# What this profile enforces without any project configuration (besides the base's database, identity and UI gates):
+#   architecture  NetArchTest tests + dependency-cruiser config, installed by the scaffold task from _reference/stack/
+#                 and locked for every later task; `arch` is required on code tasks
+#   slices        a task names one slice (PascalCase) and may only write inside it (plus migrations)
+#   security      secrets and pinned-version gates on every code task, the .NET security analyzers on back-end tasks,
+#                 the vulnerability audit and SBOM at each phase gate
+#   structure     the `layout` gate: inside `app/`, `web/` and `deploy/` every file has exactly one role
+#   format        `dotnet format` applied before the gates, then checked
+#   one stack     the `dotnet` gate: central package management with every version in Directory.Packages.props, one
+#                 target framework, lock files that agree with the versions; no Testcontainers
+#   migrations    EF Core migrations are newer than every existing one and never change once they exist
+#   tests         a test file of finished work changes only when a task names it; the `coverage` gate: at least 80% of
+#                 the lines a back-end task changed are run by the test suite (Cobertura)
+
+extends: web-base
+
+backlog_rules:
+  gate_profiles:
+    # setup is checked like a feature: the model writes the backlog, so a lighter list here would be a way around
+    scaffold:    [scope, layout, locked, nostub, size, secrets, pinned, uistack, migrations, realm, hastests, format, compile, dotnet, sast, tests, arch, suite, coverage, ui]
+    test-first:  [scope, layout, locked, secrets, format, compile, red]
+    slice:       [scope, layout, locked, nostub, size, secrets, pinned, migrations, realm, hastests, format, compile, dotnet, sast, tests, arch, suite, coverage]
+    ui:          [scope, layout, locked, nostub, size, secrets, pinned, uistack, hastests, ui]
+    doc:         [scope, locked, headings]
+    pipeline:    [scope, layout, locked, secrets, cipipeline]      # the DevOps role: GitLab CI/CD
+    phase:       [full, audit, sbom]
+  kind_defaults:
+    scaffold:    {gates: scaffold, max_turns: 60, splittable: false}
+    test-first:  {gates: test-first, expect: red, max_turns: 35, splittable: false, min_tests: 4}
+    implement:   {gates: slice}
+    integration: {gates: slice}
+    ui:          {gates: ui, max_turns: 45}
+    doc:         {gates: doc, max_turns: 30, splittable: false}
+    pipeline:    {gates: pipeline, max_turns: 30, splittable: false}
+    verify:      {gates: phase}
+  required_gates:
+    implement:   [layout, arch, secrets, dotnet]
+    integration: [layout, arch, secrets, dotnet]
+    scaffold:    [layout, arch, dotnet]
+    test-first:  [layout]
+    pipeline:    [layout, secrets, cipipeline]
+    ui:          [layout, ui, uistack, secrets]
+  protected_test_paths: ["app/tests/**"]      # test helpers, fakes and test configuration of finished work
+  always_locked+:                         # installed by the scaffold task, then fixed for everyone else
+    - "app/tests/Api.Tests/ArchitectureTests.cs"
+    - "web/.dependency-cruiser.cjs"
+  scope_limits: {max_paths: 8, min_depth: 4, exempt_kinds: [scaffold, doc, pipeline, verify]}
+  slices:
+    enabled: true
+    roots:
+      - "app/src/Api/Features/{slice}/**"
+      - "app/tests/Api.Tests/Features/{slice}/**"
+      - "web/src/features/{slice}/**"
+      - "web/e2e/{slice}/**"
+    shared_paths+:
+      - "app/src/Api/Migrations/**"
+
+# The fixed structure of the application. A slice is the name of a specification file (02_specs/output/<Slice>.md);
+# `Shared` is the one slice without a specification. Add a role in project.yaml with `layout: {roles+: [...]}`.
+# The base's roles (pipeline, realm, deployment) come first; the first role a file matches decides.
+layout:
+  enforce: true
+  managed_roots+: [app, web]
+  extra_slices: [Shared]
+  roles+:
+    # solution and build
+    - {role: solution,          pattern: "app/App.slnx"}
+    - {role: build,             pattern: "app/Directory.*.props"}
+    - {role: build,             pattern: "app/.config/dotnet-tools.json"}
+    - {role: build-ignore,      pattern: "app/.*ignore"}
+    - {role: build,             pattern: "app/.editorconfig"}
+    # back end, per slice
+    - {role: project,           pattern: "app/src/Api/Api.csproj"}
+    - {role: lock,              pattern: "app/src/Api/packages.lock.json"}
+    - {role: entry-point,       pattern: "app/src/Api/Program.cs"}
+    - {role: configuration,     pattern: "app/src/Api/appsettings*.json"}
+    - {role: configuration,     pattern: "app/src/Api/Properties/launchSettings.json"}
+    - {role: domain,            pattern: "app/src/Api/Features/{slice}/Domain/**/*.cs"}
+    - {role: application,       pattern: "app/src/Api/Features/{slice}/Application/**/*.cs"}
+    - {role: infrastructure,    pattern: "app/src/Api/Features/{slice}/Infrastructure/**/*.cs"}
+    - {role: endpoints,         pattern: "app/src/Api/Features/{slice}/Endpoints/**/*.cs"}
+    - {role: shared,            pattern: "app/src/Api/Shared/**/*.cs"}
+    - {role: migration,         pattern: "app/src/Api/Migrations/*.cs"}
+    - {role: container,         pattern: "app/src/Api/Dockerfile"}
+    # tests
+    - {role: test-project,      pattern: "app/tests/Api.Tests/Api.Tests.csproj"}
+    - {role: lock,              pattern: "app/tests/Api.Tests/packages.lock.json"}
+    - {role: architecture-test, pattern: "app/tests/Api.Tests/ArchitectureTests.cs"}
+    - {role: test,              pattern: "app/tests/Api.Tests/Features/{slice}/**/*.cs"}
+    - {role: test-support,      pattern: "app/tests/Api.Tests/Support/**"}
+    # web UI
+    - {role: ui-feature,        pattern: "web/src/features/{slice}/**"}
+    - {role: ui-shared,         pattern: "web/src/shared/**"}
+    - {role: ui-entry,          pattern: "web/src/*"}
+    - {role: ui-e2e,            pattern: "web/e2e/{slice}/**"}
+    - {role: ui-public,         pattern: "web/public/**"}
+    - {role: ui-boundaries,     pattern: "web/.dependency-cruiser.cjs"}
+    - {role: ui-configuration,  pattern: "web/*"}
+    - {role: ui-configuration,  pattern: "web/.*"}
+
+adapters:
+  opencode:
+    shell: ["dotnet *", "npm --prefix web *", "git status *", "git diff *", "ls *"]   # what the worker agent may run
+
+sandbox:
+  env_allow+: ["DOTNET_*", "ASPNETCORE_*", "NUGET_*"]
+  write_paths+: ["~/.nuget", "~/.dotnet"] # what the build tools write outside the task's folder, when a sandbox preset
+                                         # is on. The model may run `dotnet`, which can run any code: switch the
+                                         # sandbox on for it in project.yaml - `sandbox: {preset: auto, apply_to:
+                                         # [gates, model]}` (add OpenCode's own folders to write_paths)
+
+git:
+  clean_roots: [app, web, docs, deploy]
+
+gates:
+  max_lines: {cs: 250}
+  forbidden_patterns+:
+    # a .NET test that is switched off, and warnings switched off
+    - "\\[(Fact|Theory)\\s*\\([^\\]]*\\bSkip\\s*=|\\bAssert\\.Skip(Unless|When)?\\(|\\bSkip\\.(If|Unless)\\("
+    - "#pragma\\s+warning\\s+disable|\\[SuppressMessage\\b|\\bSuppressMessageAttribute\\b|<NoWarn>"
+  test_globs:
+    - "app/tests/**/*Tests.cs"
+    - "web/src/**/*.test.ts"
+    - "web/src/**/*.test.tsx"
+    - "web/e2e/**/*.spec.ts"
+  # every test class is a test file of the project, and none is reported twice (a test cannot add its own report)
+  reporter: {type: trx, glob: "app/TestResults/results.trx", suites: classes}
+  counted: [arch, suite, full]            # these run tests too: a failure in the report fails them even when the
+                                          # command ended well
+  plugins+: ["catalog:dotnet_coherence"]
+  plugin_gates+: [dotnet]
+  prepare:
+    - "test ! -f app/App.slnx || dotnet format app/App.slnx"
+  commands:
+    format: "dotnet format app/App.slnx --verify-no-changes"
+    compile: "dotnet build app/App.slnx --nologo -v q"
+    tests: "dotnet test --solution app/App.slnx --results-directory app/TestResults --report-trx --report-trx-filename results.trx --filter-class '{tests}'"
+    arch: "dotnet test --solution app/App.slnx --results-directory app/TestResults --report-trx --report-trx-filename results.trx --filter-class '*ArchitectureTests'"
+    # the suites load the realm files into the Keycloak of the environment first (web-base)
+    suite: "node ci/scripts/keycloak-import.mjs && dotnet test --solution app/App.slnx --results-directory app/TestResults --report-trx --report-trx-filename results.trx --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml"
+    ui: "npm --prefix web run -s check"
+    full: "node ci/scripts/keycloak-import.mjs && dotnet build app/App.slnx --nologo -v q && dotnet test --solution app/App.slnx --results-directory app/TestResults --report-trx --report-trx-filename results.trx && npm --prefix web run -s check"
+    # static analysis and supply chain
+    sast: "dotnet build app/App.slnx --nologo -v q -p:AnalysisModeSecurity=All"
+    audit: "out=$(dotnet list app/App.slnx package --vulnerable --include-transitive 2>&1) && echo \"$out\" && ! echo \"$out\" | grep -q 'has the following vulnerable packages' && npm --prefix web audit --omit=dev --audit-level=high"
+    sbom: "dotnet tool restore --tool-manifest app/.config/dotnet-tools.json && dotnet CycloneDX app/App.slnx --output app/TestResults/sbom"
+
+catalog:
+  npm:                                    # the web UI as one set of packages; the framework lists come from web-base
+    manifest: web/package.json
+    lock: web/package-lock.json
+  dotnet:                                 # one coherent stack; see the engine's catalog/dotnet_coherence.ts
+    root: app
+    framework: net10.0
+    forbidden: ["Testcontainers*", "Keycloak.*", "Newtonsoft.Json", "Dapper*", "FluentAssertions*"]
+  migrations:                             # EF Core: the migration, its designer file, and the snapshot
+    dir: app/src/Api/Migrations
+    pattern: '^(\d{14})_[A-Z][A-Za-z0-9]*\.cs$'
+    ignore: ["*.Designer.cs", "*ModelSnapshot.cs"]
+    mutable: ["*ModelSnapshot.cs"]
+  secrets: {skip: ["web/package-lock.json", "app/**/packages.lock.json"]}
+  # the lines a back-end task changed are run by the tests; read from the Cobertura report the `suite` gate leaves
+  coverage: {cobertura: app/TestResults/coverage.cobertura.xml}
+
+model_verify:
+  default:
+    - "dotnet build app/App.slnx --nologo -v q"
+    - "dotnet test --solution app/App.slnx --results-directory app/TestResults --filter-class '{tests}'"
+    - "dotnet test --solution app/App.slnx --results-directory app/TestResults --filter-class '*ArchitectureTests'"
+  ui:
+    - "npm --prefix web run -s check"
+  doc: []
+
+project:
+  reference_slice: _reference/stack/SLICE-LAYOUT.md
+  vars:
+    role: senior C#/TypeScript engineer
+    test_selector_example: "Example.Tests.Features.<Slice>.*"
+    test_first_rules: |
+      - Production code: create only the types/method signatures the tests need, with bodies that
+        return a trivial wrong value (e.g. `return null!;`, `return [];`, `return false;`).
+        Do NOT implement behaviour. Do NOT throw NotImplementedException.
+      - Tests must compile and must FAIL on assertions. A test that ends in an exception (for example a
+        NullReferenceException on a stub's result) is rejected: assert on the returned value directly.
+      - Domain tests are plain xUnit (no WebApplicationFactory). Use in-memory fakes of ports.
+
+scaffold:
+  # build output and reports of dotnet, npm, Vite, vitest and Playwright: never part of a task
+  ignore+: ["bin/", "obj/", "app/TestResults/", "web/dist/", "web/coverage/", "web/test-results/", "web/playwright-report/"]
+  files:
+    _reference/rules.md: rules.md
+    _reference/rules/backend.md: rules/backend.md
+    _reference/rules/ui.md: rules/ui.md                    # the base's UI, database and identity rules, for .NET
+    _reference/rules/database.md: rules/database.md
+    _reference/rules/identity.md: rules/identity.md
+    _reference/rules/scaffold.md: rules/scaffold.md
+    _reference/rules/stack.md: rules/stack.md
+    _reference/stack/SLICE-LAYOUT.md: SLICE-LAYOUT.md
+    _reference/stack/ArchitectureTests.cs: ArchitectureTests.cs
+
+toolchain:
+  dotnet: "dotnet --version"
+
+preflight+:
+  - {name: "dotnet 10 sdk", cmd: "dotnet --list-sdks | grep -Eq '^10\\.'"}

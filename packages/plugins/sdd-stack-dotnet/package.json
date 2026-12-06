@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-dotnet",
+  "version": "0.1.0",
+  "description": "SDD harness stack: ASP.NET Core (.NET 10, EF Core) with a React web UI, PostgreSQL and Keycloak",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}
