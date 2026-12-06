@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-python-unittest",
+  "version": "0.1.0",
+  "description": "SDD harness stack: plain Python with the standard library's unittest",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}

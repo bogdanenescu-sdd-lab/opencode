@@ -824,6 +824,14 @@
         "@typescript/native": "npm:typescript@7.1.0-beta",
       },
     },
+    "packages/plugins/sdd-stack-generic": {
+      "name": "@sdd/stack-generic",
+      "version": "0.1.0",
+    },
+    "packages/plugins/sdd-stack-python-unittest": {
+      "name": "@sdd/stack-python-unittest",
+      "version": "0.1.0",
+    },
     "packages/plugins/session-cost": {
       "name": "@opencode/plugin-session-cost",
       "version": "2.4.3",
@@ -2505,6 +2513,10 @@
     "@sdd/harness-engine": ["@sdd/harness-engine@workspace:packages/plugins/sdd-harness-engine"],
 
     "@sdd/harness-eval": ["@sdd/harness-eval@workspace:packages/plugins/sdd-harness-eval"],
+
+    "@sdd/stack-generic": ["@sdd/stack-generic@workspace:packages/plugins/sdd-stack-generic"],
+
+    "@sdd/stack-python-unittest": ["@sdd/stack-python-unittest@workspace:packages/plugins/sdd-stack-python-unittest"],
 
     "@sentry/browser": ["@sentry/browser@10.71.0", "", { "dependencies": { "@sentry/browser-utils": "10.71.0", "@sentry/conventions": "^0.16.0", "@sentry/core": "10.71.0", "@sentry/feedback": "10.71.0", "@sentry/replay": "10.71.0", "@sentry/replay-canvas": "10.71.0" } }, "sha512-fTE9tUDoggJSFv8cQ+h1UA9onovOoUNJWu8Var1MXmUVuVG/W3WqzJFVyKArZMj95lizZkq8aiS63SURvrBsFQ=="],
 

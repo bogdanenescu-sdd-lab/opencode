@@ -21,7 +21,9 @@ sdd-harness --project DIR config       # ... of another project
 
 Engine defaults ([defaults/engine.yaml](defaults/engine.yaml), which is also the schema), then the stack profile,
 then the project's `.harness/project.yaml`. Mappings merge, other values replace, and a key ending in `+` appends to
-a list. A profile is a path relative to the project, or the name of an installed stack.
+a list. A profile is a path relative to the project, or the name of an installed stack: `generic`
+([sdd-stack-generic](../sdd-stack-generic/README.md), which also explains how to add a stack) or `python-unittest`
+([sdd-stack-python-unittest](../sdd-stack-python-unittest/README.md)).
 
 ## Tests
 
