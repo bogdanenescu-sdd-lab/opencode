@@ -1,5 +1,5 @@
 # Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight)
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection, ai-oversight and project)
 # and, on request, the project tool (the SDD build harness). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
@@ -48,7 +48,7 @@ $Exe = Join-Path $InstallDir "opencode.exe"
 $ProjectDir = Join-Path $HOME ".opencode\project"
 $OldProjectDir = Join-Path $HOME ".opencode\harness"
 $ProjectLauncher = Join-Path $InstallDir "sdd-harness.cmd"
-$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection", "ai-oversight")
+$Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection", "ai-oversight", "project")
 $Marker = "// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 $ProfileMarker = "OpenCode EU profile (sdd)"

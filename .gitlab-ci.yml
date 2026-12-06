@@ -264,9 +264,10 @@ release-build:
     # it publishes; OpenCode supplies effect and @opencode/plugin, and the terminal UI solid-js and @opentui.
     - |
       out=/tmp/plugins
-      for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight; do
+      # A name is the folder under packages/plugins; sdd-project is the project tool's plugin (its folder has the prefix).
+      for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight sdd-project; do
         src="packages/plugins/$plugin"
-        dest="$out/sdd-$plugin"
+        dest="$out/sdd-${plugin#sdd-}"
         mkdir -p "$dest"
         cp "$src/package.json" "$src/README.md" "$dest/"
         jq -r '.files[]' "$src/package.json" | while read -r item; do
@@ -292,7 +293,7 @@ release-build:
       (cd /tmp/harness && zip -qr "$CI_PROJECT_DIR/release/opencode-harness.zip" .)
     # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
     - bun .gitlab/ci/sbom.ts "$VERSION" > release/opencode-sbom-bun.cdx.json
-    # The binary starts with this release's version and loads the eleven plugins with a server part, in a fresh home.
+    # The binary starts with this release's version and loads the twelve plugins with a server part, in a fresh home.
     - |
       mkdir -p /tmp/smoke/home/.config/opencode/plugins
       tar -xzf release/opencode-linux-x64.tar.gz -C /tmp/smoke
@@ -300,15 +301,15 @@ release-build:
       tar -xzf release/opencode-plugins.tar.gz -C /tmp/smoke/home/.config/opencode/plugins
       export HOME=/tmp/smoke/home
       unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
-      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight) ' | sort -u | wc -l | tr -d ' '; }
+      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight|sdd-project) ' | sort -u | wc -l | tr -d ' '; }
       for attempt in $(seq 1 20); do
         list=$(/tmp/smoke/opencode plugin list 2>&1 || true)
-        [ "$(loaded)" = 11 ] && break
+        [ "$(loaded)" = 12 ] && break
         sleep 3
       done
       printf '%s\n' "$list"
       /tmp/smoke/opencode service stop || true
-      [ "$(loaded)" = 11 ]
+      [ "$(loaded)" = 12 ]
       printf '%s\n' "$list" | grep -F "/sdd-session-cost"
     # The release binary, as Bun, runs the harness: every stack is found, and a new project validates.
     - |
@@ -373,7 +374,7 @@ release-publish:
       jq -n --arg tag "$CI_COMMIT_TAG" --arg sha "$CI_COMMIT_SHA" --arg version "$(cat release/version.txt)" --argjson links "$links" '{
         tag_name: $tag,
         name: ("OpenCode " + $version),
-        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s twelve plugins (opencode-plugins.*), the SDD build harness (opencode-harness.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
+        description: ("OpenCode from sdd-release at " + $sha[0:10] + ", with this fork'"'"'s thirteen plugins (opencode-plugins.*), the SDD build harness (opencode-harness.*), compliance settings, SBOMs and scan reports. Every file is listed in checksums.txt. Install from GitLab: see README.md."),
         assets: {links: $links}
       }' > release.json
       curl -sf --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @release.json \

@@ -760,7 +760,7 @@
     "adapter": "opencode",
     "allow_alias": false,
     "env_override": "HARNESS_MODEL",
-    "name": "local/qwen3.8-27b"
+    "name": "example/model-1"
   },
   "model_verify": {
     "default": [

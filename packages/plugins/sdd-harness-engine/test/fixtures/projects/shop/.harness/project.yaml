@@ -1,6 +1,6 @@
 profile: ../../config/_profiles/generic.yaml
 project: {name: Shop, base_package: com.acme.app, vars: {role: senior Python engineer}}
-model: {adapter: opencode, name: local/qwen3.8-27b}
+model: {adapter: opencode, name: example/model-1}
 trace: {require_approved: true}
 layout:
   enforce: true

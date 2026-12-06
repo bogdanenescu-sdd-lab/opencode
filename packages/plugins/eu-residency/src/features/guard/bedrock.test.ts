@@ -26,14 +26,14 @@ describe("bedrockRegion", () => {
 
 describe("bedrockModelProblem", () => {
   test("accepts regional models and eu. profiles", () => {
-    expect(bedrockModelProblem("anthropic.claude-sonnet-4-5-v1:0", defaultBedrockRegions)).toBeUndefined()
-    expect(bedrockModelProblem("eu.anthropic.claude-sonnet-4-5-v1:0", defaultBedrockRegions)).toBeUndefined()
+    expect(bedrockModelProblem("example.model-1-v1:0", defaultBedrockRegions)).toBeUndefined()
+    expect(bedrockModelProblem("eu.example.model-1-v1:0", defaultBedrockRegions)).toBeUndefined()
   })
 
   test("rejects profiles that may route outside the EU", () => {
     expect(
       ["global", "us", "apac", "jp", "au", "ca", "us-gov"].map((prefix) =>
-        bedrockModelProblem(`${prefix}.anthropic.claude`, defaultBedrockRegions),
+        bedrockModelProblem(`${prefix}.example.model`, defaultBedrockRegions),
       ),
     ).toEqual([
       "the global. inference profile may process outside the EU",

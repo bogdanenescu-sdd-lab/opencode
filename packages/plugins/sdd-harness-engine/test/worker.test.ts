@@ -108,9 +108,15 @@ describe("opencode adapter samples", () => {
     expect(read("not json {", 0).subtype).toBe("success")
   })
 
-  test("model names are judged as gen-harness judged them", () => {
+  test("model names are judged as gen-harness judged them, apart from what HX-18 changes", () => {
+    // HX-18 (differences.md): no rule that a model name holds a version, and no real model in the message.
+    const port = (name: string, result: string) => {
+      if (result.includes("does not name a model version")) return ""
+      if (result.includes("must be written provider/model")) return `'${name}' must be written <provider>/<model>, as \`opencode models\` lists it`
+      return result
+    }
     for (const sample of SAMPLES.filter((item) => item.fn === "model_problem"))
-      expect(OpenCodeAdapter.modelProblem(String(sample.name))).toBe(String(sample.result))
+      expect(OpenCodeAdapter.modelProblem(String(sample.name))).toBe(port(String(sample.name), String(sample.result)))
   })
 })
 

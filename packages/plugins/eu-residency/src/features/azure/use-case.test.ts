@@ -27,14 +27,14 @@ describe("lookupResource", () => {
   test("finds the resource's region and every deployment's type, page by page", async () => {
     const server = arm({
       [graph]: { data: [{ id: account, location: "SwedenCentral" }] },
-      [firstPage]: { value: [{ name: "gpt-5", sku: { name: "DataZoneStandard" } }], nextLink: secondPage },
-      [secondPage]: { value: [{ name: "gpt-5-mini", sku: { name: "GlobalStandard" } }, { name: "legacy" }] },
+      [firstPage]: { value: [{ name: "model-a", sku: { name: "DataZoneStandard" } }], nextLink: secondPage },
+      [secondPage]: { value: [{ name: "model-a-mini", sku: { name: "GlobalStandard" } }, { name: "legacy" }] },
     })
     expect(await Effect.runPromise(lookupResource("contoso-eu", server.ports))).toEqual({
       location: "swedencentral",
       deployments: [
-        { name: "gpt-5", type: "DataZoneStandard" },
-        { name: "gpt-5-mini", type: "GlobalStandard" },
+        { name: "model-a", type: "DataZoneStandard" },
+        { name: "model-a-mini", type: "GlobalStandard" },
         { name: "legacy", type: "unknown" },
       ],
     })

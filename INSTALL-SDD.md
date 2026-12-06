@@ -1,6 +1,6 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with twelve plugins included:
+This fork (`sdd-release`) ships its own OpenCode build with thirteen plugins included:
 
 | Plugin                                                        | What it adds                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,6 +16,7 @@ This fork (`sdd-release`) ships its own OpenCode build with twelve plugins inclu
 | [audit-trail](packages/plugins/audit-trail/README.md)         | A local, append-only record of sessions, model requests, tool calls and permission decisions, with who and when: metadata only, never prompt, answer or tool content. Off until its settings are installed                                                                                                                                                                                                                    |
 | [data-protection](packages/plugins/data-protection/README.md) | Masks personal data (emails, international phone numbers, IBANs, card numbers, public IP addresses, EU national identification numbers) in every request before it reaches the model, or reports it; screens tool output for injected instructions; removes old sessions; exports or erases a person's sessions on request (`/gdpr-export`, `/gdpr-erase`). Off until its settings are installed                                                   |
 | [ai-oversight](packages/plugins/ai-oversight/README.md)       | A notice on using AI that each person acknowledges; a person approves each high-impact action (push, publish, infrastructure changes, `sudo`, recursive deletes) every time; marks the commits the agent makes with `AI-Assisted: opencode <provider/model>`; `/compliance` shows every EU control's state and exports evidence (system description, record of processing, DPIA inputs). Off until its settings are installed |
+| [project](packages/plugins/sdd-project/README.md)             | `/project-*` commands for the project tool (`--project`), read-only project tools for the model, the format skills and the project-analyst agent |
 
 Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
@@ -26,7 +27,7 @@ Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://gi
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The twelve plugins, for macOS and Linux             |
+| `opencode-plugins.tar.gz`      | The thirteen plugins, for macOS and Linux           |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 

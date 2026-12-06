@@ -48,14 +48,14 @@ describe("toEntry", () => {
       entry("session.step.started", {
         assistantMessageID: "msg_1",
         agent: "build",
-        model: { providerID: "mistral", id: "mistral-large-latest", variant: "default" },
+        model: { providerID: "mistral", id: "model-large-latest", variant: "default" },
         started: at,
       }),
     ).toMatchObject({
       event: "model.request",
       agent: "build",
       provider: "mistral",
-      model: "mistral-large-latest",
+      model: "model-large-latest",
       variant: "default",
       step: "msg_1",
     })

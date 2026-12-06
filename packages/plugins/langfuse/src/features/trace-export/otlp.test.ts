@@ -9,7 +9,7 @@ const step = (overrides: Partial<StepSpan> = {}): StepSpan => ({
   index: 1,
   agent: "build",
   provider: "lmstudio",
-  model: "qwen3-coder",
+  model: "example-model",
   startedAt: 1_100,
   firstTokenAt: 1_600,
   streamedAt: 2_000,
@@ -95,7 +95,7 @@ describe("turnSpans", () => {
     const values = attributes(generation)
     expect(values).toMatchObject({
       "langfuse.observation.type": "generation",
-      "langfuse.observation.model.name": "qwen3-coder",
+      "langfuse.observation.model.name": "example-model",
       "langfuse.observation.completion_start_time": new Date(1_600).toISOString(),
       "langfuse.observation.metadata.provider": "lmstudio",
       "langfuse.observation.metadata.finish": "tool-calls",
@@ -352,7 +352,7 @@ describe("turnSpans for subagents, automations and compactions", () => {
             reason: "auto",
             startedAt: 1_500,
             endedAt: 1_900,
-            model: { provider: "lmstudio", id: "qwen3-coder" },
+            model: { provider: "lmstudio", id: "example-model" },
             usage: { input: 9000, output: 400, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
             cost: 0.02,
           },
@@ -365,7 +365,7 @@ describe("turnSpans for subagents, automations and compactions", () => {
     expect(first?.parentSpanId).toBe("r1")
     expect(attributes(first)).toMatchObject({
       "langfuse.observation.type": "generation",
-      "langfuse.observation.model.name": "qwen3-coder",
+      "langfuse.observation.model.name": "example-model",
       "langfuse.observation.metadata.reason": "auto",
     })
     expect(JSON.parse(String(attributes(first)["langfuse.observation.usage_details"])).total).toBe(9400)

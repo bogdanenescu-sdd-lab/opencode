@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // A stand-in for `opencode run` that plays a scripted model, so both harness engines can be driven through their real
-// OpenCode adapter with the same, deterministic attempts. The harness finds it first on PATH.
+// OpenCode adapter with the same, deterministic attempts. The harness finds it first on PATH. `debug config` and
+// `models` report neutral models, as a person's configured OpenCode would.
 //
 // It reads the scenario's script (OPENCODE_EVAL_SCRIPT, YAML) and keeps a call log in OPENCODE_EVAL_LOG. Both are
 // OPENCODE_* variables, which every engine passes to the model. The attempt is chosen by the task the harness names
@@ -29,6 +30,17 @@ const FAILURES = {
 const argv = process.argv.slice(2)
 if (argv.includes("--version")) {
   console.log("opencode 0.0.0-eval-standin")
+  process.exit(0)
+}
+// The model a person's OpenCode would be configured with and list (the port reads both, HX-18): a neutral name.
+const MODEL = "example/model-1"
+if (argv[0] === "debug" && argv[1] === "config") {
+  console.log(JSON.stringify([{ type: "document", path: "/eval/opencode.json", info: { model: MODEL } }]))
+  process.exit(0)
+}
+if (argv[0] === "models") {
+  // The configured model, and the one the recorded scenario projects name (their gen-harness baselines hold it).
+  console.log([MODEL, "local/eval-model-1"].join("\n"))
   process.exit(0)
 }
 

@@ -28,7 +28,7 @@ const generation = (id: string, parent: string, overrides: Partial<Observation> 
     parentObservationId: parent,
     type: "GENERATION",
     name: "step 1",
-    model: "qwen3-coder",
+    model: "example-model",
     usageDetails: { input: 1_000, output: 100, total: 1_100, reasoning: 5, cache_read: 40, cache_write: 2 },
     totalCost: 0.5,
     latency: 0.8,
@@ -69,7 +69,7 @@ describe("summaryFromObservations", () => {
         outcome: "succeeded",
         durationMs: 4_000,
         agent: "build",
-        models: ["qwen3-coder", "other"],
+        models: ["example-model", "other"],
         steps: 2,
         toolCalls: 1,
         errors: 0,
@@ -127,7 +127,7 @@ describe("summaryFromObservations", () => {
       generation("g3", "sub", { name: "step 2", model: "small" }),
     ])
     const rows = new Map(summary?.turns.map((row) => [row.subagent, row]))
-    expect(rows.get(false)).toMatchObject({ steps: 1, toolCalls: 1, models: ["qwen3-coder"] })
+    expect(rows.get(false)).toMatchObject({ steps: 1, toolCalls: 1, models: ["example-model"] })
     expect(rows.get(true)).toMatchObject({ steps: 2, agent: "explore", models: ["small"] })
   })
 

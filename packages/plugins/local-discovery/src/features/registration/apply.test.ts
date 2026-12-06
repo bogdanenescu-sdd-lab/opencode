@@ -68,7 +68,7 @@ describe("applyInventory", () => {
       providers,
       endpoint,
       [
-        { id: "qwen", name: "Qwen (Q8_0)", context: 216_832, vision: true },
+        { id: "model-a", name: "Model A (Q8_0)", context: 216_832, vision: true },
         { id: "small", name: "small", context: 16_384 },
       ],
       0.3,
@@ -80,9 +80,9 @@ describe("applyInventory", () => {
       package: providerPackage,
       settings: { baseURL: "http://gpu:8888/v1", provider: "local", apiKey: "sk-test" },
     })
-    expect(record?.models.get("qwen")).toMatchObject({
-      modelID: "qwen",
-      name: "Qwen (Q8_0)",
+    expect(record?.models.get("model-a")).toMatchObject({
+      modelID: "model-a",
+      name: "Model A (Q8_0)",
       capabilities: { tools: true, input: ["text", "image"], output: ["text"] },
       limit: { context: 216_832, input: 178_568, output: 216_832 },
     })
@@ -96,12 +96,12 @@ describe("applyInventory", () => {
       providers,
       endpoint,
       [
-        { id: "qwen", name: "qwen", context: 216_832 },
+        { id: "model-a", name: "model-a", context: 216_832 },
         { id: "mystery", name: "mystery" },
       ],
       0,
     )
-    expect(providers.get("local")?.models.get("qwen")?.limit).toEqual({ context: 216_832, output: 216_832 })
+    expect(providers.get("local")?.models.get("model-a")?.limit).toEqual({ context: 216_832, output: 216_832 })
     expect(providers.get("local")?.models.get("mystery")?.limit).toEqual(
       Model.Info.default(Provider.ID.make("local"), Model.ID.make("mystery")).limit,
     )

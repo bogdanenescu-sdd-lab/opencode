@@ -12,7 +12,7 @@ const endpoint: Endpoint = {
   includeUnloaded: false,
 }
 
-const qwen: DiscoveredModel = { id: "qwen", name: "qwen", context: 216832 }
+const modelA: DiscoveredModel = { id: "model-a", name: "model-a", context: 216832 }
 const coder: DiscoveredModel = { id: "coder", name: "coder", context: 32768 }
 
 /**
@@ -51,20 +51,20 @@ function watch(answers: readonly (readonly DiscoveredModel[] | Error)[]) {
 
 describe("watchEndpoint", () => {
   test("publishes the first answer, then only answers that changed", async () => {
-    const subject = watch([[qwen], [qwen], [qwen, coder]])
+    const subject = watch([[modelA], [modelA], [modelA, coder]])
     await subject.run((next) =>
       Effect.gen(function* () {
-        expect(subject.published).toEqual([[qwen]])
+        expect(subject.published).toEqual([[modelA]])
         yield* next
-        expect(subject.published).toEqual([[qwen]])
+        expect(subject.published).toEqual([[modelA]])
         yield* next
-        expect(subject.published).toEqual([[qwen], [qwen, coder]])
+        expect(subject.published).toEqual([[modelA], [modelA, coder]])
       }),
     )
   })
 
   test("keeps the last models through an outage and reports it once, then its end", async () => {
-    const subject = watch([[qwen], new Error("connect ECONNREFUSED"), new Error("connect ECONNREFUSED"), [qwen]])
+    const subject = watch([[modelA], new Error("connect ECONNREFUSED"), new Error("connect ECONNREFUSED"), [modelA]])
     await subject.run((next) =>
       Effect.gen(function* () {
         yield* next
@@ -73,7 +73,7 @@ describe("watchEndpoint", () => {
       }),
     )
     // The server came back with the same models, so nothing was published again.
-    expect(subject.published).toEqual([[qwen]])
+    expect(subject.published).toEqual([[modelA]])
     expect(subject.logs).toEqual([
       { level: "Warn", message: "could not list the models of Unsloth Studio" },
       { level: "Info", message: "Unsloth Studio answers again" },
@@ -81,13 +81,13 @@ describe("watchEndpoint", () => {
   })
 
   test("asks again only after the refresh interval", async () => {
-    const subject = watch([[qwen], [coder]])
+    const subject = watch([[modelA], [coder]])
     await subject.run(() =>
       Effect.gen(function* () {
         yield* TestClock.adjust("29 seconds")
-        expect(subject.published).toEqual([[qwen]])
+        expect(subject.published).toEqual([[modelA]])
         yield* TestClock.adjust("1 second")
-        expect(subject.published).toEqual([[qwen], [coder]])
+        expect(subject.published).toEqual([[modelA], [coder]])
       }),
     )
   })

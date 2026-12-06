@@ -1,2 +1,2 @@
 project: {name: X}
-model: {adapter: opencode, name: local/latest}
+model: {adapter: opencode, name: example/latest}

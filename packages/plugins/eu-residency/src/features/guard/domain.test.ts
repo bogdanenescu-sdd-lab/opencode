@@ -33,15 +33,15 @@ group("evaluate", () => {
 
     test("in an EU region, keeps regional models and eu. profiles and hides the rest", () => {
       const bedrock = provider("amazon-bedrock", { region: "eu-central-1" }, [
-        "anthropic.claude-sonnet-4-5-v1:0",
-        "eu.anthropic.claude-sonnet-4-5-v1:0",
-        "global.anthropic.claude-sonnet-4-5-v1:0",
+        "example.model-1-v1:0",
+        "eu.example.model-1-v1:0",
+        "global.example.model-1-v1:0",
         "us.amazon.nova-pro-v1:0",
       ])
       expect(evaluate(policy, [bedrock]).hidden).toEqual([
         {
           providerID: "amazon-bedrock",
-          modelID: "anthropic.claude-sonnet-4-5-v1:0",
+          modelID: "example.model-1-v1:0",
           reason: "the global. inference profile may process outside the EU",
         },
         {
@@ -79,7 +79,7 @@ group("google-vertex", () => {
 
 group("azure", () => {
   const policy: Policy = { providers: { azure: { rule: "azure" } } }
-  const azure = provider("azure", { baseURL: "https://contoso-eu.openai.azure.com/openai" }, ["gpt-5", "gpt-5-mini"])
+  const azure = provider("azure", { baseURL: "https://contoso-eu.openai.azure.com/openai" }, ["model-a", "model-a-mini"])
 
   test("checks the resource named by the provider's endpoint against what Azure reported", () => {
     const lookups = new Map([
@@ -90,8 +90,8 @@ group("azure", () => {
           inventory: {
             location: "swedencentral",
             deployments: [
-              { name: "gpt-5", type: "DataZoneStandard" },
-              { name: "gpt-5-mini", type: "GlobalStandard" },
+              { name: "model-a", type: "DataZoneStandard" },
+              { name: "model-a-mini", type: "GlobalStandard" },
             ],
           },
         },
@@ -100,7 +100,7 @@ group("azure", () => {
     expect(evaluate(policy, [azure], (resource) => lookups.get(resource)).hidden).toEqual([
       {
         providerID: "azure",
-        modelID: "gpt-5-mini",
+        modelID: "model-a-mini",
         reason: "its GlobalStandard deployment may process outside the EU",
       },
     ])

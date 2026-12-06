@@ -40,7 +40,7 @@ Each OpenCode process writes one file per UTC day, `2026-12-02-k3x9q2.jsonl`, na
 ```json
 {"time":"2026-12-02T07:17:52.701Z","event":"chain.start","previousFile":"2026-12-01-k3x9q2.jsonl","previousHash":"9f2c…","hash":"41ab…"}
 {"time":"2026-12-02T07:17:52.739Z","event":"prompt","session":"ca1050068bb8b8ad","user":"ana","host":"laptop-7","source":"user","hash":"c07e…"}
-{"time":"2026-12-02T07:17:52.759Z","event":"model.request","session":"ca1050068bb8b8ad","user":"ana","host":"laptop-7","agent":"build","provider":"mistral","model":"mistral-large-latest","step":"msg_2359d0b78001jyUd6pgUJXHY7e","hash":"5d1e…"}
+{"time":"2026-12-02T07:17:52.759Z","event":"model.request","session":"ca1050068bb8b8ad","user":"ana","host":"laptop-7","agent":"build","provider":"mistral","model":"model-large-latest","step":"msg_2359d0b78001jyUd6pgUJXHY7e","hash":"5d1e…"}
 {"time":"2026-12-02T07:17:54.102Z","event":"model.response","session":"ca1050068bb8b8ad","user":"ana","host":"laptop-7","step":"msg_2359d0b78001jyUd6pgUJXHY7e","finish":"stop","inputTokens":2000,"outputTokens":400,"cost":0.0042,"hash":"e8a0…"}
 ```
 

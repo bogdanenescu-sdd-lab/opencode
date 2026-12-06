@@ -23,7 +23,7 @@ const turn: TraceEvent[] = [
     messageID: "m1",
     agent: "build",
     provider: "lmstudio",
-    model: "qwen",
+    model: "model-a",
     startedAt: 2,
   },
   { type: "turn.ended", sessionID: "ses_1", at: 3, outcome: "succeeded" },

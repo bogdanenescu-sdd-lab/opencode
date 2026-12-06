@@ -17,7 +17,7 @@ allowed-tools: Read Grep Bash(git log:*)
 disallowed-tools:
   - Write
   - Edit
-model: lmstudio/qwen3-coder
+model: lmstudio/example-model
 effort: High
 context: fork
 agent: explore
@@ -40,7 +40,7 @@ Fix issue $issue on $branch.
       userInvocable: false,
       allowedTools: ["Read", "Grep", "Bash(git log:*)"],
       disallowedTools: ["Write", "Edit"],
-      model: "lmstudio/qwen3-coder",
+      model: "lmstudio/example-model",
       effort: "high",
       context: "fork",
       agent: "explore",

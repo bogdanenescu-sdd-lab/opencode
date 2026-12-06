@@ -1,6 +1,6 @@
 import { formatReports, type FileReport } from "../../shared/diagnostic.js"
 
-/** The built-in tools that change files. Your local model uses edit and write; GPT-5+ models use patch. */
+/** The built-in tools that change files. Depending on the model, OpenCode offers edit and write or patch. */
 export const editTools: ReadonlySet<string> = new Set(["edit", "write", "patch"])
 
 export const heading = "The language server reports these errors after this change. Fix them before moving on."

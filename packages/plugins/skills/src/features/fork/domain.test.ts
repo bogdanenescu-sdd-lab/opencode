@@ -20,7 +20,7 @@ describe("modelFor", () => {
   }
 
   test("reads provider/model, and means the session's model for inherit, aliases and bad references", () => {
-    expect(modelFor("lmstudio/qwen3#high", parse)).toBe("ref:lmstudio/qwen3#high")
+    expect(modelFor("lmstudio/example#high", parse)).toBe("ref:lmstudio/example#high")
     expect([undefined, "inherit", "sonnet", "broken/"].map((model) => modelFor(model, parse))).toEqual([
       undefined,
       undefined,

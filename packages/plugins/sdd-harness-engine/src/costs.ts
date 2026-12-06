@@ -40,9 +40,19 @@ interface Entry {
   readonly usage?: Usage
 }
 
+/** The ledger's `attempt` entries that carry token use: what every cost figure is summed from. */
+function attemptsOf(entries: Iterable<Entry>) {
+  return [...entries].filter((entry) => entry.event === "attempt" && entry.usage)
+}
+
+/** Everything spent so far, the `total` row of `report`; undefined before the first attempt. */
+export function total(entries: Iterable<Entry>) {
+  return attemptsOf(entries).reduce<Usage | undefined>((sum, entry) => add(sum, entry.usage ?? {}), undefined)
+}
+
 /** Totals from the ledger's `attempt` entries: per task, per kind and per ladder step (mode). */
 export function report(entries: Iterable<Entry>, kinds: Record<string, string>) {
-  const attempts = [...entries].filter((entry) => entry.event === "attempt" && entry.usage)
+  const attempts = attemptsOf(entries)
   if (attempts.length === 0) return "no token use recorded yet"
   const task = (entry: Entry) => entry.task || "?"
   const group = (key: (entry: Entry) => string) =>
@@ -54,7 +64,7 @@ export function report(entries: Iterable<Entry>, kinds: Record<string, string>) 
     rows("by task", group(task)),
     rows("by kind", group((entry) => kinds[task(entry)] ?? "(not in backlog)")),
     rows("by ladder step", group((entry) => entry.mode ?? "?")),
-    rows("total", group(() => "all")),
+    rows("total", { all: total(attempts) ?? {} }),
   ].join("\n\n")
 }
 

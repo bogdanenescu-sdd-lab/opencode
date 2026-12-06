@@ -25,7 +25,7 @@ describe("expired", () => {
 })
 
 describe("record", () => {
-  const request = { providerID: "mistral", modelID: "mistral-large", host: "api.mistral.ai", at }
+  const request = { providerID: "mistral", modelID: "model-large", host: "api.mistral.ai", at }
 
   test("counts requests by provider, model and host, keeping the first and latest time", () => {
     const rows = record(record(record([], request), { ...request, at: at + 5_000 }), {
@@ -35,13 +35,13 @@ describe("record", () => {
     expect(rows).toEqual([
       {
         providerID: "mistral",
-        modelID: "mistral-large",
+        modelID: "model-large",
         host: "api.mistral.ai",
         count: 2,
         first: at,
         last: at + 5_000,
       },
-      { providerID: "mistral", modelID: "mistral-large", host: "eu.api.mistral.ai", count: 1, first: at, last: at },
+      { providerID: "mistral", modelID: "model-large", host: "eu.api.mistral.ai", count: 1, first: at, last: at },
     ])
   })
 
@@ -64,10 +64,10 @@ describe("flagReason", () => {
 
   test("names the reason for a hidden provider's models or a hidden model", () => {
     expect([
-      flagReason(hidden, "anthropic", "claude-opus"),
+      flagReason(hidden, "anthropic", "model-x"),
       flagReason(hidden, "amazon-bedrock", "global.claude"),
       flagReason(hidden, "amazon-bedrock", "eu.claude"),
-      flagReason(hidden, "mistral", "mistral-large"),
+      flagReason(hidden, "mistral", "model-large"),
     ]).toEqual([
       "not in the EU residency policy",
       "the global. inference profile may process outside the EU",
