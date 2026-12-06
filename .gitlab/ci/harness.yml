@@ -43,5 +43,13 @@ harness-parity:
     - bun install --frozen-lockfile
   script:
     - python3 --version
+    # The baselines were recorded under macOS's temporary folder: 48 characters as written, 56 once /private is
+    # resolved. A gate's failure output quotes the task's absolute path and is cut to a fixed length before the path
+    # becomes <work>, so a shorter folder lets more text in and the snapshots differ. The same lengths here, mirroring
+    # macOS's /tmp -> /private/tmp, give the recorded snapshots.
+    - folder="sdd-eval-$(printf 'x%.0s' $(seq 1 34))"
+    - mkdir -p "/private/tmp/$folder" && ln -s "/private/tmp/$folder" "/tmp/$folder"
+    - export TMPDIR="/tmp/$folder/"
+    - test "${#TMPDIR}" -eq 49 && test "$(realpath "$TMPDIR" | wc -c)" -eq 57
     - cd packages/plugins/sdd-harness-eval && bun test
 
