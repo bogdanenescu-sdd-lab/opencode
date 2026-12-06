@@ -3,10 +3,10 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
-import { ConfigError, ENGINE_DIR, loadConfig, loadProfile, PROJECT_FILE, profilePath } from "./config.js"
+import { ConfigError, ENGINE_DIR, loadConfig, loadProfile, PROJECT_FILE, profilePath, STACKS_DIR } from "./config.js"
 import { ContextBuilder } from "./context.js"
 import { enforced, lockPath, writeLock } from "./governance.js"
-import { isMapping } from "./yaml.js"
+import { isMapping, readYaml } from "./yaml.js"
 
 export const TEMPLATES = path.join(ENGINE_DIR, "templates", "workspace")
 const GITIGNORE_LINES = [".harness/state/", ".harness/handover.md", "04_build/runs/", ".env"]
@@ -34,33 +34,46 @@ function fill(text: string, values: Record<string, string>) {
 
 /**
  * destination -> source file of what the stack profile adds (`scaffold.files`): rules, architecture test templates,
- * boundary configuration. Sources live next to the profile, in a folder of the same name.
+ * boundary configuration. A source is relative to the folder of the profile that names it (`<profile>/` next to
+ * `<profile>.yaml`; `profile/` in a stack package), so a stack that `extends: generic` still gets generic's files.
  */
-async function profileFiles(profile: string, root: string) {
-  const file = await profilePath(profile, root)
-  const assets = file.replace(/\.yaml$/, "")
-  const scaffold = section(await loadProfile(profile, root), "scaffold")
-  const files = section(scaffold, "files")
-  return Object.fromEntries(
-    Object.entries(files).map(([dest, src]) => {
-      // `../_shared/...` is what several profiles share.
-      const full = path.normalize(path.join(assets, String(src)))
-      if (!existsSync(full)) throw new ConfigError(`profile ${profile}: scaffold file ${src} not found in ${assets}`)
-      return [dest, full]
-    }),
+async function profileFiles(profile: string, root: string, stacksDir: string, seen: string[] = []): Promise<Record<string, string>> {
+  const file = await profilePath(profile, root, stacksDir)
+  if (seen.includes(file)) throw new ConfigError(`profile cycle: ${[...seen, file].join(" -> ")}`)
+  const data = await readYaml(file)
+  const parents = typeof data.extends === "string" ? [data.extends] : Array.isArray(data.extends) ? data.extends.map(String) : []
+  const inherited = await parents.reduce<Promise<Record<string, string>>>(
+    async (merged, parent) => ({ ...(await merged), ...(await profileFiles(parent, path.dirname(file), stacksDir, [...seen, file])) }),
+    Promise.resolve({}),
   )
+  const assets = file.replace(/\.yaml$/, "")
+  const own = Object.entries(section(section(data, "scaffold"), "files")).map(([dest, src]) => {
+    // `../<folder>/...` is what profiles side by side share.
+    const full = path.normalize(path.join(assets, String(src)))
+    if (!existsSync(full)) throw new ConfigError(`profile ${profile}: scaffold file ${src} not found in ${assets}`)
+    return [dest, full]
+  })
+  return { ...inherited, ...Object.fromEntries(own) }
 }
 
-export async function initProject(root: string, profile: string, name: string, pkg = "", force = false, model = DEFAULT_MODEL) {
+export async function initProject(
+  root: string,
+  profile: string,
+  name: string,
+  pkg = "",
+  force = false,
+  model = DEFAULT_MODEL,
+  stacksDir = STACKS_DIR,
+) {
   // Fails early on an unknown profile.
-  await profilePath(profile, root)
+  await profilePath(profile, root, stacksDir)
   if (!name.trim()) throw new ConfigError("--name is required")
   const values = { profile, name, package: pkg, package_path: pkg.replaceAll(".", "/"), model }
   const written: string[] = []
   const sources: Record<string, string> = {
     ...Object.fromEntries(Object.entries(LAYOUT).map(([rel, template]) => [rel, path.join(TEMPLATES, template)])),
     // The stack's rules and templates replace the neutral ones.
-    ...(await profileFiles(profile, root)),
+    ...(await profileFiles(profile, root, stacksDir)),
   }
   for (const [rel, src] of Object.entries(sources)) {
     const dest = path.join(root, rel)
@@ -78,7 +91,7 @@ export async function initProject(root: string, profile: string, name: string, p
   const have = existsSync(ignore) ? readFileSync(ignore, "utf8").split(/\r\n|\r|\n/) : []
   if (have.at(-1) === "") have.pop()
   // What the stack's tools write.
-  const stack = section(await loadProfile(profile, root), "scaffold").ignore
+  const stack = section(await loadProfile(profile, root, stacksDir), "scaffold").ignore
   const add = [...GITIGNORE_LINES, ...(Array.isArray(stack) ? stack.map(String) : [])].filter((line) => !have.includes(line))
   if (add.length > 0) {
     appendFileSync(ignore, `${have.length > 0 && have.at(-1) ? "\n" : ""}${add.join("\n")}\n`)
@@ -87,10 +100,10 @@ export async function initProject(root: string, profile: string, name: string, p
   const agents = path.join(root, "AGENTS.md")
   if (force || !existsSync(agents)) {
     // The identity every attempt gets, rendered from the identity template and the rules just written.
-    writeFileSync(agents, new ContextBuilder(root, await loadConfig(root)).identity())
+    writeFileSync(agents, new ContextBuilder(root, await loadConfig(root, { stacksDir })).identity())
     written.push("AGENTS.md")
   }
-  const cfg = await loadConfig(root)
+  const cfg = await loadConfig(root, { stacksDir })
   // The person who sets the project up approves its first set of rules.
   if (enforced(cfg) && (force || !existsSync(path.join(root, lockPath(cfg))))) written.push(writeLock(root, cfg, "sdd-harness init"))
   return written
