@@ -180,7 +180,7 @@ export function check(cfg: Record<string, unknown>) {
   ]
 }
 
-/** A run is replayable only when the model is named exactly; an alias moves when the provider moves it. */
+/** Every model a project names is written as OpenCode writes it, `<provider>/<model>`; preflight asks OpenCode for it. */
 function modelProblems(cfg: Record<string, unknown>, adapter: string) {
   const model = section(cfg, "model")
   if (model.allow_alias || !ADAPTERS.includes(adapter)) return []
@@ -199,7 +199,7 @@ function modelProblems(cfg: Record<string, unknown>, adapter: string) {
       mapping(fields).model ? [[`backlog_rules.kind_defaults.${name}.model`, mapping(fields).model]] : [],
     ),
   ]
-  const advice = "(or set model.allow_alias: true and accept that runs are not replayable)"
+  const advice = "(or set model.allow_alias: true)"
   const plan = planning.model ? modelProblem(String(planning.model)) : ""
   return [
     ...(plan ? [`\`planning.model\`: ${plan} ${advice}`] : []),
@@ -210,12 +210,26 @@ function modelProblems(cfg: Record<string, unknown>, adapter: string) {
   ]
 }
 
-/** OpenCode names a model `provider/model`; the model part must name a version, not an alias. */
+/**
+ * OpenCode names a model `<provider>/<model>`. Whether it has the model is asked in preflight; the engine itself knows
+ * no model and no rule about model names (sdd-harness/BACKLOG.md, HX-18).
+ */
 export function modelProblem(name: string) {
   if (!name.trim()) return "a model name is required"
-  if (!name.includes("/")) return `'${name}' must be written provider/model (for example anthropic/claude-sonnet-5-5)`
-  if (!/\d/.test(name.slice(name.indexOf("/") + 1))) return `'${name}' does not name a model version; name the full identifier`
+  if (!name.includes("/")) return `'${name}' must be written <provider>/<model>, as \`opencode models\` lists it`
   return ""
+}
+
+/** Every model the configuration names: the main one, ladder steps, roles, kinds and planning. */
+export function namedModels(cfg: Record<string, unknown>) {
+  const planning = section(cfg, "planning")
+  return [
+    String(section(cfg, "model").name ?? ""),
+    ...Object.values(section(cfg, "ladder")).flatMap((steps) => asList(steps).map((step) => String(mapping(step).model ?? ""))),
+    ...Object.values(section(cfg, "roles")).map((spec) => String(mapping(spec).model ?? "")),
+    ...Object.values(section(section(cfg, "backlog_rules"), "kind_defaults")).map((fields) => String(mapping(fields).model ?? "")),
+    String(planning.model ?? ""),
+  ].filter((name) => name.trim() !== "")
 }
 
 function section(cfg: Record<string, unknown>, key: string) {

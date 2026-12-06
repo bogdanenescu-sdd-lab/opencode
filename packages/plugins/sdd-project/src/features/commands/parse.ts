@@ -37,10 +37,13 @@ function byName(list: readonly string[]): [string | undefined, string[]] {
 export function parse(name: CommandName, text: string): Parsed {
   const typed = words(text.trim())
   if (name === "project-init" || name === "project-adopt") {
-    const [pkg, rest] = take(typed, "--package")
+    const [pkg, withoutPackage] = take(typed, "--package")
+    // No model given: the one OpenCode is configured with (the project tool asks OpenCode; HX-18).
+    const [model, rest] = take(withoutPackage, "--model")
     const [stack, ...title] = rest
-    if (!stack || title.length === 0) return { kind: "reply", text: `Usage: /${name} <stack> <name> [--package <package>]. The stacks: run /project-doctor.` }
-    const named = ["--profile", stack, "--name", title.join(" "), ...(pkg ? ["--package", pkg] : [])]
+    if (!stack || title.length === 0)
+      return { kind: "reply", text: `Usage: /${name} <stack> <name> [--package <package>] [--model <provider>/<model>]. The stacks: run /project-doctor.` }
+    const named = ["--profile", stack, "--name", title.join(" "), ...(pkg ? ["--package", pkg] : []), ...(model ? ["--model", model] : [])]
     return { kind: "run", args: name === "project-init" ? ["init", ...named] : ["adopt", ".", ...named], analyst: true }
   }
   if (name === "project-plan") {

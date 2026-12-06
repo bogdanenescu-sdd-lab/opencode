@@ -13,7 +13,7 @@ const step: StepSpan = {
   index: 1,
   agent: "build",
   provider: "lmstudio",
-  model: "qwen3-coder",
+  model: "example-model",
   startedAt: 100,
   firstTokenAt: 150,
   streamedAt: 400,

@@ -9,7 +9,7 @@ const step = (index: number, overrides: Partial<StepSpan> = {}): StepSpan => ({
   index,
   agent: "build",
   provider: "lmstudio",
-  model: "qwen3-coder",
+  model: "example-model",
   startedAt: 1_000 * index,
   firstTokenAt: 1_000 * index + 200,
   streamedAt: 1_000 * index + 800,

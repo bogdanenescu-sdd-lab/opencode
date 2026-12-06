@@ -5,6 +5,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { make as makeAdapter } from "./adapters/index.js"
+import { OpenCodeAdapter } from "./adapters/opencode.js"
+import { namedModels } from "./config.js"
 import { BacklogError, load, type Task, validate as validateBacklog } from "./backlog.js"
 import { missing } from "./confine.js"
 import { ContextBuilder, digest, estimateTokens } from "./context.js"
@@ -24,7 +26,12 @@ import { isMapping } from "./yaml.js"
 
 export async function preflight(cfg: Record<string, unknown>, root: string) {
   const execenv = new ExecEnv(cfg, process.env, root)
-  const checks = [{ name: "git repository", cmd: "git rev-parse --git-dir" }, ...makeAdapter(root, cfg, execenv).preflightChecks()]
+  const adapter = makeAdapter(root, cfg, execenv)
+  const checks = [
+    { name: "git repository", cmd: "git rev-parse --git-dir" },
+    // With OpenCode, the CLI check also finds every model the project names (HX-18).
+    ...(adapter instanceof OpenCodeAdapter ? adapter.preflightChecks(namedModels(cfg)) : adapter.preflightChecks()),
+  ]
   let failures = 0
   const problem = missing(execenv.preset)
   if (problem) {

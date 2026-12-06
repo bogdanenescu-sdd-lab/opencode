@@ -25,7 +25,7 @@ describe("documents and approve", () => {
       return { code: done.exitCode, out: `${done.stdout.toString()}${done.stderr.toString()}` }
     }
     git("init", "-q", "-b", "main")
-    await initProject(root, "python-unittest", "Calc", "calc")
+    await initProject(root, "python-unittest", "Calc", "calc", false, "example/model-1")
     const spec = "02_specs/output/orders.md"
     writeFileSync(path.join(root, spec), "Status: draft\n\n# Orders\n\n## Place {#place}\n**Covers:** req-x\n**Behaviour:** Given x, when y, then z.\n**Acceptance:**\n- z holds\n")
     git("add", "-A")

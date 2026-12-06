@@ -54,13 +54,16 @@ export class OpenCodeAdapter {
     readonly modelCfg: Record<string, unknown>,
   ) {}
 
-  /** Why `name` is not an exact model identifier for OpenCode ("" = fine). */
+  /**
+   * Why `name` is not a model identifier as OpenCode writes it ("" = fine). Whether OpenCode has the model is asked in
+   * preflight (`modelChecks`); the engine itself knows no model (sdd-harness/BACKLOG.md, HX-18).
+   */
   static modelProblem(name: string) {
     if (!name.trim()) return "a model name is required"
-    if (!name.includes("/")) return `'${name}' must be written provider/model (for example anthropic/claude-sonnet-5-5)`
-    if (!/\d/.test(name.slice(name.indexOf("/") + 1))) return `'${name}' does not name a model version; name the full identifier`
+    if (!name.includes("/")) return `'${name}' must be written <provider>/<model>, as \`opencode models\` lists it`
     return ""
   }
+
 
   get binary() {
     return String(this.cfg.binary || "opencode")
@@ -137,11 +140,29 @@ export class OpenCodeAdapter {
     return { adapter: this.name, adapter_version: this.version(), model: String(this.modelCfg.name ?? "") }
   }
 
-  preflightChecks(): PreflightCheck[] {
+  /**
+   * The CLI check also asks OpenCode for every model the project names (`opencode models`), so a missing one stops
+   * the run before it starts (HX-18). Providers that plugins add, such as a local model server, can take a few seconds
+   * to appear, so each lookup asks again for up to 30 s.
+   */
+  preflightChecks(models: readonly string[] = []): PreflightCheck[] {
     const binary = shellQuote(this.binary)
     const pin = String(this.cfg.pinned_version ?? "")
+    const named = [...new Set(models)]
+    const lookups = named.map(
+      (name) =>
+        `(for i in 1 2 3 4 5 6 7 8 9 10; do ${binary} models --standalone 2>/dev/null | grep -qxF ${shellQuote(name)} && exit 0; sleep 3; done; ` +
+        `echo ${shellQuote(`${name} is not in the list of opencode models: check the name and the provider's credentials`)}; exit 1)`,
+    )
+    const req: RunRequest = { taskId: "MODELS", workdir: ".", runDir: ".", contractPath: "", contractText: "", identityPath: "", identityText: "", scopeFile: "", maxTurns: 1 }
     return [
-      { name: `${this.name} CLI installed`, cmd: `${binary} --version` },
+      named.length === 0
+        ? { name: `${this.name} CLI installed`, cmd: `${binary} --version` }
+        : {
+            name: `${this.name} CLI installed and has the model${named.length === 1 ? "" : "s"} ${named.join(", ")} (opencode models)`,
+            cmd: [`${binary} --version`, ...lookups].join(" && "),
+            env: this.env(req, path.join(tmpdir(), `sdd-harness-models-${process.pid}.json`)),
+          },
       ...(pin
         ? [
             {

@@ -6,7 +6,7 @@ const unslothModels = {
   object: "list",
   data: [
     {
-      id: "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF",
+      id: "example/model-27b-gguf",
       object: "model",
       owned_by: "unsloth-studio",
       quant: "Q8_0",
@@ -16,11 +16,11 @@ const unslothModels = {
       status: { value: "loaded" },
     },
     {
-      id: "unsloth/Qwen3.8-27B-GGUF",
+      id: "example/model-27b-small-gguf",
       owned_by: "unsloth-studio",
       loaded: false,
       quant: "UD-Q4_K_XL",
-      display_name: "Qwen3.8-27B-GGUF",
+      display_name: "Model-27B-small-GGUF",
       status: { value: "unloaded" },
     },
   ],
@@ -28,7 +28,7 @@ const unslothModels = {
 
 const unslothProps = {
   default_generation_settings: { n_ctx: 216832 },
-  model_alias: "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF",
+  model_alias: "example/model-27b-gguf",
   modalities: { vision: true, audio: false },
 }
 
@@ -36,8 +36,8 @@ describe("readInventory", () => {
   test("offers the loaded Unsloth model with its loaded context and vision", () => {
     expect(readInventory({ models: unslothModels, props: unslothProps, includeUnloaded: false })).toEqual([
       {
-        id: "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF",
-        name: "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF (Q8_0)",
+        id: "example/model-27b-gguf",
+        name: "example/model-27b-gguf (Q8_0)",
         context: 216832,
         vision: true,
       },
@@ -48,11 +48,11 @@ describe("readInventory", () => {
     const models = readInventory({ models: unslothModels, includeUnloaded: true })
     expect(models.map((model) => [model.id, model.name, model.context])).toEqual([
       [
-        "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF",
-        "mradermacher/Qwen3.8-27B-Fable-5-Coding-Distilled-GGUF (Q8_0)",
+        "example/model-27b-gguf",
+        "example/model-27b-gguf (Q8_0)",
         216832,
       ],
-      ["unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-GGUF (UD-Q4_K_XL)", undefined],
+      ["example/model-27b-small-gguf", "Model-27B-small-GGUF (UD-Q4_K_XL)", undefined],
     ])
   })
 
@@ -65,9 +65,9 @@ describe("readInventory", () => {
   })
 
   test("reads vLLM's max_model_len", () => {
-    const models = { object: "list", data: [{ id: "Qwen/Qwen3-8B", owned_by: "vllm", max_model_len: 40960 }] }
+    const models = { object: "list", data: [{ id: "example/model-8b", owned_by: "vllm", max_model_len: 40960 }] }
     expect(readInventory({ models, includeUnloaded: false })).toEqual([
-      { id: "Qwen/Qwen3-8B", name: "Qwen/Qwen3-8B", context: 40960 },
+      { id: "example/model-8b", name: "example/model-8b", context: 40960 },
     ])
   })
 
@@ -91,8 +91,8 @@ describe("readInventory", () => {
   })
 
   test("leaves the context out when the server reports none, such as Ollama", () => {
-    const models = { object: "list", data: [{ id: "qwen3:8b", object: "model", owned_by: "library" }] }
-    expect(readInventory({ models, includeUnloaded: false })).toEqual([{ id: "qwen3:8b", name: "qwen3:8b" }])
+    const models = { object: "list", data: [{ id: "model:8b", object: "model", owned_by: "library" }] }
+    expect(readInventory({ models, includeUnloaded: false })).toEqual([{ id: "model:8b", name: "model:8b" }])
   })
 
   test("skips entries of an unknown shape and keeps the rest", () => {

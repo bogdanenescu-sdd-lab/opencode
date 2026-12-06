@@ -99,7 +99,7 @@ const finished = (overrides: Partial<FinishedTurn> = {}): FinishedTurn => ({
       index: 1,
       agent: "build",
       provider: "lmstudio",
-      model: "qwen3-coder",
+      model: "example-model",
       startedAt: start,
       firstTokenAt: start + 100,
       streamedAt: start + 800,
@@ -271,7 +271,7 @@ describe("the panel in the app's window", () => {
     expect(text).toContain("sent 40 · queued 0 · dropped 0 · refused 0")
     expect(text).toContain("2 turns · 2 model calls · 2 tool calls")
     expect(text).toContain("5k in · 104 out")
-    expect(text).toContain("1 call · 1 tool · 2.6k tokens · qwen3-coder")
+    expect(text).toContain("1 call · 1 tool · 2.6k tokens · example-model")
     expect(view.container.querySelectorAll('[data-slot="langfuse-turn"]')).toHaveLength(2)
     expect(view.container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Succeeded")
     view.dispose()

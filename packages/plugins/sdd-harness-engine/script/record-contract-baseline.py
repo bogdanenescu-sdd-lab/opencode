@@ -37,7 +37,7 @@ path = os.path.join(PROJECT, ".harness", "project.yaml")
 text = open(path).read()
 assert "profile: python-unittest\n" in text and "adapter: claude-code\n" in text, "the project template changed"
 text = text.replace("profile: python-unittest\n", "profile: ../../config/_profiles/python-unittest.yaml\n")
-text = text.replace("adapter: claude-code\n  name: claude-sonnet-5-5\n", "adapter: opencode\n  name: local/qwen3.8-27b\n")
+text = text.replace("adapter: claude-code\n  name: claude-sonnet-5-5\n", "adapter: opencode\n  name: example/model-1\n")
 open(path, "w").write(text)
 
 os.chdir(PROJECT)

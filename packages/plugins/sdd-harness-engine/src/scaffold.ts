@@ -10,8 +10,31 @@ import { isMapping, readYaml } from "./yaml.js"
 
 export const TEMPLATES = path.join(ENGINE_DIR, "templates", "workspace")
 const GITIGNORE_LINES = [".harness/state/", ".harness/handover.md", "04_build/runs/", ".env"]
-/** The model a new project names until a person changes it: gen-harness's default, in OpenCode's provider/model form. */
-export const DEFAULT_MODEL = "anthropic/claude-sonnet-5-5"
+/** What to do when no model is given and OpenCode has none configured. */
+export const NO_MODEL =
+  "no model: pass --model <provider>/<model>, or set `model` in your OpenCode configuration (`opencode models` lists the ones you can use)"
+
+/**
+ * The model OpenCode is configured with for this folder (`model` in its configuration; the last source that sets it
+ * wins), or "" when none is. The engine names no model of its own (sdd-harness/BACKLOG.md, HX-18).
+ */
+export function configuredModel(root: string, binary = "opencode") {
+  // Without OpenCode installed there is no configured model; spawning a missing command would throw.
+  if (!Bun.which(binary)) return ""
+  const done = Bun.spawnSync([binary, "debug", "config", "--standalone"], { cwd: root, stdout: "pipe", stderr: "ignore", timeout: 60_000 })
+  if (done.exitCode !== 0) return ""
+  const sources: unknown = (() => {
+    try {
+      return JSON.parse(done.stdout.toString())
+    } catch {
+      return []
+    }
+  })()
+  return (Array.isArray(sources) ? sources : [])
+    .map((source) => (isMapping(source) && isMapping(source.info) ? source.info.model : undefined))
+    .filter((model): model is string => typeof model === "string" && model.trim() !== "")
+    .at(-1) ?? ""
+}
 
 /** destination in the project -> template file. The numbered folders are the stages of the workspace. */
 const LAYOUT: Record<string, string> = {
@@ -62,12 +85,13 @@ export async function initProject(
   name: string,
   pkg = "",
   force = false,
-  model = DEFAULT_MODEL,
+  model = "",
   stacksDir = STACKS_DIR,
 ) {
   // Fails early on an unknown profile.
   await profilePath(profile, root, stacksDir)
   if (!name.trim()) throw new ConfigError("--name is required")
+  if (!model.trim()) throw new ConfigError(NO_MODEL)
   const values = { profile, name, package: pkg, package_path: pkg.replaceAll(".", "/"), model }
   const written: string[] = []
   const sources: Record<string, string> = {

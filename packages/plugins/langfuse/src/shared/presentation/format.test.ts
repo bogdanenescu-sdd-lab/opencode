@@ -73,10 +73,10 @@ describe("clock", () => {
 
 describe("fit and plural", () => {
   test("cuts to the width with an ellipsis", () => {
-    expect(fit("qwen3-coder", 20)).toBe("qwen3-coder")
-    expect(fit("qwen3-coder", 6)).toBe("qwen3…")
-    expect(fit("qwen3-coder", 1)).toBe("…")
-    expect(fit("qwen3-coder", 0)).toBe("")
+    expect(fit("example-model", 20)).toBe("example-model")
+    expect(fit("example-model", 6)).toBe("examp…")
+    expect(fit("example-model", 1)).toBe("…")
+    expect(fit("example-model", 0)).toBe("")
   })
   test("counts", () => {
     expect([plural(1, "turn"), plural(3, "turn"), plural(2, "match", "matches")]).toEqual([

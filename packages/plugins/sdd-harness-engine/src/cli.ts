@@ -33,7 +33,7 @@ import { documentsCommand, identity, plan, preflight, rulesCommand, showPrompt, 
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
-import { DEFAULT_MODEL, initProject } from "./scaffold.js"
+import { configuredModel, initProject } from "./scaffold.js"
 import { NAMES } from "./stages.js"
 import { stopOnSignal } from "./children.js"
 import { CiHalt } from "./steps.js"
@@ -77,7 +77,7 @@ async function dispatch() {
   if (args.command === "version") return print(`sdd-harness ${engineId()}`)
   if (args.command === "profiles") return print(listProfiles().join("\n"))
   if (args.command === "init") {
-    const written = await initProject(args.project, args.value("--profile") ?? "", args.value("--name") ?? "", args.value("--package") ?? "", args.flag("--force"), args.value("--model") ?? DEFAULT_MODEL)
+    const written = await initProject(args.project, args.value("--profile") ?? "", args.value("--name") ?? "", args.value("--package") ?? "", args.flag("--force"), args.value("--model") ?? configuredModel(args.project))
     print(`written: ${written.length > 0 ? written.join(", ") : "nothing (files exist; use --force)"}`)
     return print("next: edit .harness/project.yaml and _reference/rules.md, write the backlog (or `sdd-harness stage backlog`), then `sdd-harness validate`")
   }
@@ -93,7 +93,7 @@ async function dispatch() {
       pkg: args.value("--package") ?? "",
       initGit: args.flag("--init-git"),
       allowDirty: args.flag("--allow-dirty"),
-      model: args.value("--model") ?? DEFAULT_MODEL,
+      model: args.value("--model") ?? configuredModel(path.resolve(required(args.positional[0], "the folder of the project"))),
     })
     print(`adopted ${result.target} (commit ${result.commit})`)
     print(summary(result))

@@ -6,7 +6,7 @@ import { installGitHooks } from "./adapters.js"
 import { gitEnvironment, restoreGitEnvironment, trailerLine } from "./domain.js"
 
 // Real git in temporary repositories: the hooks are shell scripts git runs, so nothing short of git shows they work.
-const trailer = trailerLine("AI-Assisted", { providerID: "anthropic", id: "claude-sonnet-4" })
+const trailer = trailerLine("AI-Assisted", { providerID: "example", id: "model-1" })
 let root: string
 let hooks: string
 
@@ -159,7 +159,7 @@ describe("gitEnvironment", () => {
 
 describe("trailerLine", () => {
   test("names the model when it is known", () => {
-    expect(trailer).toBe("AI-Assisted: opencode anthropic/claude-sonnet-4")
+    expect(trailer).toBe("AI-Assisted: opencode example/model-1")
     expect(trailerLine("Assisted-by", undefined)).toBe("Assisted-by: opencode")
   })
 })

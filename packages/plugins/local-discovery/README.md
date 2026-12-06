@@ -115,7 +115,7 @@ Your config is applied after discovery, so anything set there wins. A provider-l
 A model's own block overrides one value, for instance a context the server does not report:
 
 ```json
-{ "providers": { "local": { "models": { "qwen3:8b": { "limit": { "context": 40960 } } } } } }
+{ "providers": { "local": { "models": { "model:8b": { "limit": { "context": 40960 } } } } } }
 ```
 
 ## Compaction

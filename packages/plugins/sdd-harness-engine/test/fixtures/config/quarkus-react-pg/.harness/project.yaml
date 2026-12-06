@@ -1,5 +1,5 @@
 profile: ../_profiles/quarkus-react-pg.yaml
 project: {name: Leave requests, base_package: com.acme.leave}
-model: {adapter: opencode, name: local/qwen3.8-27b}
+model: {adapter: opencode, name: example/model-1}
 isolation: {mode: worktree, link: [app/node_modules]}
 trace: {require_approved: true}

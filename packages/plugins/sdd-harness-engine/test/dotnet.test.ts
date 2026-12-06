@@ -46,7 +46,7 @@ let cfg: Record<string, unknown> = {}
 beforeAll(async () => {
   root = temp("sdd-dotnet-")
   git(root, "init", "-q")
-  await initProject(root, "dotnet", "Shop", "Acme.Shop")
+  await initProject(root, "dotnet", "Shop", "Acme.Shop", false, "example/model-1")
   cfg = await loadConfig(root)
 })
 
@@ -349,7 +349,7 @@ describe.skipIf(!process.env.SDD_DOTNET_TESTS)("with the .NET SDK", () => {
   test("the solution restores, its tests and architecture rules pass, and the gates read what it wrote", async () => {
     const at = temp("sdd-dotnet-sdk-")
     git(at, "init", "-q")
-    await initProject(at, "dotnet", "Shop", "Acme.Shop")
+    await initProject(at, "dotnet", "Shop", "Acme.Shop", false, "example/model-1")
     const project = await loadConfig(at)
     write(at, SOURCES)
     cpSync(path.join(at, "_reference", "stack", "ArchitectureTests.cs"), path.join(at, "app", "tests", "Api.Tests", "ArchitectureTests.cs"))

@@ -16,8 +16,8 @@ Every action runs the installed `sdd-harness` command as a process of its own. I
 
 | Command | What it does |
 |---|---|
-| `/project-init <stack> <name> [--package <package>]` | Starts a project here; adds the project-analyst agent |
-| `/project-adopt <stack> <name> [--package <package>]` | Brings an existing project in: workspace, assessment, roadmap; adds the agent |
+| `/project-init <stack> <name> [--package <package>] [--model <provider>/<model>]` | Starts a project here; adds the project-analyst agent |
+| `/project-adopt <stack> <name> [--package <package>] [--model <provider>/<model>]` | Brings an existing project in: workspace, assessment, roadmap; adds the agent |
 | `/project-plan [requirements\|specs\|backlog]` | Plans from the submissions, in the background (every stage when none is named) |
 | `/project-run [--once] [--task <ID>] [--max-tasks <N>] [--dry-run]` | Builds the backlog in the background; it goes on when the session ends |
 | `/project-stop` | Stops the background build or planning; the task it was on resumes on the next run |
@@ -29,7 +29,8 @@ Every action runs the installed `sdd-harness` command as a process of its own. I
 | `/project-doctor` | The project tool, the stacks, the environment, the rules, the project and the build, in one report |
 | `/project-ui` | The dashboard, which comes with HX-15 |
 
-An approval or a sign-off carries the name the person types after `--by`; the plugin never takes it from anywhere
+Without `--model`, a project uses the model OpenCode is configured with; any model `opencode models` lists works, and
+the plugin names none of its own. An approval or a sign-off carries the name the person types after `--by`; the plugin never takes it from anywhere
 else. Background jobs write to `04_build/runs/project-run.log` and `project-plan.log`.
 
 ## Tools (the model; each only reads)

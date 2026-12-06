@@ -3,8 +3,9 @@
 
 /** The slash commands, each a person's action. */
 export const COMMANDS = {
-  "project-init": "Start a project: project-init <stack> <name> [--package <package>] (stacks: sdd-harness profiles)",
-  "project-adopt": "Bring an existing project in: project-adopt <stack> <name> [--package <package>]",
+  "project-init":
+    "Start a project: project-init <stack> <name> [--package <package>] [--model <provider>/<model>] (default: the model OpenCode is configured with)",
+  "project-adopt": "Bring an existing project in: project-adopt <stack> <name> [--package <package>] [--model <provider>/<model>]",
   "project-plan": "Plan from the submitted requirements: project-plan [requirements|specs|backlog] (all stages when none)",
   "project-run": "Build the backlog in the background: project-run [--once] [--task <ID>] [--max-tasks <N>] [--dry-run]",
   "project-stop": "Stop the background build or planning; the task it was on resumes on the next run",

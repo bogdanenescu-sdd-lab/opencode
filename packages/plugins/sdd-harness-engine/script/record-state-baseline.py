@@ -22,7 +22,7 @@ assert __version__ == "1.14.2", f"recorded against gen-harness {__version__}, ex
 
 folder = tempfile.mkdtemp()
 state = State(folder)
-state.log("run_started", None, model="local/qwen3.8-27b", profile="python-unittest")
+state.log("run_started", None, model="example/model-1", profile="python-unittest")
 state.log("attempt", "ABC-01", attempt=1, mode="implement", usage={"input_tokens": 1200, "output_tokens": 150})
 state.log("task_done", "ABC-01", attempt=1, commit="0" * 40)
 shutil.copy(state.ledger_path, os.path.join(HERE, "gen-harness-ledger.jsonl"))

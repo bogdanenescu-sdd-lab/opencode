@@ -12,6 +12,11 @@ describe("what a person types", () => {
     expect(parse("project-init", `spring "Leave requests" --package com.acme.leave`)).toEqual(expected)
     expect(parse("project-adopt", "generic Calc")).toEqual({ kind: "run", args: ["adopt", ".", "--profile", "generic", "--name", "Calc"], analyst: true })
     expect(parse("project-init", "spring")).toMatchObject({ kind: "reply" })
+    expect(parse("project-init", "spring Shop --model example/model-1")).toEqual({
+      kind: "run",
+      args: ["init", "--profile", "spring", "--name", "Shop", "--model", "example/model-1"],
+      analyst: true,
+    })
   })
 
   test("the approver's name is everything after --by, and it is required", () => {

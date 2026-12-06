@@ -57,7 +57,7 @@ AI-generated content must be marked as such (Article 50(2)). With `commitTrailer
 ```text
 Add retry to the upload client
 
-AI-Assisted: opencode anthropic/claude-sonnet-4
+AI-Assisted: opencode example/model-1
 ```
 
 - **Which commits:** commits made by the commands OpenCode's agent runs with its shell tool, in any repository, including merges, reverts and amends. Commands a person runs themselves, such as `!` commands in the terminal UI, are not marked, and nor are commits made outside OpenCode.
