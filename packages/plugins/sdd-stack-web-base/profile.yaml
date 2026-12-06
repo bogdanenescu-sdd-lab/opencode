@@ -1,0 +1,93 @@
+# Shared base of the web stacks: PostgreSQL, Keycloak (OIDC) and a React web UI (Vite, TypeScript). Taken out of
+# gen-harness's quarkus-react-pg so each web stack (quarkus-quinoa, spring, dotnet, node) shares one copy.
+# A stack `extends: web-base` and adds its back end. Folders differ between stacks, so every setting that names a
+# path inside the application stays with the stack: the web UI's folder (catalog.npm.manifest/lock), the migrations
+# folder (catalog.migrations.dir), the coverage report, test globs, slice roots, layout roles of the application,
+# and the gate commands. The stack appends to the lists below with `key+:`.
+#
+# What the base brings:
+#   database      the migrations gate (naming, order, a migration once added is never edited); tests run against a
+#                 real PostgreSQL reached through PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD
+#   identity      the realm gate: the Keycloak realm kept as code in deploy/keycloak/ has no secret, no wide redirect,
+#                 TLS and brute-force protection on; tests reach Keycloak at KEYCLOAK_URL
+#   web UI        the uistack gate (the framework packages exist once, in one version; no second framework;
+#                 package.json and the lock agree); boundaries between features with dependency-cruiser
+#   every stack   secrets, pinned versions, the GitLab CI role, coverage of changed lines (80%)
+# Tests never start PostgreSQL or Keycloak themselves (no Testcontainers, no Dev Services): a developer runs them, CI
+# provides them as service containers. The preflight checks `database` and `identity provider` confirm both can be
+# reached; the `suite` and `full` gates wait for them instead of failing.
+
+backlog_rules:
+  kind_paths:
+    pipeline: [".gitlab-ci.yml", "ci/**"]            # a pipeline task writes the pipeline, nothing else
+  slices:
+    shared_paths+:
+      - "deploy/keycloak/**"                         # the realm (clients, roles) as code
+
+layout:
+  managed_roots+: [deploy, ci, .gitlab-ci.yml]
+  roles+:
+    - {role: pipeline,          pattern: ".gitlab-ci.yml"}
+    - {role: pipeline-jobs,     pattern: "ci/*.yml"}
+    - {role: pipeline-script,   pattern: "ci/scripts/*"}
+    - {role: realm,             pattern: "deploy/keycloak/*.json"}
+    - {role: deployment,        pattern: "deploy/**"}
+
+sandbox:
+  env_allow+: [PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, KEYCLOAK_URL, "npm_config_*"]
+  write_paths+: ["~/.npm"]
+
+gates:
+  max_lines: {ts: 250, tsx: 250, sql: 400}
+  forbidden_patterns:                    # a stack appends the forms of its back-end language with forbidden_patterns+
+    - "\\bTODO\\b|\\bFIXME\\b|\\bXXX\\b"
+    - "(//|/\\*|^\\s*\\*)\\s*(?i:todo|fixme)\\b"                 # the same in lower case, in a comment
+    - "UnsupportedOperationException|NotImplemented|NotYetImplemented|(?i:not (yet )?implemented)"
+    # a test that is switched off, runs alone, or runs only under a condition
+    # (chained forms too: `test.describe.fixme`, `it.concurrent.todo`, `describe.skip.each`)
+    - "\\b(it|test|describe|suite|bench)(\\.\\w+)*\\.(skip|todo|only|skipIf|runIf|fails|failing|fixme|fail)\\b"
+    - "\\b(it|test|describe|suite|bench)\\(.*\\b(skip|todo|fails|only)\\s*:\\s*true\\b"      # it('x', { skip: true }, ...)
+    - "\\.(skip|fixme)\\(\\s*(\\)|['`]|\\\"|true\\b)"                              # ctx.skip() inside a test
+    - "^\\s*(xit|xtest|xdescribe|fit|fdescribe)\\("
+    - "@ts-ignore|@ts-nocheck"
+    - "@SuppressFBWarnings|eslint-disable"
+  plugins: ["catalog:secrets_scan", "catalog:pinned_dependencies", "catalog:migration_order",
+            "catalog:keycloak_realm", "catalog:gitlab_ci", "catalog:npm_coherence", "catalog:changed_line_coverage"]
+  plugin_gates: [secrets, pinned, migrations, realm, cipipeline, uistack, coverage]
+  requires:                              # tests reach PostgreSQL and Keycloak; while either is down, a task waits
+    suite: [database, identity provider]
+    full: [database, identity provider]
+
+catalog:
+  npm:                                   # the web UI as one set of packages; the stack names manifest and lock
+    single: [react, react-dom, react-router, react-router-dom, typescript, vite, "@tanstack/react-query"]
+    forbidden: [vue, "@vue/*", "@angular/*", svelte, preact, jquery, moment]
+  gitlab_ci: {required_stages: [build, test, security], strict_stages: [test, security]}
+  realm: {files: ["deploy/keycloak/*.json"], dev_files: ["deploy/keycloak/dev-*.json"]}
+  coverage: {min: 80}                    # the stack names its report (lcov or jacoco)
+
+scaffold:
+  ignore: ["node_modules/"]              # the stack appends its build output with ignore+
+  files:
+    _reference/rules/ui.md: rules/ui.md
+    _reference/rules/database.md: rules/database.md
+    _reference/rules/identity.md: rules/identity.md
+    _reference/rules/pipelines.md: rules/pipelines.md
+    _reference/stack/dependency-cruiser.cjs: stack/dependency-cruiser.cjs
+
+toolchain:
+  node: "node -v"
+
+preflight:                               # a stack appends its own with preflight+
+  - {name: "node 24", cmd: "node -v | grep -Eq '^v24\\.'"}
+  # A TCP connection to PostgreSQL and Keycloak's realm list, with node, so no client tools are needed.
+  - name: "database"
+    cmd: >-
+      node -e "require('net').connect(Number(process.env.PGPORT || 5432), process.env.PGHOST || 'localhost')
+      .on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
+    optional: true
+  - name: "identity provider"
+    cmd: >-
+      node -e "fetch(new URL('realms/master', (process.env.KEYCLOAK_URL || 'http://localhost:8080') + '/'))
+      .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+    optional: true

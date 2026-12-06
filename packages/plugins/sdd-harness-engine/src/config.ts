@@ -50,19 +50,31 @@ export async function loadConfig(root: string, options: LoadOptions = {}) {
   return cfg
 }
 
-export function deepMerge(base: unknown, over: unknown): Record<string, unknown> {
+/**
+ * `pending`: both sides are profiles of one `extends` chain, not yet laid over the engine defaults. A `key+` that finds
+ * no list to append to stays a `key+` (and collects the later layers' items), so it appends to the defaults' list
+ * later instead of replacing it; a plain `key` drops an earlier pending `key+`.
+ */
+export function deepMerge(base: unknown, over: unknown, pending = false): Record<string, unknown> {
   if (!isMapping(base) || !isMapping(over)) return structuredClone(over) as Record<string, unknown>
   return Object.entries(over).reduce<Record<string, unknown>>(
     (out, [key, value]) => {
       if (key.endsWith("+")) {
         const name = key.slice(0, -1)
+        if (pending && !(name in out)) {
+          const earlier = out[key] ?? []
+          if (!Array.isArray(earlier) || !Array.isArray(value))
+            throw new ConfigError(`\`${key}\` appends lists, but \`${name}\` or the value is not a list`)
+          return { ...out, [key]: [...earlier, ...structuredClone(value)] }
+        }
         const previous = out[name] ?? []
         if (!Array.isArray(previous) || !Array.isArray(value))
           throw new ConfigError(`\`${key}\` appends lists, but \`${name}\` or the value is not a list`)
         return { ...out, [name]: [...previous, ...structuredClone(value)] }
       }
-      if (isMapping(out[key]) && isMapping(value)) return { ...out, [key]: deepMerge(out[key], value) }
-      return { ...out, [key]: structuredClone(value) }
+      const rest = pending ? Object.fromEntries(Object.entries(out).filter(([earlier]) => earlier !== `${key}+`)) : out
+      if (isMapping(rest[key]) && isMapping(value)) return { ...rest, [key]: deepMerge(rest[key], value, pending) }
+      return { ...rest, [key]: structuredClone(value) }
     },
     structuredClone(base),
   )
@@ -97,10 +109,10 @@ export async function loadProfile(
   const names = typeof parents === "string" ? [parents] : Array.isArray(parents) ? parents.map(String) : []
   const inherited = await names.reduce<Promise<Record<string, unknown>>>(
     async (merged, parent) =>
-      deepMerge(await merged, await loadProfile(parent, path.dirname(file), stacksDir, [...seen, file])),
+      deepMerge(await merged, await loadProfile(parent, path.dirname(file), stacksDir, [...seen, file]), true),
     Promise.resolve({}),
   )
-  return deepMerge(inherited, data)
+  return deepMerge(inherited, data, true)
 }
 
 /** Structural checks that give a clear message instead of a failure in the middle of a run. */

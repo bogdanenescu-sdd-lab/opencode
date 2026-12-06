@@ -24,7 +24,8 @@ sdd-stack-<name>/
 The folder name is what makes it a stack: the engine finds `sdd-stack-*/profile.yaml`, and `<name>` is what
 `--profile` takes.
 
-**2. `profile.yaml`.** Start from this one:
+**2. `profile.yaml`.** Start from this one. A web stack (PostgreSQL, Keycloak, React) extends `web-base` instead
+and adds only its back end and its folders: see [sdd-stack-web-base](../sdd-stack-web-base/README.md).
 
 ```yaml
 extends: generic                     # gate lists per task kind, the secrets and pipeline gates, pipelines.md

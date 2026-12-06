@@ -120,7 +120,7 @@ Each item is one merge request into `sdd-harness`. "Tests" lists the gen-harness
 | HX-11 | `init`, `adopt`, `assess`, the scaffold, the project template | `test_adopt`, `test_quality` | Adopting the test project gives the same assessment and roadmap as Python |
 | HX-12 | Stack packages `generic` and `python-unittest`; finding installed stacks; the "adding a stack" guide | `test_stack` (profiles) | `sdd-harness profiles` lists them; a new stack package appears without any engine change |
 | ST-0 | **Shared base** `sdd-stack-web-base`: PostgreSQL, Keycloak and React rules, templates and gates, taken out of `quarkus-react-pg` so all four stacks share them | `test_stack`, `test_coherence_gates` (UI, realm, migrations) | The D4 samples for these gates give the same verdicts as before the move |
-| ST-1 | **Quarkus + Quinoa** `sdd-stack-quarkus-quinoa`: the ported `quarkus-react-pg` profile on top of the shared base, with Flowable and Drools as optional topics | `test_stack`, `test_process_gate` | `init` makes a project whose scaffold task turns the architecture gate green; EV-E on D2 runs |
+| ST-1 | **Quarkus + Quinoa** `sdd-stack-quarkus-quinoa`: the ported `quarkus-react-pg` profile on top of the shared base, with Flowable and Drools as optional topics. The base's list items come first (plugins, layout roles, forbidden patterns): check the order the layout gate depends on | `test_stack`, `test_process_gate` | `init` makes a project whose scaffold task turns the architecture gate green; EV-E on D2 runs |
 | ST-2 | **Spring Boot** `sdd-stack-spring`: the profile, the ArchUnit template and slice layout, rules, and the Spring coherence gate | New: gate samples for each new gate | Same as ST-1 |
 | ST-3 | **.NET** `sdd-stack-dotnet`: the profile, the architecture-test template and slice layout, rules, and the new gates and readers (`.trx`, Cobertura, NuGet pinning, central package management, EF Core migrations) | New: gate samples for each new gate | Same as ST-1 |
 | ST-4 | **Node / TypeScript** `sdd-stack-node`: the profile, NestJS with a SQL-first migration tool, its slice layout and dependency-cruiser rules, rules, and the coherence and migration gates | New: gate samples for each new gate | Same as ST-1 |
@@ -136,6 +136,10 @@ Each item is one merge request into `sdd-harness`. "Tests" lists the gen-harness
 Order: HX-0, HX-1, EV-0, then HX-2 to HX-12 in sequence, since each builds on the one before (HX-8b right after HX-8). ST-0 and ST-1 follow
 HX-12; ST-2 to ST-4 follow ST-0, in any order. HX-13 to HX-15 can start once HX-9 is in. EV-1 runs from HX-3 on and
 grows with each item. Then EV-2, HX-16, HX-17. MG-1 waits until you ask for it.
+
+**Release (decided 2026-12-06):** HX-16 comes right after ST-4. Then `sdd-harness` is merged into `sdd-release`, and
+the next public `sdd-v` release bundles the harness and its stacks. Items finished after that reach `sdd-release`
+and a release when you ask.
 
 ## Evaluation
 

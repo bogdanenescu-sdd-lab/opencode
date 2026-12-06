@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-web-base",
+  "version": "0.1.0",
+  "description": "SDD harness stack base: PostgreSQL, Keycloak and React, shared by the web stacks",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}
