@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight). Windows: install-sdd.ps1.
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight)
+# and, on request, the SDD build harness. Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
 #   curl -fsSL .../install-sdd.sh | bash -s -- --uninstall
 #   curl -fsSL .../install-sdd.sh | bash -s -- --eu-profile
+#   curl -fsSL .../install-sdd.sh | bash -s -- --harness      # also the SDD build harness (`sdd-harness`)
 #
 # From a GitLab copy of the fork, with a token that can read it in OPENCODE_SDD_GITLAB_TOKEN (see README.md):
 #   curl -fsSL -H "PRIVATE-TOKEN: $OPENCODE_SDD_GITLAB_TOKEN" \
@@ -15,6 +17,8 @@ set -euo pipefail
 
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
+# The SDD build harness: the engine and its stacks, run by OpenCode's own Bun through the sdd-harness launcher.
+HARNESS_DIR="$HOME/.opencode/harness"
 PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight"
 MARKER="// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
@@ -33,6 +37,8 @@ Usage: install-sdd.sh [options]
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
+      --harness         Also install the SDD build harness, as the command sdd-harness (an installed harness is
+                        updated by every later install, with or without this option)
       --eu-profile      Also install the EU profile as the system configuration, which users can't override,
                         and the EU residency policy, audit trail and data protection settings beside it
                         (asks for an administrator password); see compliance/README.md
@@ -51,6 +57,7 @@ uninstall=false
 plugins=true
 modify_path=true
 eu_profile=false
+harness=false
 gitlab=""
 project="sd/opencode"
 while [ $# -gt 0 ]; do
@@ -74,6 +81,7 @@ while [ $# -gt 0 ]; do
     --no-plugins) plugins=false && shift ;;
     --no-modify-path) modify_path=false && shift ;;
     --eu-profile) eu_profile=true && shift ;;
+    --harness) harness=true && shift ;;
     -h | --help) usage && exit 0 ;;
     *) fail "unknown option $1 (see --help)" ;;
   esac
@@ -284,6 +292,30 @@ install_plugins() {
   say "Added the plugins:$added, in $plugins_dir"
 }
 
+# The harness replaces an earlier one whole; the launcher runs its engine with OpenCode's Bun (the engine clears
+# BUN_BE_BUN again before it starts `opencode run` for an attempt).
+install_harness() {
+  local work="$1" base="$2" tag="$3" expected
+  expected=$(listed_checksum "$work/checksums.txt" opencode-harness.tar.gz)
+  if [ -z "$expected" ]; then
+    say "Release $tag doesn't include the SDD build harness."
+    return 0
+  fi
+  download "$base/opencode-harness.tar.gz" "$work/harness.tar.gz" || fail "could not download the harness from release $tag"
+  [ "$expected" = "$(sha256 "$work/harness.tar.gz")" ] || fail "opencode-harness.tar.gz does not match its checksum"
+  mkdir -p "$work/harness" && tar -xzf "$work/harness.tar.gz" -C "$work/harness"
+  rm -rf "${HARNESS_DIR:?}"
+  mkdir -p "$(dirname "$HARNESS_DIR")"
+  mv "$work/harness" "$HARNESS_DIR"
+  cat >"$INSTALL_DIR/sdd-harness" <<LAUNCHER
+#!/bin/sh
+# The SDD build harness (added by install-sdd), run by OpenCode's own Bun.
+BUN_BE_BUN=1 exec "$INSTALL_DIR/opencode" "$HARNESS_DIR/sdd-harness-engine/src/cli.ts" "\$@"
+LAUNCHER
+  chmod 755 "$INSTALL_DIR/sdd-harness"
+  say "Installed the SDD build harness ($(ls "$HARNESS_DIR" | grep -c '^sdd-stack-') stacks) in $HARNESS_DIR; run: sdd-harness"
+}
+
 add_to_path() {
   [ "$modify_path" = true ] || return 0
   case ":$PATH:" in *":$INSTALL_DIR:"*) return 0 ;; esac
@@ -358,6 +390,7 @@ install_opencode() {
 
   if [ "$plugins" = true ]; then install_plugins "$work" "$base" "$tag"; fi
   if [ "$eu_profile" = true ]; then install_eu_profile "$work" "$base" "$tag"; fi
+  if [ "$harness" = true ] || [ -d "$HARNESS_DIR" ]; then install_harness "$work" "$base" "$tag"; fi
   disable_updates
   add_to_path
   say "Done. Run: opencode"
@@ -377,7 +410,8 @@ uninstall_opencode() {
   fi
   # Stops the background server, removes the cache and the PATH line; sessions and settings stay.
   if [ -n "$bin" ]; then "$bin" uninstall --force || true; fi
-  rm -f "$INSTALL_DIR/opencode"
+  rm -f "$INSTALL_DIR/opencode" "$INSTALL_DIR/sdd-harness"
+  rm -rf "${HARNESS_DIR:?}"
   rmdir "$INSTALL_DIR" 2>/dev/null || true
   say "OpenCode is uninstalled. Sessions and settings are kept in ${XDG_DATA_HOME:-$HOME/.local/share}/opencode and $config_dir."
   # The EU profile and residency policy are the organisation's, so they are only ever removed by hand.

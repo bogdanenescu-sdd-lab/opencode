@@ -36,6 +36,10 @@ import { NAMES } from "./stages.js"
 import { CiHalt } from "./steps.js"
 import { engineId } from "./version.js"
 
+// The installed `sdd-harness` runs this file with OpenCode's own Bun (`BUN_BE_BUN=1 opencode cli.ts`). The engine
+// starts `opencode run` for each attempt, which must be OpenCode again, not Bun.
+delete process.env.BUN_BE_BUN
+
 const USAGE =
   "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | init --profile P --name N | " +
   "adopt TARGET --profile P --name N | assess | validate | preflight | plan | " +
