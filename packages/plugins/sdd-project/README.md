@@ -27,7 +27,7 @@ Every action runs the installed `sdd-harness` command as a process of its own. I
 | `/project-approve rules --by <your name>` | Approves changed rules |
 | `/project-signoff [<phase> --by <your name>]` | Signs off a finished phase (its status when no phase is named) |
 | `/project-doctor` | The project tool, the stacks, the environment, the rules, the project and the build, in one report |
-| `/project-ui` | The dashboard, which comes with HX-15 |
+| `/project-ui` | Starts the project dashboard (`sdd-harness ui`) in the background and replies with its address; `--read-only` shows without actions, `/project-ui stop` ends it |
 
 Without `--model`, a project uses the model OpenCode is configured with; any model `opencode models` lists works, and
 the plugin names none of its own. An approval or a sign-off carries the name the person types after `--by`; the plugin never takes it from anywhere

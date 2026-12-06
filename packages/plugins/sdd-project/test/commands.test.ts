@@ -113,12 +113,26 @@ describe("the commands and tools with the project tool", () => {
     expect(await slash("project-stop")).toBe("Nothing is running in this project.")
   }, 120_000)
 
-  test("/project-doctor reports each part, and /project-ui says when it comes", async () => {
+  test("/project-doctor reports each part", async () => {
     const report = await slash("project-doctor")
     for (const title of ["## Project tool", "## Stacks", "## Environment", "## Rules", "## Project", "## Build"]) expect(report).toContain(title)
     expect(report).toContain("python-unittest")
-    expect(await slash("project-ui")).toContain("HX-15")
   }, 120_000)
+
+  test("/project-ui starts the dashboard once, says where it is, and stops it", async () => {
+    const reply = await slash("project-ui")
+    const address = /runs at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(reply)?.[1]
+    expect(address).toBeDefined()
+    const session = await (await fetch(`${address}api/session`)).json()
+    expect(session).toMatchObject({ actions: true, login_required: false })
+    expect(await slash("project-ui")).toContain(`runs at ${address}`)
+    expect(await slash("project-ui", "stop")).toStartWith("Stopped the dashboard")
+    expect(await slash("project-ui", "stop")).toBe("No dashboard is running for this project.")
+    // Started again, it says the new address, not the old one.
+    const again = /runs at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(await slash("project-ui", "--read-only"))?.[1]
+    expect((await (await fetch(`${again}api/session`)).json()).actions).toBe(false)
+    expect(await slash("project-ui", "stop")).toStartWith("Stopped the dashboard")
+  }, 60_000)
 
   test("without the project tool, a command says how to install it", async () => {
     const without = recordingContext(project)

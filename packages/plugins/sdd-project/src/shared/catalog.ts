@@ -14,7 +14,7 @@ export const COMMANDS = {
     "Approve with your name: project-approve [<file> ...] --by <your name> | project-approve rules --by <your name> | project-approve (lists the documents)",
   "project-signoff": "Sign off a finished phase with your name: project-signoff <phase> --by <your name> (status when no phase)",
   "project-doctor": "Check the setup: the project tool, the stacks, the environment, the rules and the backlog",
-  "project-ui": "Open the project dashboard",
+  "project-ui": "Start the project dashboard and get its address: project-ui [--read-only] | project-ui stop",
 } as const
 
 export type CommandName = keyof typeof COMMANDS
