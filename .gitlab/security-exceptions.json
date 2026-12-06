@@ -460,6 +460,12 @@
       "file": "packages/plugins/sdd-stack-web-base/profile/stack/keycloak-import.mjs",
       "reason": "The realm import a developer or the pipeline runs before the tests: it calls only the Keycloak named by KEYCLOAK_URL, an environment variable the operator sets; no request or project data reaches the address.",
       "expires": "2027-06-06"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/sdd-harness-engine/src/dashboard/ui/app.js",
+      "reason": "Browser code of the project dashboard (gen-harness's page, unchanged): it posts to its own server's fixed relative /api routes. No user input chooses the address.",
+      "expires": "2027-06-02"
     }
   ]
 }
