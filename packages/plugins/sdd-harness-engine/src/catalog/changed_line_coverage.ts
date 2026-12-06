@@ -1,5 +1,6 @@
 // Gate `coverage`: the lines a task changed are covered by tests, read from the report the test command produced: an
-// lcov file (`catalog.coverage.lcov`) or a JaCoCo XML report (`catalog.coverage.jacoco`). A changed source file must be
+// lcov file (`catalog.coverage.lcov`), a JaCoCo XML report (`catalog.coverage.jacoco`) or a Cobertura XML report
+// (`catalog.coverage.cobertura`, as coverlet writes for .NET; added by the port, ST-3). A changed source file must be
 // in the report; files that hold no code to run are left out. Ported from gen-harness catalog/changed_line_coverage.py,
 // which describes the rules.
 //
@@ -55,6 +56,25 @@ export function parseJacoco(file: string): Coverage {
   return data
 }
 
+/**
+ * Cobertura: `<class filename="...">` with `<line number hits>`, the file name relative to a `<source>` folder (or
+ * absolute). A file of several classes is one file: a line counts as run when any class ran it.
+ */
+export function parseCobertura(file: string): Coverage {
+  const data: Coverage = new Map()
+  for (const item of iter(parseXml(readText(file)), "class")) {
+    const name = (item.attributes.filename ?? "").replaceAll("\\", "/")
+    if (!name) continue
+    const lines = data.get(name) ?? new Map<number, number>()
+    data.set(name, lines)
+    for (const line of iter(item, "line")) {
+      const number = pyInt(line.attributes.number ?? "0")
+      lines.set(number, Math.max(lines.get(number) ?? 0, pyInt(line.attributes.hits ?? "0")))
+    }
+  }
+  return data
+}
+
 function isSource(rel: string, cfg: Record<string, unknown>, known: Set<string>, tests: string[]) {
   if (matches(rel, tests) || matches(rel, strings(cfg.exempt))) return false
   if (strings(cfg.sources).length > 0) return matches(rel, strings(cfg.sources))
@@ -67,13 +87,14 @@ function noCode(file: string) {
   if (base === "package-info.java" || base === "module-info.java" || base.endsWith(".d.ts")) return true
   const text = readText(file).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "")
   if (base.endsWith(".java")) return /\binterface\s+\w+/.test(text) && !/\b(class|enum|record|default|static)\b/.test(text)
+  if (base.endsWith(".cs")) return /\binterface\s+\w+/.test(text) && !/\b(class|struct|enum|record|static)\b/.test(text)
   if (base.endsWith(".ts") || base.endsWith(".tsx")) return !/\b(function|class|const|let|var|enum)\b|=>/.test(text)
   return false
 }
 
 export function gate(context: GateContext) {
   const cfg = settings(context.cfg, "coverage")
-  const kind = cfg.jacoco ? "jacoco" : "lcov"
+  const kind = cfg.jacoco ? "jacoco" : cfg.cobertura ? "cobertura" : "lcov"
   const configured = cfg[kind] ? String(cfg[kind]) : ""
   const report = path.join(context.root, configured)
   if (!configured || !isFile(report)) return new GateResult("coverage", false, `${kind} report not found - the test command must produce it`, configured)
@@ -112,7 +133,7 @@ export function gate(context: GateContext) {
 
 function readReport(file: string, kind: string): Coverage | string {
   try {
-    return kind === "jacoco" ? parseJacoco(file) : parseLcov(file)
+    return kind === "jacoco" ? parseJacoco(file) : kind === "cobertura" ? parseCobertura(file) : parseLcov(file)
   } catch (error) {
     if (error instanceof XmlError || error instanceof ValueError) return error.message
     throw error

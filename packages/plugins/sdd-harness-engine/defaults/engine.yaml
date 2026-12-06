@@ -267,7 +267,7 @@ gates:
   nostub_extensions: []                  # default: the extensions listed in max_lines
   forbidden_patterns: ["\\bTODO\\b|\\bFIXME\\b|\\bXXX\\b"]
   test_globs: []                         # files that count as tests for the `hastests` gate
-  reporter: {type: none}                 # junit-xml {glob, suites: classes} | output-regex {patterns, combine} | none
+  reporter: {type: none}                 # junit-xml {glob, suites: classes} | trx {glob, suites: classes} | output-regex {patterns, combine} | none
   counted: []                            # command gates that run tests: a failure in the report fails them even
                                          # when the command ended well (a build told to ignore failing tests)
   compile_error_markers: ["COMPILATION ERROR"]

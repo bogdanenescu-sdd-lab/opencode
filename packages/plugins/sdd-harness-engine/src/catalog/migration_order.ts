@@ -3,12 +3,17 @@
 // immutable). Ported from gen-harness catalog/migration_order.py.
 //
 // catalog.migrations: {dir: db/migration, pattern: '^V(\d+)__[a-z0-9_]+\.sql$'}
+//   ignore   names (fnmatch) that are not migrations of their own, e.g. EF Core's "*.Designer.cs" and the model
+//            snapshot: they are not named by the pattern, and a changed snapshot is no new migration
+//   mutable  names (fnmatch) that may change after they exist, e.g. "*ModelSnapshot.cs" (EF Core rewrites it with
+//            every migration); every other file in the folder never changes once it exists
 
 import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import { GateResult, type GateContext } from "../gates.js"
+import { fnmatch } from "../glob.js"
 import { pyMatch, pyRegex } from "../pyregex.js"
-import { settings } from "./common.js"
+import { settings, strings } from "./common.js"
 
 export function gate(context: GateContext) {
   const cfg = settings(context.cfg, "migrations")
@@ -17,7 +22,10 @@ export function gate(context: GateContext) {
   const pattern = pyRegex(source)
   if (!dir) return new GateResult("migrations", false, "catalog.migrations.dir is not configured")
   const folder = path.join(context.root, dir)
-  const names = existsSync(folder) && statSync(folder).isDirectory() ? readdirSync(folder).sort() : []
+  const ignore = strings(cfg.ignore)
+  const mutable = strings(cfg.mutable)
+  const listed = existsSync(folder) && statSync(folder).isDirectory() ? readdirSync(folder).sort() : []
+  const names = listed.filter((name) => !ignore.some((glob) => fnmatch(name, glob)))
   const problems: string[] = []
   const versions = new Map<number, string>()
   for (const name of names) {
@@ -31,13 +39,16 @@ export function gate(context: GateContext) {
     if (other !== undefined) problems.push(`${dir}/${name}: version ${version} also used by ${other}`)
     versions.set(version, name)
   }
-  const mine = new Set(context.changed.filter((file) => file.startsWith(`${dir}/`)).map((file) => path.basename(file)))
-  if (context.checkpoint && mine.size > 0) {
+  const touched = context.changed.filter((file) => file.startsWith(`${dir}/`)).map((file) => path.basename(file))
+  // The ignored files (a migration's designer file) are still checked for changes; only named migrations are ordered.
+  const mine = new Set(touched.filter((name) => names.includes(name)))
+  if (context.checkpoint && touched.length > 0) {
     const diff = Bun.spawnSync(["git", "diff", "--name-status", context.checkpoint, "--", dir], { cwd: context.root }).stdout.toString()
     for (const entry of diff.split("\n").filter(Boolean)) {
       const tab = entry.indexOf("\t")
       const status = tab === -1 ? entry : entry.slice(0, tab)
-      if (/^[MDR]/.test(status)) problems.push(`${tab === -1 ? "" : entry.slice(tab + 1)}: an existing migration was changed or removed (add a new migration instead)`)
+      const name = path.basename(tab === -1 ? entry : entry.slice(tab + 1))
+      if (/^[MDR]/.test(status) && !mutable.some((glob) => fnmatch(name, glob))) problems.push(`${tab === -1 ? "" : entry.slice(tab + 1)}: an existing migration was changed or removed (add a new migration instead)`)
     }
     const old = [...versions].filter(([, name]) => !mine.has(name)).map(([version]) => version)
     const fresh = [...versions].filter(([, name]) => mine.has(name)).map(([version]) => version)

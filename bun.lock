@@ -824,6 +824,10 @@
         "@typescript/native": "npm:typescript@7.1.0-beta",
       },
     },
+    "packages/plugins/sdd-stack-dotnet": {
+      "name": "@sdd/stack-dotnet",
+      "version": "0.1.0",
+    },
     "packages/plugins/sdd-stack-generic": {
       "name": "@sdd/stack-generic",
       "version": "0.1.0",
@@ -2525,6 +2529,8 @@
     "@sdd/harness-engine": ["@sdd/harness-engine@workspace:packages/plugins/sdd-harness-engine"],
 
     "@sdd/harness-eval": ["@sdd/harness-eval@workspace:packages/plugins/sdd-harness-eval"],
+
+    "@sdd/stack-dotnet": ["@sdd/stack-dotnet@workspace:packages/plugins/sdd-stack-dotnet"],
 
     "@sdd/stack-generic": ["@sdd/stack-generic@workspace:packages/plugins/sdd-stack-generic"],
 

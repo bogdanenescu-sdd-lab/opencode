@@ -1,6 +1,6 @@
 // Gate `pinned`: changed dependency manifests pin exact versions (reproducible builds). Ported from gen-harness
 // catalog/pinned_dependencies.py, which describes the rules for requirements*.txt, pyproject.toml, package.json,
-// pom.xml, Dockerfiles and Gradle build files.
+// pom.xml, Dockerfiles and Gradle build files. The port adds NuGet (ST-3): project files and Directory.Packages.props.
 
 import path from "node:path"
 import { GateResult, type GateContext } from "../gates.js"
@@ -142,6 +142,34 @@ function gradle(text: string): Finding[] {
   )
 }
 
+/**
+ * NuGet: `PackageReference`, `PackageVersion` (central package management) and `GlobalPackageReference` versions,
+ * as an attribute (`Version`, `VersionOverride`) or a child element. A plain version or `[x.y.z]` is pinned (the lock
+ * file and locked restore keep what it resolves to); a floating `*` or a range is not. `$(Name)` is judged by the
+ * value of the property in the same file; one held elsewhere is left to that file.
+ */
+function nuget(raw: string): Finding[] {
+  const text = raw.replace(/<!--[\s\S]*?-->/g, (comment) => "\n".repeat(comment.split("\n").length - 1))
+  const properties = new Map([...text.matchAll(/<([\w.-]+)>\s*([^<]*?)\s*<\/\1>/g)].map((match) => [match[1] ?? "", match[2] ?? ""]))
+  const value = (raw: string) => raw.replace(/\$\(([\w.-]+)\)/g, (whole, name: string) => properties.get(name) ?? whole)
+  const lineOf = (at: number) => text.slice(0, at).split("\n").length
+  const pinned = (version: string) => /\$\(/.test(version) || EXACT.test(version) || /^\[[^,\]]+\]$/.test(version)
+  const found: Finding[] = []
+  for (const match of text.matchAll(/<(PackageReference|PackageVersion|GlobalPackageReference)\b([^>]*?)(\/>|>([\s\S]*?)<\/\1>)/g)) {
+    const attributes = match[2] ?? ""
+    const name = /\b(?:Include|Update)\s*=\s*"([^"]*)"/.exec(attributes)?.[1] ?? "?"
+    const versions = [
+      ...[...attributes.matchAll(/\b(?:Version|VersionOverride)\s*=\s*"([^"]*)"/g)].map((item) => item[1] ?? ""),
+      ...[...(match[4] ?? "").matchAll(/<(?:Version|VersionOverride)>\s*([^<]*?)\s*<\/(?:Version|VersionOverride)>/g)].map((item) => item[1] ?? ""),
+    ]
+    for (const version of versions) {
+      const held = value(version.trim())
+      if (!pinned(held)) found.push([lineOf(match.index ?? 0), `${name} ${version}${held === version ? "" : ` (= ${held})`}`])
+    }
+  }
+  return found
+}
+
 function checker(rel: string) {
   const base = path.basename(rel)
   if (/^requirements.*\.txt$/.test(base)) return requirements
@@ -150,6 +178,7 @@ function checker(rel: string) {
   if (base === "pom.xml") return pom
   if (/^(dockerfile|containerfile)(\..+)?$|.+\.dockerfile$/i.test(base)) return dockerfile
   if (base === "build.gradle" || base === "build.gradle.kts") return gradle
+  if (/\.(cs|fs|vb)proj$|\.props$|\.targets$/.test(base)) return nuget
   return undefined
 }
 
