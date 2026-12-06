@@ -8,6 +8,9 @@ export type Parsed =
   /** Starts in the background (planning, a build); the output goes to the log. */
   | { readonly kind: "start"; readonly args: readonly string[]; readonly job: "plan" | "run" }
   | { readonly kind: "stop" }
+  /** Starts the dashboard in the background and replies with its address, or stops it. */
+  | { readonly kind: "ui"; readonly args: readonly string[] }
+  | { readonly kind: "ui-stop" }
   | { readonly kind: "doctor" }
   | { readonly kind: "reply"; readonly text: string }
 
@@ -83,5 +86,8 @@ export function parse(name: CommandName, text: string): Parsed {
     return { kind: "run", args: ["signoff", phase, "--by", by] }
   }
   if (name === "project-doctor") return { kind: "doctor" }
-  return { kind: "reply", text: "The project dashboard comes with a later release (sdd-harness/BACKLOG.md, HX-15). Until then: /project-doctor, and the project_status tool." }
+  if (typed.length === 1 && typed[0] === "stop") return { kind: "ui-stop" }
+  if (typed.length > 1 || (typed[0] !== undefined && typed[0] !== "--read-only")) return { kind: "reply", text: "Usage: /project-ui [--read-only] | /project-ui stop" }
+  // Any free port, and no browser: the dashboard runs where OpenCode runs, which may not be where the person is.
+  return { kind: "ui", args: ["ui", "--no-open", "--port", "0", ...typed] }
 }

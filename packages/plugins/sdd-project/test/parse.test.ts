@@ -41,5 +41,9 @@ describe("what a person types", () => {
     // Nothing else reaches the command line: no --project, no --config.
     expect(parse("project-run", "--project /elsewhere")).toMatchObject({ kind: "reply" })
     expect(parse("project-unblock", "")).toMatchObject({ kind: "reply" })
+    expect(parse("project-ui", "")).toEqual({ kind: "ui", args: ["ui", "--no-open", "--port", "0"] })
+    expect(parse("project-ui", "--read-only")).toEqual({ kind: "ui", args: ["ui", "--no-open", "--port", "0", "--read-only"] })
+    expect(parse("project-ui", "stop")).toEqual({ kind: "ui-stop" })
+    expect(parse("project-ui", "--host 0.0.0.0")).toMatchObject({ kind: "reply" })
   })
 })

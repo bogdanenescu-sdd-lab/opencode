@@ -22,6 +22,9 @@
 //   sdd-harness stages [--first NAME] [--model M] [--dry-run]   the planning stages in order, stopping at the first
 //                                         that is not accepted
 //   sdd-harness run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]
+//   sdd-harness ui [--host H] [--port 8787] [--no-open] [--read-only] [--allow-remote-actions] [--host-name NAME ...]
+//                  [--tls-cert FILE --tls-key FILE] [--dry-run]   the project's dashboard in a browser
+//   sdd-harness users list | add NAME [--role approver] [--password-stdin] | remove NAME   the dashboard's accounts
 //
 // Exit codes: 0 done, 1 a problem, 2 nothing runnable or bad input, 3 not ready, 4 run budget reached, 5 another run
 // holds the project, 6 the rules changed and wait for a person's approval.
@@ -49,7 +52,9 @@ const USAGE =
   "status [--cost | --json] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
   "documents | approve [FILE ...] --by NAME | " +
   "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
-  "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
+  "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight] | " +
+  "ui [--host H] [--port P] [--no-open] [--read-only] [--allow-remote-actions] [--host-name NAME] [--tls-cert F --tls-key F] | " +
+  "users list | add NAME [--role approver] [--password-stdin] | remove NAME"
 
 const args = parseArgs(process.argv.slice(2))
 // A run or a planning stage that is stopped ends the gates and model attempts it started (children.ts).
@@ -102,7 +107,7 @@ async function dispatch() {
         "then `sdd-harness stages` and `sdd-harness run`",
     )
   }
-  const known = ["assess", "config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "documents", "approve", "signoff", "stage", "stages", "run"]
+  const known = ["assess", "config", "validate", "preflight", "plan", "status", "prompt", "identity", "unblock", "rules", "documents", "approve", "signoff", "stage", "stages", "run", "ui", "users"]
   if (!args.command || !known.includes(args.command)) {
     console.error(USAGE)
     return 2
@@ -129,6 +134,27 @@ async function dispatch() {
   if (args.command === "rules") return rulesCommand(args.project, cfg, args.positional[0] ?? "status", args.value("--by") ?? "")
   if (args.command === "documents") return documentsCommand(args.project, cfg, "list", [], "")
   if (args.command === "approve") return documentsCommand(args.project, cfg, "approve", args.positional, args.value("--by") ?? "")
+  if (args.command === "users") {
+    const { usersCommand } = await import("./dashboard/users.js")
+    return usersCommand(args.project, cfg, args.positional[0] ?? "", args.positional.slice(1).join(" "), args.value("--role") ?? "submitter", args.flag("--password-stdin"))
+  }
+  if (args.command === "ui") {
+    const { serve } = await import("./dashboard/server.js")
+    const port = Number(args.value("--port") ?? "8787")
+    if (!Number.isInteger(port) || port < 0) throw new ConfigError(`--port needs a number, got '${args.value("--port")}'`)
+    return serve(args.project, {
+      host: args.value("--host") ?? "127.0.0.1",
+      port,
+      configFile: args.config,
+      open: !args.flag("--no-open"),
+      readOnly: args.flag("--read-only"),
+      allowRemoteActions: args.flag("--allow-remote-actions"),
+      dryRun: args.flag("--dry-run"),
+      tlsCert: args.value("--tls-cert") ?? "",
+      tlsKey: args.value("--tls-key") ?? "",
+      names: args.values("--host-name"),
+    })
+  }
 
   const dryRun = args.flag("--dry-run")
   const orch = await Orchestrator.create(args.project, cfg, dryRun)
@@ -187,7 +213,10 @@ function print(text: string) {
 }
 
 function parseArgs(argv: string[]) {
-  const valued = new Set(["--project", "--config", "--by", "--task", "--max-tasks", "--mode", "--model", "--first", "--profile", "--name", "--package"])
+  const valued = new Set([
+    "--project", "--config", "--by", "--task", "--max-tasks", "--mode", "--model", "--first", "--profile", "--name", "--package",
+    "--host", "--port", "--host-name", "--tls-cert", "--tls-key", "--role",
+  ])
   const value = (flag: string) => {
     const index = argv.indexOf(flag)
     return index >= 0 ? argv[index + 1] : undefined
@@ -199,6 +228,8 @@ function parseArgs(argv: string[]) {
     project: path.resolve(value("--project") ?? "."),
     config: value("--config"),
     value,
+    /** Every value of a flag that may be given more than once. */
+    values: (flag: string) => argv.flatMap((item, index) => (item === flag && argv[index + 1] !== undefined ? [argv[index + 1] ?? ""] : [])),
     flag: (name: string) => argv.includes(name),
   }
 }
