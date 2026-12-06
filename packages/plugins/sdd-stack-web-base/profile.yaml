@@ -84,7 +84,7 @@ toolchain:
   node: "node -v"
 
 preflight:                               # a stack appends its own with preflight+
-  - {name: "node 24", cmd: "node -v | grep -Eq '^v24\\.'"}
+  - {name: "node 26", cmd: "node -v | grep -Eq '^v26\\.'"}   # the long-term-support line since October 2026
   # A TCP connection to PostgreSQL and Keycloak's realm list, with node, so no client tools are needed.
   - name: "database"
     cmd: >-

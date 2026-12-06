@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-node",
+  "version": "0.1.0",
+  "description": "SDD harness stack: Node.js with NestJS and a React web UI in one npm workspace, PostgreSQL and Keycloak",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}

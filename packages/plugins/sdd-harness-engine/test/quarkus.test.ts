@@ -65,7 +65,7 @@ describe("the configuration of gen-harness's quarkus-react-pg", () => {
         "ci/scripts/keycloak-import.mjs": "stack/keycloak-import.mjs",
       },
       preflight: [
-        ...cfg.preflight.filter((check: { name: string }) => ["node 24", ...services].includes(check.name)),
+        ...cfg.preflight.filter((check: { name: string }) => ["node 26", ...services].includes(check.name)),
         ...expected.preflight.filter((check: { name: string }) => check.name.startsWith("java") || check.name.startsWith("maven")),
       ],
     }
