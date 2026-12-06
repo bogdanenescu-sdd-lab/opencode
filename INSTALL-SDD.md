@@ -110,7 +110,7 @@ Windows runs the script as a script block:
 
 `--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch, with the EU residency policy the `eu-residency` plugin reads and the settings that turn on the `audit-trail`, `data-protection` and `ai-oversight` plugins. Users can't override them. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, and `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`).
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the SDD build harness (`--harness`) and asks for Unsloth Studio's endpoint as well as its key when you connect it.
 
 ## Configuring the plugins
 
