@@ -67,7 +67,8 @@ describe("duration", () => {
 describe("clock", () => {
   test("is the 24 hour time of day in the given zone", () => {
     expect(clock(Date.UTC(2026, 10, 30, 7, 5, 9), "UTC")).toBe("07:05:09")
-    expect(clock(Date.UTC(2026, 10, 30, 23, 59, 59), "Europe/Bucharest")).toBe("01:59:59")
+    // A fixed offset of two hours (POSIX writes it with the opposite sign).
+    expect(clock(Date.UTC(2026, 10, 30, 23, 59, 59), "Etc/GMT-2")).toBe("01:59:59")
   })
 })
 

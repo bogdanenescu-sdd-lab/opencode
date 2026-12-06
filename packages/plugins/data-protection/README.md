@@ -46,7 +46,7 @@ Each detector checks what its pattern matches before calling it personal data, s
 | `iban`        | `[IBAN_n]`        | It passes the IBAN check (mod 97), with or without spaces.                                                                                         |
 | `card`        | `[CARD_n]`        | It has 13 to 19 digits, starts as card networks do, and passes the Luhn check. Millisecond timestamps are left alone.                              |
 | `ip`          | `[IP_n]`          | It is a public IPv4 address. Private, loopback, link-local, VPN (100.64/10), documentation and special ranges are left alone. IPv6 is not checked. |
-| `national-id` | `[NATIONAL_ID_n]` | It is a Romanian CNP with a real birth date, a county code and a valid check digit.                                                                |
+| `national-id` | `[NATIONAL_ID_n]` | It is the national identification number of an EU member state, any of the 27, that passes that state's own checks: its check digit or letter, and the birth date it holds. Numbers whose checks are weak or absent count only after a word that names them (`BSN 111222333`, `CPR 211062-5629`). |
 
 Detection works on patterns. It finds structured data like the above, not names, addresses or free-text descriptions of people. Pair it with your organisation's rules on what may be pasted into an AI tool.
 

@@ -12,7 +12,7 @@
     // found, never the values. off: do nothing.
     "mode": "mask",
     // What to look for: email, phone (international numbers), iban, card, ip (public IPv4) and national-id
-    // (Romanian CNP). All of them by default.
+    // (the national identification number of any EU member state). All of them by default.
     // "detectors": ["email", "phone", "iban", "card", "ip", "national-id"],
   },
   "injection": {

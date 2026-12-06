@@ -5,7 +5,7 @@ import { describeCounts, maskDeep, maskText, Placeholders } from "./mask.js"
 describe("maskText", () => {
   test("replaces each value with a numbered placeholder, the same value with the same one", () => {
     const placeholders = new Placeholders()
-    expect(maskText("ion@example.com wrote to ana@example.com, cc ion@example.com", detectorNames, placeholders)).toBe(
+    expect(maskText("ian@example.com wrote to ana@example.com, cc ian@example.com", detectorNames, placeholders)).toBe(
       "[EMAIL_1] wrote to [EMAIL_2], cc [EMAIL_1]",
     )
     expect(describeCounts(placeholders.counts)).toBe("3 email")
@@ -24,7 +24,7 @@ describe("maskText", () => {
 
 describe("maskDeep", () => {
   const request = {
-    system: [{ type: "text", text: "Support line +40 712 345 678" }],
+    system: [{ type: "text", text: "Support line +49 30 1234 5678" }],
     messages: [
       { role: "user", content: [{ type: "text", text: "Refund card 4111 1111 1111 1111 for ana@example.com" }] },
       {
@@ -45,7 +45,7 @@ describe("maskDeep", () => {
             type: "tool-result",
             id: "call_ana@example.com",
             name: "shell",
-            result: { type: "text", value: "ana@example.com,RO49 AAAA 1B31 0075 9384 0000" },
+            result: { type: "text", value: "ana@example.com,FR14 2004 1010 0505 0001 3M02 606" },
           },
         ],
       },
