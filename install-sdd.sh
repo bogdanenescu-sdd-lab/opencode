@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or uninstalls this fork's OpenCode (sdd-release) on macOS and Linux, with its plugins (skills,
-# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight)
+# skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection, ai-oversight and project)
 # and, on request, the SDD build harness. Windows: install-sdd.ps1.
 #
 #   curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash
@@ -19,7 +19,7 @@ REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
 # The SDD build harness: the engine and its stacks, run by OpenCode's own Bun through the sdd-harness launcher.
 HARNESS_DIR="$HOME/.opencode/harness"
-PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight"
+PLUGINS="skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight project"
 MARKER="// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
 PROFILE_MARKER="OpenCode EU profile (sdd)"

@@ -13,6 +13,8 @@ It doesn't depend on OpenCode; the `@sdd/harness` plugin drives it. The model al
 ```sh
 sdd-harness version                    # the engine's version and commit
 sdd-harness profiles                   # the installed stacks (sdd-stack-* packages next to this one)
+sdd-harness documents                  # the requirement, specification and decision documents, approved or draft
+sdd-harness approve [FILE ...] --by NAME   # a person approves them
 sdd-harness config [--json]            # the effective configuration of the project in the current folder
 sdd-harness --project DIR config       # ... of another project
 ```

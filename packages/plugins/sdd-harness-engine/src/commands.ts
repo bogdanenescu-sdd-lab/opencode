@@ -14,7 +14,7 @@ import { ExecEnv, runCommand } from "./execenv.js"
 import { changes, describe, status as rulesStatus } from "./governance.js"
 import { scan } from "./layout.js"
 import type { Orchestrator } from "./orchestrator.js"
-import { approveRules } from "./review.js"
+import { approvable, approve, approveRules, isApproved } from "./review.js"
 import { enabled as signoffEnabled, sign, status as signoffStatus } from "./signoff.js"
 import { PlanError } from "./planning.js"
 import { problems as ruleProblems } from "./rules.js"
@@ -219,6 +219,33 @@ export async function rulesCommand(root: string, cfg: Record<string, unknown>, a
   else
     console.log(
       `${out.approved.length} rule change(s) approved by ${by.trim()}` +
+        (out.queued ? " (queued in the inbox: the running harness takes it in after its current task)" : ""),
+    )
+  return 0
+}
+
+/**
+ * The requirement, specification and decision documents a person approves, with where each stands (`documents`), or
+ * the approval of the named ones, every one not yet approved when none is named (`approve`). Added by the port
+ * (HX-13): gen-harness offered this on its dashboard only.
+ */
+export async function documentsCommand(root: string, cfg: Record<string, unknown>, action: "list" | "approve", files: string[], by: string) {
+  const all = approvable(root, cfg).sort()
+  if (action === "list") {
+    for (const rel of all) console.log(`${isApproved(root, rel, cfg) ? "approved" : "draft   "}  ${rel}`)
+    if (all.length === 0) console.log("no requirement, specification or decision document yet")
+    return 0
+  }
+  if (!by.trim()) {
+    console.error("error: --by NAME is required: an approval carries the name of the person who gave it")
+    return 2
+  }
+  const state = new State(path.join(root, String(cfg.state_dir)))
+  const out = await approve(root, cfg, state, files.length > 0 ? files : undefined, by, Boolean(state.runnerPid()))
+  if (out.approved.length === 0) console.log("nothing to approve: every document named is approved already")
+  else
+    console.log(
+      `approved by ${by.trim()}: ${out.approved.join(", ")}` +
         (out.queued ? " (queued in the inbox: the running harness takes it in after its current task)" : ""),
     )
   return 0
