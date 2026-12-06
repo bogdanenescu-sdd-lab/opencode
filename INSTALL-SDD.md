@@ -92,9 +92,9 @@ Running it again updates to the latest release.
 | `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                                                                                                                                                                  |
 | `--uninstall`          | `-Uninstall`          | Remove it again                                                                                                                                                                    |
 | `--gitlab <url>`       | `-GitLab <url>`       | Install from a GitLab copy of the fork, with a token in `OPENCODE_SDD_GITLAB_TOKEN`; see [README.md](README.md#installing-from-a-gitlab-copy)                                      |
-| `--project <path>`     | `-Project <path>`     | The GitLab project, when it isn't `sd/opencode`                                                                                                                                    |
+| `--gitlab-project <path>` | `-GitLabProject <path>` | The GitLab project, when it isn't `sd/opencode` (until `sdd-v1.7.0`: `--project` / `-Project`) |
 | `--eu-profile`         | `-EuProfile`          | Also install the EU profile as the system configuration, and the EU residency policy, audit trail and data protection settings beside it (administrator rights; from `sdd-v1.6.0`) |
-| `--harness`            | `-Harness`            | Also install the SDD build harness, the command `sdd-harness`; see [sdd-harness/README.md](sdd-harness/README.md) (from the first release that has it)                             |
+| `--project` | `-Project` | Also install the project tool, the command `sdd-harness`, which plans and builds an application from requirements; see [sdd-harness/README.md](sdd-harness/README.md) (from `sdd-v1.7.0`; there `--harness` / `-Harness`, which still work) |
 
 With options, macOS and Linux add `bash -s --`:
 
@@ -110,7 +110,7 @@ Windows runs the script as a script block:
 
 `--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch, with the EU residency policy the `eu-residency` plugin reads and the settings that turn on the `audit-trail`, `data-protection` and `ai-oversight` plugins. Users can't override them. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the SDD build harness (`--harness`) and asks for Unsloth Studio's endpoint as well as its key when you connect it.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the project tool, the SDD build harness (`--harness`, since renamed `--project`), and asks for Unsloth Studio's endpoint as well as its key when you connect it.
 
 ## Configuring the plugins
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 // HX-16: the harness as a release ships it. With an OpenCode binary in SDD_OPENCODE_BIN (one of this fork's
-// releases), install-sdd.sh installs it and the harness from a local copy of a release into a throwaway HOME, and the
+// releases), install-sdd.sh --project installs it and the harness from a local copy of a release into a throwaway HOME, and the
 // installed `sdd-harness` builds a small python-unittest project with the dry-run model. Needs python3, git and an
 // OpenCode binary for this machine, so it runs only when asked.
 
@@ -21,7 +21,7 @@ function sh(command: string, cwd: string, env: Record<string, string> = {}) {
 }
 
 describe.skipIf(!process.env.SDD_OPENCODE_BIN)("an installed harness", () => {
-  test("install-sdd.sh --harness installs the launcher, and it builds a project end to end", () => {
+  test("install-sdd.sh --project installs the launcher, and it builds a project end to end", () => {
     const root = realpathSync(mkdtempSync(path.join(tmpdir(), "sdd-install-")))
     made.push(root)
     const release = path.join(root, "release")
@@ -38,12 +38,12 @@ describe.skipIf(!process.env.SDD_OPENCODE_BIN)("an installed harness", () => {
     )
     expect(pack).toEqual({ code: 0, out: "" })
 
-    const install = sh(`bash ${path.join(REPO, "install-sdd.sh")} --version sdd-v0.0.0-test --harness --no-plugins --no-modify-path`, root, {
+    const install = sh(`bash ${path.join(REPO, "install-sdd.sh")} --version sdd-v0.0.0-test --project --no-plugins --no-modify-path`, root, {
       HOME: home,
       SHELL: "/bin/bash",
       OPENCODE_SDD_BASE_URL: `file://${release}`,
     })
-    expect([install.code, install.out]).toEqual([0, expect.stringContaining("Installed the SDD build harness (7 stacks)")])
+    expect([install.code, install.out]).toEqual([0, expect.stringContaining("Installed the project tool (7 stacks)")])
 
     const project = path.join(home, "calc")
     mkdirSync(project)

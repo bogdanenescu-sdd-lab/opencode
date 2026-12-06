@@ -10,11 +10,12 @@ backlog, and a person approves each before it is built. It is the TypeScript por
 With this fork's OpenCode, from a release that includes it:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --harness
+curl -fsSL https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.sh | bash -s -- --project
 ```
 
-On Windows, `-Harness` (see [INSTALL-SDD.md](../INSTALL-SDD.md)). This adds the command `sdd-harness` next to
-`opencode`, and the engine with its stacks in `~/.opencode/harness`. It runs on OpenCode's own Bun, so nothing else
+On Windows, `-Project` (see [INSTALL-SDD.md](../INSTALL-SDD.md)). This adds the project tool: the command
+`sdd-harness` next to `opencode`, and the engine with its stacks in `~/.opencode/project` (`--harness` and
+`~/.opencode/harness` in `sdd-v1.7.0`; a later install moves it). It runs on OpenCode's own Bun, so nothing else
 is needed. A later install updates it; `--uninstall` removes it.
 
 ## Use
