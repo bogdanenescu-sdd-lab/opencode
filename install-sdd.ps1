@@ -1,6 +1,6 @@
 # Installs or uninstalls this fork's OpenCode (sdd-release) on Windows, with its plugins (skills,
 # skills-pack, langfuse, plan-mode, monitor, lsp, local-discovery, session-cost, eu-residency, audit-trail, data-protection and ai-oversight)
-# and, on request, the SDD build harness. macOS and Linux: install-sdd.sh.
+# and, on request, the project tool (the SDD build harness). macOS and Linux: install-sdd.sh.
 #
 #   irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 #
@@ -8,7 +8,7 @@
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Version sdd-v1.0.0
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Uninstall
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -EuProfile
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Harness
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1))) -Project
 #
 # From a GitLab copy of the fork, with a token that can read it in OPENCODE_SDD_GITLAB_TOKEN (see README.md):
 #   $h = @{ "PRIVATE-TOKEN" = $env:OPENCODE_SDD_GITLAB_TOKEN }
@@ -25,14 +25,15 @@ param(
   # Also install the EU profile as the system configuration, which users can't override, and the EU residency policy
   # beside it. Needs an Administrator PowerShell. See compliance/README.md.
   [switch]$EuProfile,
-  # Also install the SDD build harness, as the command sdd-harness. An installed harness is updated by every later
-  # install, with or without this switch.
-  [switch]$Harness,
+  # Also install the project tool, the command sdd-harness: plans and builds an application from requirements, task by
+  # task. An installed one is updated by every later install, with or without this switch. -Harness is the old name.
+  [Alias("Harness")]
+  [switch]$Project,
   # Install from a GitLab server's copy of the fork instead of GitHub, such as https://gitlab.example.com. Reads a token
   # that can read the project from OPENCODE_SDD_GITLAB_TOKEN.
   [string]$GitLab = "",
-  # The project on that GitLab server.
-  [string]$Project = "sd/opencode"
+  # The project on that GitLab server (until sdd-v1.7.0 this was -Project).
+  [string]$GitLabProject = "sd/opencode"
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,9 +43,11 @@ $ProgressPreference = "SilentlyContinue"
 $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanenescu-sdd-lab/opencode" }
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
-# The SDD build harness: the engine and its stacks, run by OpenCode's own Bun through the sdd-harness launcher.
-$HarnessDir = Join-Path $HOME ".opencode\harness"
-$HarnessLauncher = Join-Path $InstallDir "sdd-harness.cmd"
+# The project tool (the SDD build harness): the engine and its stacks, run by OpenCode's own Bun through the
+# sdd-harness launcher. sdd-v1.7.0 installed it in .opencode\harness; a later install moves it here.
+$ProjectDir = Join-Path $HOME ".opencode\project"
+$OldProjectDir = Join-Path $HOME ".opencode\harness"
+$ProjectLauncher = Join-Path $InstallDir "sdd-harness.cmd"
 $Plugins = @("skills", "skills-pack", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection", "ai-oversight")
 $Marker = "// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
@@ -108,7 +111,7 @@ function Get-TokenHeaders {
 
 # The GitLab project's API address, with its path encoded as GitLab expects.
 function Get-GitLabProjectApi {
-  return "$($GitLab.TrimEnd('/'))/api/v4/projects/$([Uri]::EscapeDataString($Project))"
+  return "$($GitLab.TrimEnd('/'))/api/v4/projects/$([Uri]::EscapeDataString($GitLabProject))"
 }
 
 # The checksum checksums.txt lists for a release file, or nothing when the release doesn't have it.
@@ -156,12 +159,12 @@ function Install-Plugins([string]$Work, [string]$Base, [string]$Tag) {
   Write-Host "Added the plugins ($($added -join ', ')) in $PluginsDir"
 }
 
-# The harness replaces an earlier one whole; the launcher runs its engine with OpenCode's Bun (the engine clears
+# The project tool replaces an earlier one whole; the launcher runs its engine with OpenCode's Bun (the engine clears
 # BUN_BE_BUN again before it starts `opencode run` for an attempt).
-function Install-Harness([string]$Work, [string]$Base, [string]$Tag) {
+function Install-ProjectTool([string]$Work, [string]$Base, [string]$Tag) {
   $expected = Get-ListedChecksum (Join-Path $Work "checksums.txt") "opencode-harness.zip"
   if (-not $expected) {
-    Write-Host "Release $Tag doesn't include the SDD build harness."
+    Write-Host "Release $Tag doesn't include the project tool; install sdd-v1.7.0 or later to get it."
     return
   }
   $archive = Join-Path $Work "harness.zip"
@@ -169,13 +172,13 @@ function Install-Harness([string]$Work, [string]$Base, [string]$Tag) {
   if ($expected.ToLowerInvariant() -ne (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()) {
     throw "opencode-harness.zip does not match its checksum."
   }
-  Remove-Item -Recurse -Force -LiteralPath $HarnessDir -ErrorAction SilentlyContinue
-  Expand-Archive -Force -Path $archive -DestinationPath $HarnessDir
-  $cli = Join-Path $HarnessDir "sdd-harness-engine\src\cli.ts"
-  $launcher = "@echo off`r`nrem The SDD build harness (added by install-sdd), run by OpenCode's own Bun.`r`nsetlocal`r`nset BUN_BE_BUN=1`r`n`"$Exe`" `"$cli`" %*`r`n"
-  [IO.File]::WriteAllText($HarnessLauncher, $launcher)
-  $stacks = @(Get-ChildItem -Directory -LiteralPath $HarnessDir -Filter "sdd-stack-*").Count
-  Write-Host "Installed the SDD build harness ($stacks stacks) in $HarnessDir; run: sdd-harness"
+  foreach ($dir in @($ProjectDir, $OldProjectDir)) { Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue }
+  Expand-Archive -Force -Path $archive -DestinationPath $ProjectDir
+  $cli = Join-Path $ProjectDir "sdd-harness-engine\src\cli.ts"
+  $launcher = "@echo off`r`nrem The project tool (added by install-sdd), run by OpenCode's own Bun.`r`nsetlocal`r`nset BUN_BE_BUN=1`r`n`"$Exe`" `"$cli`" %*`r`n"
+  [IO.File]::WriteAllText($ProjectLauncher, $launcher)
+  $stacks = @(Get-ChildItem -Directory -LiteralPath $ProjectDir -Filter "sdd-stack-*").Count
+  Write-Host "Installed the project tool ($stacks stacks) in $ProjectDir; run: sdd-harness"
 }
 
 # Downloads a release file into the work folder and checks it against checksums.txt.
@@ -262,12 +265,12 @@ function Install-OpenCode {
   # Windows on Arm runs the x64 build.
   if (-not [Environment]::Is64BitOperatingSystem) { throw "OpenCode needs 64-bit Windows." }
   if ($GitLab) {
-    if (-not $env:OPENCODE_SDD_GITLAB_TOKEN) { throw "Set OPENCODE_SDD_GITLAB_TOKEN to a token that can read $Project on $GitLab." }
+    if (-not $env:OPENCODE_SDD_GITLAB_TOKEN) { throw "Set OPENCODE_SDD_GITLAB_TOKEN to a token that can read $GitLabProject on $GitLab." }
     if (-not $GitLab.StartsWith("https://")) {
       Write-Host "Warning: $GitLab is not HTTPS, so the token and the downloads cross the network unencrypted."
     }
     $latest = "$(Get-GitLabProjectApi)/releases/permalink/latest"
-    $source = "$Project on $GitLab"
+    $source = "$GitLabProject on $GitLab"
   }
   else {
     $latest = "https://api.github.com/repos/$Repo/releases/latest"
@@ -311,7 +314,7 @@ function Install-OpenCode {
     Write-Host "Installed $(& $Exe --version) in $InstallDir"
     if (-not $NoPlugins) { Install-Plugins $work $base $tag }
     if ($EuProfile) { Install-EuProfile $work $base $tag }
-    if ($Harness -or (Test-Path -LiteralPath $HarnessDir)) { Install-Harness $work $base $tag }
+    if ($Project -or (Test-Path -LiteralPath $ProjectDir) -or (Test-Path -LiteralPath $OldProjectDir)) { Install-ProjectTool $work $base $tag }
   }
   finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
@@ -338,8 +341,8 @@ function Uninstall-OpenCode {
   # Stops the background server and removes the cache; sessions and settings stay.
   if ($bin) { & $bin uninstall --force }
   Remove-Item -Force -LiteralPath $Exe -ErrorAction SilentlyContinue
-  Remove-Item -Force -LiteralPath $HarnessLauncher -ErrorAction SilentlyContinue
-  Remove-Item -Recurse -Force -LiteralPath $HarnessDir -ErrorAction SilentlyContinue
+  Remove-Item -Force -LiteralPath $ProjectLauncher -ErrorAction SilentlyContinue
+  foreach ($dir in @($ProjectDir, $OldProjectDir)) { Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue }
   Remove-FromPath
   Write-Host "OpenCode is uninstalled. Sessions and settings are kept in your OpenCode data and config folders."
   # The EU profile and residency policy are the organisation's, so they are only ever removed by hand.

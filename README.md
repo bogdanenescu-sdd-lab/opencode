@@ -98,7 +98,7 @@ $h = @{ "PRIVATE-TOKEN" = $env:OPENCODE_SDD_GITLAB_TOKEN }
 & ([scriptblock]::Create((irm -Headers $h "https://gitlab.example.com/api/v4/projects/sd%2Fopencode/repository/files/install-sdd.ps1/raw?ref=sdd-release"))) -GitLab https://gitlab.example.com
 ```
 
-The installers take the same options as above (`--version`, `--eu-profile`, `--uninstall`, and `-Version`, `-EuProfile`, `-Uninstall` on Windows), plus `--project` / `-Project` when the project isn't `sd/opencode`. They check every file against the release's `checksums.txt`. Use an HTTPS address: over plain HTTP the token and the downloads cross the network unencrypted, and the installers warn about it.
+The installers take the same options as above (`--version`, `--eu-profile`, `--uninstall`, and `-Version`, `-EuProfile`, `-Uninstall` on Windows), plus `--gitlab-project` / `-GitLabProject` when the project isn't `sd/opencode`. They check every file against the release's `checksums.txt`. Use an HTTPS address: over plain HTTP the token and the downloads cross the network unencrypted, and the installers warn about it.
 
 To use a local model server such as Unsloth Studio, point the local-discovery plugin at it when you launch. On macOS or Linux:
 
