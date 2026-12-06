@@ -1,0 +1,229 @@
+# Stack profile: Spring Boot (Java 25, Maven) + a React/TypeScript web UI (Vite, in web/) + PostgreSQL + Keycloak,
+# vertical slices. PostgreSQL, Keycloak and the React UI come from the shared base (web-base); this profile adds the
+# back end and every setting that names a folder of the application.
+# Paths assume  app/pom.xml  (one Maven module) and  web/  (the Vite application). A project with another layout
+# overrides the commands and the slice roots in its project.yaml.
+#
+# What this profile enforces without any project configuration (besides the base's database, identity and UI gates):
+#   architecture  ArchUnit test + dependency-cruiser config, installed by the scaffold task from _reference/stack/ and
+#                 locked for every later task; `arch` is required on code tasks
+#   slices        a task names one slice and may only write inside it (plus migrations)
+#   security      secrets and pinned-version gates on every code task, SpotBugs on back-end tasks, dependency audit and
+#                 SBOM at each phase gate
+#   structure     the `layout` gate: inside `app/`, `web/` and `deploy/` every file has exactly one role
+#   format        applied before the gates, then checked
+#   one stack     the `stack` gate: the Spring Boot BOM imported once, its version in one property that the Spring
+#                 Boot plugin follows, no version stated on what the BOM manages, no second Spring Boot or Spring
+#                 Framework version in the dependency tree; no Quarkus, no other application server, no
+#                 spring-boot-starter-parent
+#   tests         a test file of finished work changes only when a task names it; the `coverage` gate: at least 80% of
+#                 the lines a back-end task changed are run by the test suite
+
+extends: web-base
+
+backlog_rules:
+  gate_profiles:
+    # setup is checked like a feature: the model writes the backlog, so a lighter list here would be a way around
+    scaffold:    [scope, layout, locked, nostub, size, secrets, pinned, uistack, migrations, realm, hastests, format, compile, stacktree, stack, sast, tests, arch, suite, coverage, ui]
+    test-first:  [scope, layout, locked, secrets, format, compile, red]
+    slice:       [scope, layout, locked, nostub, size, secrets, pinned, migrations, realm, hastests, format, compile, stacktree, stack, sast, tests, arch, suite, coverage]
+    ui:          [scope, layout, locked, nostub, size, secrets, pinned, uistack, hastests, ui]
+    doc:         [scope, locked, headings]
+    pipeline:    [scope, layout, locked, secrets, cipipeline]      # the DevOps role: GitLab CI/CD
+    phase:       [full, audit, sbom]
+  kind_defaults:
+    scaffold:    {gates: scaffold, max_turns: 60, splittable: false}
+    test-first:  {gates: test-first, expect: red, max_turns: 35, splittable: false, min_tests: 4}
+    implement:   {gates: slice}
+    integration: {gates: slice}
+    ui:          {gates: ui, max_turns: 45}
+    doc:         {gates: doc, max_turns: 30, splittable: false}
+    pipeline:    {gates: pipeline, max_turns: 30, splittable: false}
+    verify:      {gates: phase}
+  required_gates:
+    implement:   [layout, arch, secrets, stack]
+    integration: [layout, arch, secrets, stack]
+    scaffold:    [layout, arch, stack]
+    test-first:  [layout]
+    pipeline:    [layout, secrets, cipipeline]
+    ui:          [layout, ui, uistack, secrets]
+  protected_test_paths: ["app/src/test/**"]   # test helpers, fakes and test configuration of finished work
+  always_locked+:                         # installed by the scaffold task, then fixed for everyone else
+    - "app/src/test/java/**/ArchitectureTest.java"
+    - "web/.dependency-cruiser.cjs"
+  scope_limits: {max_paths: 8, min_depth: 4, exempt_kinds: [scaffold, doc, pipeline, verify]}
+  slices:
+    enabled: true
+    roots:
+      - "app/src/main/java/{base_path}/{slice}/**"
+      - "app/src/test/java/{base_path}/{slice}/**"
+      - "web/src/features/{slice}/**"
+      - "web/e2e/{slice}/**"
+    shared_paths+:
+      - "app/src/main/resources/db/migration/**"
+
+# The fixed structure of the application. A slice is the name of a specification file (02_specs/output/<slice>.md);
+# `shared` is the one slice without a specification. Add a role in project.yaml with `layout: {roles+: [...]}`.
+# The base's roles (pipeline, realm, deployment) come first; the first role a file matches decides.
+layout:
+  enforce: true
+  managed_roots+: [app, web]
+  extra_slices: [shared]
+  roles+:
+    # back end, per slice
+    - {role: entry-point,       pattern: "app/src/main/java/{base_path}/Application.java"}
+    - {role: domain,            pattern: "app/src/main/java/{base_path}/{slice}/domain/**/*.java"}
+    - {role: application,       pattern: "app/src/main/java/{base_path}/{slice}/application/**/*.java"}
+    - {role: infrastructure,    pattern: "app/src/main/java/{base_path}/{slice}/infrastructure/**/*.java"}
+    - {role: api,               pattern: "app/src/main/java/{base_path}/{slice}/api/**/*.java"}
+    - {role: shared,            pattern: "app/src/main/java/{base_path}/shared/**/*.java"}
+    - {role: migration,         pattern: "app/src/main/resources/db/migration/V*__*.sql"}
+    - {role: configuration,     pattern: "app/src/main/resources/application*.properties"}
+    - {role: container,         pattern: "app/src/main/docker/*"}
+    # tests
+    - {role: architecture-test, pattern: "app/src/test/java/{base_path}/ArchitectureTest.java"}
+    - {role: test,              pattern: "app/src/test/java/{base_path}/{slice}/**/*.java"}
+    - {role: test-resource,     pattern: "app/src/test/resources/**"}
+    # build
+    - {role: build,             pattern: "app/pom.xml"}
+    - {role: build-wrapper,     pattern: "app/mvnw*"}
+    - {role: build-wrapper,     pattern: "app/.mvn/**"}
+    - {role: build-ignore,      pattern: "app/.*ignore"}
+    # web UI
+    - {role: ui-feature,        pattern: "web/src/features/{slice}/**"}
+    - {role: ui-shared,         pattern: "web/src/shared/**"}
+    - {role: ui-entry,          pattern: "web/src/*"}
+    - {role: ui-e2e,            pattern: "web/e2e/{slice}/**"}
+    - {role: ui-public,         pattern: "web/public/**"}
+    - {role: ui-boundaries,     pattern: "web/.dependency-cruiser.cjs"}
+    - {role: ui-configuration,  pattern: "web/*"}
+    - {role: ui-configuration,  pattern: "web/.*"}
+
+adapters:
+  opencode:
+    shell: ["mvn *", "npm --prefix web *", "git status *", "git diff *", "ls *"]   # what the worker agent may run
+
+sandbox:
+  env_allow+: ["SPRING_*"]
+  write_paths+: ["~/.m2"]                # what the build tools write outside the task's folder, when a sandbox preset
+                                         # is on. The model may run `mvn`, which can run any code: switch the sandbox
+                                         # on for it in project.yaml - `sandbox: {preset: auto, apply_to: [gates, model]}`
+                                         # (add OpenCode's own folders to write_paths, e.g. "~/.local/share/opencode")
+
+git:
+  clean_roots: [app, web, docs, deploy]
+
+gates:
+  max_lines: {java: 250}
+  forbidden_patterns+:
+    # a Java test that is switched off, or runs only under a condition
+    - "@Disabled|@Ignore\\b|@Enabled(If|On|For|InNativeImage)\\w*"
+  test_globs:
+    - "app/src/test/**/*Test.java"
+    - "web/src/**/*.test.ts"
+    - "web/src/**/*.test.tsx"
+    - "web/e2e/**/*.spec.ts"
+  # every report belongs to a test class of the project, and none is reported twice (a test cannot add its own)
+  reporter: {type: junit-xml, glob: "app/target/surefire-reports/TEST-*.xml", suites: classes}
+  counted: [arch, suite, full]            # these run tests too: a failure in the report fails them even when the
+                                          # build was told to ignore failing tests and ended well
+  plugins+: ["catalog:stack_coherence"]
+  plugin_gates+: [stack]
+  prepare:
+    - "test ! -f app/pom.xml || mvn -q -B -f app/pom.xml spotless:apply"
+  commands:
+    format: "mvn -q -B -f app/pom.xml spotless:check"
+    compile: "mvn -q -B -f app/pom.xml -DskipTests test-compile"
+    tests: "mvn -B -f app/pom.xml test -Dtest='{tests}' -Dsurefire.failIfNoSpecifiedTests=false"
+    arch: "mvn -q -B -f app/pom.xml test -Dtest='ArchitectureTest'"
+    # the suites load the realm files into the Keycloak of the environment first (web-base)
+    suite: "node ci/scripts/keycloak-import.mjs && mvn -q -B -f app/pom.xml test -Dtest.excluded=slow,perf"
+    ui: "npm --prefix web run -s check"
+    full: "node ci/scripts/keycloak-import.mjs && mvn -B -f app/pom.xml clean verify && npm --prefix web run -s check"
+    # the resolved dependency tree, with every version that was asked for; read by the `stack` gate
+    stacktree: "mvn -q -B -f app/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -Dverbose -DoutputFile=target/dependency-tree.txt"
+    # static analysis and supply chain; plugin versions are pinned so the result does not move with a new release
+    sast: "mvn -q -B -f app/pom.xml com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:check"
+    audit: "mvn -q -B -f app/pom.xml org.owasp:dependency-check-maven:10.0.4:check -DfailBuildOnCVSS=7 && npm --prefix web audit --omit=dev --audit-level=high"
+    sbom: "mvn -q -B -f app/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom"
+    # optional, add to a gate list to use: mutation testing of the classes the branch changed
+    mutation: "mvn -q -B -f app/pom.xml org.pitest:pitest-maven:1.17.0:scmMutationCoverage -DmutationThreshold=70"
+
+catalog:
+  npm:                                    # the web UI as one set of packages; the framework lists come from web-base
+    manifest: web/package.json
+    lock: web/package-lock.json
+  stack:                                  # one coherent stack; see the engine's catalog/stack_coherence.ts
+    manifest: app/pom.xml
+    tree: app/target/dependency-tree.txt
+    boms:
+      - "org.springframework.boot:spring-boot-dependencies"
+    managed: ["org.springframework", "org.springframework.*", "org.flywaydb", "org.postgresql"]
+    plugins:
+      "org.springframework.boot:spring-boot-maven-plugin": "org.springframework.boot:spring-boot-dependencies"
+    one_version: ["org.springframework.boot", "org.springframework", "org.springframework.security"]
+    aligned: ["org.springframework.boot"]
+    forbidden:
+      - "org.springframework.boot:spring-boot-starter-parent"   # the BOM import is the one place of the version
+      - "org.springframework.boot:spring-boot-docker-compose"   # services come from the environment
+      - "org.springframework.boot:spring-boot-testcontainers"
+      - "org.testcontainers:*"
+      - "io.quarkus*:*"
+      - "org.keycloak:keycloak-spring*"                         # the resource server is Spring Security's
+      - "org.keycloak:*-adapter*"
+      - "org.wildfly*:*"
+      - "fish.payara*:*"
+      - "org.apache.tomee*:*"
+      - "io.openliberty*:*"
+      - "io.helidon*:*"
+      - "io.micronaut*:*"
+    forbidden_transitive:                 # not in the dependency tree either, however it arrives
+      - "io.quarkus:*"
+  migrations: {dir: app/src/main/resources/db/migration}
+  secrets: {skip: ["web/package-lock.json"]}
+  # the lines a back-end task changed are run by the tests; read from the JaCoCo report the `suite` gate leaves
+  coverage: {jacoco: app/target/site/jacoco/jacoco.xml}
+
+model_verify:
+  default:
+    - "mvn -q -B -f app/pom.xml -DskipTests test-compile"
+    - "mvn -q -B -f app/pom.xml test -Dtest='{tests}' -Dsurefire.failIfNoSpecifiedTests=false"
+    - "mvn -q -B -f app/pom.xml test -Dtest='ArchitectureTest'"
+  ui:
+    - "npm --prefix web run -s check"
+  doc: []
+
+project:
+  reference_slice: _reference/stack/SLICE-LAYOUT.md
+  vars:
+    role: senior Java/TypeScript engineer
+    test_selector_example: "com/example/<feature>/**/<Class>Test"
+    test_first_rules: |
+      - Production code: create only the types/method signatures the tests need, with bodies that
+        return a trivial wrong value (e.g. `return null;`, `return List.of();`, `return false;`).
+        Do NOT implement behaviour. Do NOT use UnsupportedOperationException.
+      - Tests must compile and must FAIL on assertions. A test that ends in an exception (for example a
+        NullPointerException on a stub's result) is rejected: assert on the returned value directly.
+      - Domain tests are plain JUnit 5 + AssertJ (no Spring). Use in-memory fakes of ports.
+
+scaffold:
+  # build output and reports of Maven, npm, Vite, vitest and Playwright: never part of a task
+  ignore+: ["target/", "web/dist/", "web/coverage/", "web/test-results/", "web/playwright-report/"]
+  files:
+    _reference/rules.md: rules.md
+    _reference/rules/backend.md: rules/backend.md
+    _reference/rules/ui.md: rules/ui.md                    # the base's UI, database and identity rules, for Spring
+    _reference/rules/database.md: rules/database.md
+    _reference/rules/identity.md: rules/identity.md
+    _reference/rules/scaffold.md: rules/scaffold.md
+    _reference/rules/stack.md: rules/stack.md
+    _reference/stack/SLICE-LAYOUT.md: SLICE-LAYOUT.md
+    _reference/stack/ArchitectureTest.java: ArchitectureTest.java
+
+toolchain:
+  java: "java -version 2>&1 | head -1"
+  maven: "mvn -v | head -1"
+
+preflight+:
+  - {name: "java 25", cmd: "java -version 2>&1 | grep -Eq 'version \"25'"}
+  - {name: "maven 3.9+", cmd: "mvn -v | grep -Eq 'Apache Maven 3\\.9|Apache Maven 4'"}

@@ -24,8 +24,9 @@ then the project's `.harness/project.yaml`. Mappings merge, other values replace
 a list. A profile is a path relative to the project, or the name of an installed stack: `generic`
 ([sdd-stack-generic](../sdd-stack-generic/README.md), which also explains how to add a stack), `python-unittest`
 ([sdd-stack-python-unittest](../sdd-stack-python-unittest/README.md)), `web-base`, the shared base of the web stacks
-([sdd-stack-web-base](../sdd-stack-web-base/README.md)), or `quarkus-quinoa`
-([sdd-stack-quarkus-quinoa](../sdd-stack-quarkus-quinoa/README.md)).
+([sdd-stack-web-base](../sdd-stack-web-base/README.md)), `quarkus-quinoa`
+([sdd-stack-quarkus-quinoa](../sdd-stack-quarkus-quinoa/README.md)), or `spring`
+([sdd-stack-spring](../sdd-stack-spring/README.md)).
 
 ## Tests
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@sdd/stack-spring",
+  "version": "0.1.0",
+  "description": "SDD harness stack: Spring Boot (Java, Maven) with a React web UI, PostgreSQL and Keycloak",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "profile.yaml",
+    "profile",
+    "README.md",
+    "LICENSE"
+  ]
+}
