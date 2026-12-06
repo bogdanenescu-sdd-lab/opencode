@@ -15,3 +15,33 @@ upstream-guard:
   script:
     - git fetch --quiet --no-tags "$UPSTREAM_URL" +refs/heads/dev:refs/remotes/upstream/dev
     - bun .gitlab/ci/upstream-guard.ts refs/remotes/upstream/dev
+
+# EV-1: the parity gate. The evaluation scenarios run through the TypeScript engine and must equal gen-harness 1.14.2's
+# recorded snapshots, apart from the differences each scenario lists (sdd-harness-eval). Their gates run python3's
+# unittest, whose output the snapshots quote, so this job runs the Python the baselines were recorded with (3.11); the
+# unit-test image has a newer one, where the suite skips.
+harness-parity:
+  extends: .verify
+  stage: test
+  needs: []
+  image: python:3.11-slim-bookworm
+  variables:
+    BUN_VERSION: "1.4.4"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+    SDD_PARITY_REQUIRED: "1"
+  cache:
+    key:
+      files: [bun.lock]
+      prefix: bun-v2
+    paths: [.cache/bun]
+    policy: pull
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl unzip >/dev/null
+    - curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$BUN_VERSION/bun-linux-x64.zip" -o /tmp/bun.zip
+    - unzip -q /tmp/bun.zip -d /tmp && mv /tmp/bun-linux-x64/bun /usr/local/bin/bun
+    - git config --global user.email "ci@opencode.local" && git config --global user.name "opencode ci"
+    - bun install --frozen-lockfile
+  script:
+    - python3 --version
+    - cd packages/plugins/sdd-harness-eval && bun test
+
