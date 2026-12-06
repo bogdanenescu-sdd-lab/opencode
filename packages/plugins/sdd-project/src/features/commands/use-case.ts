@@ -66,7 +66,7 @@ function stop(deps: Deps) {
     // The jobs this plugin started, and a build started from a terminal (it holds the run lock).
     const fromJobs = (["run", "plan"] as const).map((job) => readPid(jobFiles(deps.cwd, job).pid))
     const config = yield* deps.cli.run(["config", "--json"], deps.cwd)
-    const stateDir = config.code === 0 ? String(parseJson(config.out)?.state_dir ?? "") : ""
+    const stateDir = config.code === 0 ? String(parseJson(config.stdout)?.state_dir ?? "") : ""
     const fromLock = stateDir ? readPid(path.join(deps.cwd, stateDir, "run.lock")) : 0
     const pids = [...new Set([...fromJobs, fromLock])].filter((pid) => pid > 0 && deps.alive(pid))
     if (pids.length === 0) return "Nothing is running in this project."

@@ -10,7 +10,7 @@ import { namedModels } from "./config.js"
 import { BacklogError, load, type Task, validate as validateBacklog } from "./backlog.js"
 import { missing } from "./confine.js"
 import { ContextBuilder, digest, estimateTokens } from "./context.js"
-import { report } from "./costs.js"
+import { fixed, report, total } from "./costs.js"
 import { problems as documentProblems, waiting } from "./documents.js"
 import { ExecEnv, runCommand } from "./execenv.js"
 import { changes, describe, status as rulesStatus } from "./governance.js"
@@ -18,8 +18,9 @@ import { scan } from "./layout.js"
 import type { Orchestrator } from "./orchestrator.js"
 import { approvable, approve, approveRules, isApproved } from "./review.js"
 import { enabled as signoffEnabled, sign, status as signoffStatus } from "./signoff.js"
-import { PlanError } from "./planning.js"
+import { PlanError, STAGE_IDS } from "./planning.js"
 import { problems as ruleProblems } from "./rules.js"
+import { NAMES } from "./stages.js"
 import { BLOCKED, CI_PENDING, RUNNING, SPLIT, State } from "./state.js"
 import { check as traceCheck, stale } from "./trace.js"
 import { isMapping } from "./yaml.js"
@@ -160,6 +161,44 @@ export function status(orch: Orchestrator, cost = false) {
   for (const [id, ref] of stale(orch.root, orch.tasks, orch.state)) console.log(`${"STALE".padEnd(10)} ${id}: ${ref} changed after the task was accepted`)
   const next = orch.nextTask()
   console.log(`next: ${next ? `${next.id} ${next.title}` : "-"}`)
+  return 0
+}
+
+/**
+ * Where the project stands, as JSON for the project panel in OpenCode's terminal (HX-14): the planning stages, the
+ * backlog's tasks by status, what is running and at which ladder step, the next task and what was spent so far. The
+ * figures come from the same records as `status` and the same sums as `status --cost`.
+ */
+export function statusJson(orch: Orchestrator) {
+  const tasks = Object.values(orch.tasks)
+  const counts = Object.fromEntries(
+    [...new Set(tasks.map((task) => orch.state.status(task.id)))].sort().map((key) => [key, tasks.filter((task) => orch.state.status(task.id) === key).length]),
+  )
+  const running = orch.order().flatMap((task) => {
+    const record = orch.state.task(task.id)
+    if (record.status !== RUNNING) return []
+    const ladder = orch.eng.ladder(task)
+    return [{ id: task.id, title: task.title, step: String(ladder[record.attempts]?.mode ?? ""), attempt: record.attempts + 1, of: ladder.length }]
+  })
+  const next = orch.nextTask()
+  // The cost as `status --cost` writes it, which rounds half to even.
+  const spent = total(orch.state.entries())
+  console.log(
+    JSON.stringify({
+      stages: NAMES.map((name) => {
+        const id = STAGE_IDS[name] ?? ""
+        const record = orch.state.has(id) ? orch.state.task(id) : undefined
+        return { name, status: record?.status ?? "NOT_STARTED", attempts: record?.attempts ?? 0 }
+      }),
+      tasks: { total: tasks.length, counts },
+      running,
+      next: next ? { id: next.id, title: next.title } : null,
+      cost: spent === undefined ? null : { ...spent, cost_text: fixed(spent.cost_usd ?? 0, 2) },
+      runner: orch.state.runnerPid() || null,
+      // What this status is read from: a screen that shows it reads it again when one of them changes.
+      files: [orch.state.path, orch.state.ledgerPath, path.join(orch.root, String(orch.cfg.backlog))],
+    }),
+  )
   return 0
 }
 

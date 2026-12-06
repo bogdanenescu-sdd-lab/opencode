@@ -10,7 +10,7 @@
 //   sdd-harness assess                    measure the project against the rules again (00_adoption/output/ASSESSMENT.md)
 //   sdd-harness validate                  everything that can be checked before a run
 //   sdd-harness preflight                 the environment: git, the model CLI, the project's own checks
-//   sdd-harness plan | status [--cost]    the backlog in run order; where the run stands
+//   sdd-harness plan | status [--cost | --json]   the backlog in run order; where the run stands
 //   sdd-harness prompt ID [--mode MODE]   the contract a task's attempt gets
 //   sdd-harness identity [--write]        the standing instructions rendered from the rules (AGENTS.md)
 //   sdd-harness unblock ID                a blocked task goes back to PENDING
@@ -29,7 +29,7 @@
 import path from "node:path"
 import { adopt, summary, writeAssessment } from "./adopt.js"
 import { BacklogError } from "./backlog.js"
-import { documentsCommand, identity, plan, preflight, rulesCommand, showPrompt, signoff, status, unblock, validate } from "./commands.js"
+import { documentsCommand, identity, plan, preflight, rulesCommand, showPrompt, signoff, status, statusJson, unblock, validate } from "./commands.js"
 import { ConfigError, listProfiles, loadConfig } from "./config.js"
 import { describe } from "./governance.js"
 import { Orchestrator, Stop } from "./orchestrator.js"
@@ -46,7 +46,7 @@ delete process.env.BUN_BE_BUN
 const USAGE =
   "usage: sdd-harness [--project DIR] [--config FILE] version | profiles | config [--json] | init --profile P --name N | " +
   "adopt TARGET --profile P --name N | assess | validate | preflight | plan | " +
-  "status [--cost] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
+  "status [--cost | --json] | prompt ID [--mode MODE] | identity [--write] | unblock ID | rules [status | approve --by NAME] | " +
   "documents | approve [FILE ...] --by NAME | " +
   "stage NAME [--model M] [--dry-run] | stages [--first NAME] [--model M] [--dry-run] | " +
   "signoff [PHASE --by NAME] | run [--forever] [--once] [--task ID] [--max-tasks N] [--dry-run] [--skip-preflight]"
@@ -135,7 +135,7 @@ async function dispatch() {
   // At a terminal the question is asked; elsewhere the run stops.
   if (process.stdin.isTTY && process.stdout.isTTY) orch.askApproval = askOnTerminal
   if (args.command === "plan") return plan(orch)
-  if (args.command === "status") return status(orch, args.flag("--cost"))
+  if (args.command === "status") return args.flag("--json") ? statusJson(orch) : status(orch, args.flag("--cost"))
   if (args.command === "prompt") return showPrompt(orch, required(args.positional[0], "a task ID"), args.value("--mode") ?? "")
   if (args.command === "stage" || args.command === "stages") {
     if (!(await ready(orch, cfg, dryRun, false, true))) return 3

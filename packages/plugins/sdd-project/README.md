@@ -55,6 +55,21 @@ read-only subcommand, and every person's action is reachable through a command.
 - **What the agent may do:** read, ask questions, use the read-only tools and the skills, and write only in
   `01_requirements/input/business/` and `technical/`.
 
+## The project panel
+
+In the terminal UI, the session's sidebar shows where the project stands. It is empty outside a project.
+
+- **Stages:** the three planning stages, each done (✓), running (▶), blocked (✗) or not started (·).
+- **Tasks:** how many of the backlog's tasks are done, how many are to do or running, and how many are blocked.
+- **The task being worked on:** its ID and title, and the ladder step and attempt it is on (`fix, attempt 2 of 4`).
+  A task left running by a run that was stopped or crashed says it resumes on the next run.
+- **Next:** the task the next run starts.
+- **Cost:** what was spent so far and the attempts, then the tokens (input, output and cache), the `total` row of
+  `sdd-harness status --cost`.
+
+The panel reads `sdd-harness status --json` through the plugin's server part, at the start and whenever the project's
+state, ledger or backlog file changes (checked every second), so it follows a build started with `/project-run`.
+
 ## Licence
 
 MIT, Copyright (c) 2026 Shift Digital Developers SRL. See [LICENSE](LICENSE).
