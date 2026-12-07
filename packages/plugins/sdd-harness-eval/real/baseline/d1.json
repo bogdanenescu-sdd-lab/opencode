@@ -1,0 +1,48 @@
+{
+  "suite": "d1",
+  "runs": 5,
+  "summary": {
+    "tasks_done": {
+      "mean": 1,
+      "min": 1,
+      "max": 1
+    },
+    "hidden_passed": {
+      "mean": 0.94,
+      "min": 0.9,
+      "max": 1
+    },
+    "blocked": {
+      "mean": 0,
+      "min": 0,
+      "max": 0
+    },
+    "attempts_per_task": {
+      "mean": 1.029,
+      "min": 1,
+      "max": 1.1428571428571428
+    },
+    "tokens": {
+      "mean": 57416.2,
+      "min": 40047,
+      "max": 91293
+    },
+    "cost_usd": {
+      "mean": 0,
+      "min": 0,
+      "max": 0
+    },
+    "minutes": {
+      "mean": 7.904,
+      "min": 3.26,
+      "max": 18.01
+    },
+    "steps": {
+      "test-first": 5,
+      "implement": 25,
+      "verify": 5,
+      "fix": 1
+    },
+    "reasons": {}
+  }
+}

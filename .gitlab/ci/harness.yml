@@ -15,3 +15,90 @@ upstream-guard:
   script:
     - git fetch --quiet --no-tags "$UPSTREAM_URL" +refs/heads/dev:refs/remotes/upstream/dev
     - bun .gitlab/ci/upstream-guard.ts refs/remotes/upstream/dev
+
+# EV-1: the parity gate. The evaluation scenarios run through the TypeScript engine and must equal gen-harness 1.14.2's
+# recorded snapshots, apart from the differences each scenario lists (sdd-harness-eval). Their gates run python3's
+# unittest, whose output the snapshots quote, so this job runs the Python the baselines were recorded with (3.11); the
+# unit-test image has a newer one, where the suite skips.
+harness-parity:
+  extends: .verify
+  stage: test
+  needs: []
+  image: python:3.11-slim-bookworm
+  variables:
+    BUN_VERSION: "1.4.4"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+    SDD_PARITY_REQUIRED: "1"
+  cache:
+    key:
+      files: [bun.lock]
+      prefix: bun-v2
+    paths: [.cache/bun]
+    policy: pull
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl unzip >/dev/null
+    - curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$BUN_VERSION/bun-linux-x64.zip" -o /tmp/bun.zip
+    - unzip -q /tmp/bun.zip -d /tmp && mv /tmp/bun-linux-x64/bun /usr/local/bin/bun
+    - git config --global user.email "ci@opencode.local" && git config --global user.name "opencode ci"
+    - bun install --frozen-lockfile
+  script:
+    - python3 --version
+    # The baselines were recorded under macOS's temporary folder: 48 characters as written, 56 once /private is
+    # resolved. A gate's failure output quotes the task's absolute path and is cut to a fixed length before the path
+    # becomes <work>, so a shorter folder lets more text in and the snapshots differ. The same lengths here, mirroring
+    # macOS's /tmp -> /private/tmp, give the recorded snapshots.
+    - folder="sdd-eval-$(printf 'x%.0s' $(seq 1 34))"
+    - mkdir -p "/private/tmp/$folder" && ln -s "/private/tmp/$folder" "/tmp/$folder"
+    - export TMPDIR="/tmp/$folder/"
+    - test "${#TMPDIR}" -eq 49 && test "$(realpath "$TMPDIR" | wc -c)" -eq 57
+    - cd packages/plugins/sdd-harness-eval && bun test
+
+
+# EV-2: the real-model evaluation (sdd-harness-eval/script/real.ts). Someone starts it by hand, on protected refs only:
+# its model endpoint and key are CI variables of the eval environment, credentials for internal testing that no other
+# job (and no release) can read. harness-real-build builds OpenCode from this commit; harness-real-eval then builds D1
+# EVAL_RUNS times with the model, runs D1's hidden tests and writes the report. It reports and never blocks a pipeline.
+harness-real-build:
+  extends: .strix-build
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
+      when: manual
+      allow_failure: true
+
+harness-real-eval:
+  stage: verify
+  image: python:3.11-slim-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
+      allow_failure: true
+  needs:
+    - job: harness-real-build
+      artifacts: true
+  environment:
+    name: eval
+    action: verify
+  timeout: 6 hours
+  interruptible: false
+  variables:
+    BUN_VERSION: "1.4.4"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+    EVAL_RUNS: "5"
+  cache:
+    key:
+      files: [bun.lock]
+      prefix: bun-v2
+    paths: [.cache/bun]
+    policy: pull
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl unzip >/dev/null
+    - curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$BUN_VERSION/bun-linux-x64.zip" -o /tmp/bun.zip
+    - unzip -q /tmp/bun.zip -d /tmp && mv /tmp/bun-linux-x64/bun /usr/local/bin/bun
+    - tar -xzf release/opencode-linux-x64.tar.gz -C /usr/local/bin && opencode --version
+    - bun install --frozen-lockfile
+  script:
+    - cd packages/plugins/sdd-harness-eval && bun script/real.ts "$CI_PROJECT_DIR/eval-report"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: [eval-report/]
