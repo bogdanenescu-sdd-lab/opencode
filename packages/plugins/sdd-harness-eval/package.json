@@ -11,6 +11,7 @@
     "src",
     "scenarios",
     "baseline",
+    "real",
     "LICENSE"
   ],
   "scripts": {
