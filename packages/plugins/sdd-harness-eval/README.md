@@ -14,7 +14,8 @@ and protections stop what they claim to stop.
 | `scenarios/<name>/` | A project (`project/`, optionally on top of another scenario's, `base`), what the stand-in does (`script.yaml`) and optionally the harness commands to run (`steps.json`). |
 | `scenarios/d4-gates/samples.json` | Inputs of the bundled gates, captured from gen-harness's own detection tests. |
 | `baseline/` | What gen-harness 1.14.2 did with each scenario and sample. |
-| `script/` | The recorders. They need gen-harness and Python, so they run on a developer machine only, never in CI. |
+| `script/` | The recorders (they need gen-harness and Python, so they run on a developer machine only, never in CI), and `real.ts`, the real-model evaluation (EV-2). |
+| `real/` | D1's hidden tests (`real/d1/hidden`, never shown to the model) and the accepted real-model baseline (`real/baseline`). |
 
 ## Scenarios
 
@@ -29,7 +30,7 @@ and protections stop what they claim to stop.
 | `p1-planning` | Planning | The three planning stages from two submissions; each stage's first output is refused (an approved document, a stray file and an uncovered requirement, a task without a test selector) and fixed on a later attempt. |
 | `d4-gates` | D4 | 178 samples of 11 bundled gates. |
 
-Not yet: D2, the reference application, which needs the stacks (EV-E).
+Not yet: D2, the reference application on each stack (EV-3).
 
 ## Recording the baseline
 
@@ -61,3 +62,21 @@ are there, for both engines, not their values.
 ## Licence
 
 MIT, Copyright (c) 2026 Shift Digital Developers SRL. See [LICENSE](LICENSE).
+
+## Real-model evaluation (EV-2)
+
+`script/real.ts` builds D1 with a real model `EVAL_RUNS` times (default 5): each time a fresh project from `init`
+(`python-unittest`) with D1's backlog, a fresh HOME whose OpenCode configuration allows only the `eval` provider, and
+the engine's default timeouts and retries. Then D1's hidden tests run against the final code, from outside the project.
+The report (`report.md`, `report.json`) gives tasks done, the hidden tests' pass rate, blocked tasks and why, attempts
+per task, ladder steps, tokens, cost and time, with their spread, against the accepted baseline.
+
+```sh
+EVAL_MODEL=<model id> EVAL_BASE_URL=<server>/v1 EVAL_API_KEY=... bun script/real.ts <output folder>
+bun script/real.ts --accept <output folder>/report.json      # make a reviewed report the baseline
+```
+
+In CI it is the manual job pair `harness-real-build` and `harness-real-eval`, on protected refs only. The endpoint and
+key are credentials for internal testing: CI variables of the `eval` environment, which no other job and no release can
+read. OpenCode's configuration names them as `{env:...}`, and the script deletes its whole output if any file in it
+contains either. Reports and the baseline never name the model, so the baseline stays model-neutral.

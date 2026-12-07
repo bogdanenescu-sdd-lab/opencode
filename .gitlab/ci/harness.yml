@@ -53,3 +53,52 @@ harness-parity:
     - test "${#TMPDIR}" -eq 49 && test "$(realpath "$TMPDIR" | wc -c)" -eq 57
     - cd packages/plugins/sdd-harness-eval && bun test
 
+
+# EV-2: the real-model evaluation (sdd-harness-eval/script/real.ts). Someone starts it by hand, on protected refs only:
+# its model endpoint and key are CI variables of the eval environment, credentials for internal testing that no other
+# job (and no release) can read. harness-real-build builds OpenCode from this commit; harness-real-eval then builds D1
+# EVAL_RUNS times with the model, runs D1's hidden tests and writes the report. It reports and never blocks a pipeline.
+harness-real-build:
+  extends: .strix-build
+  stage: build
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
+      when: manual
+      allow_failure: true
+
+harness-real-eval:
+  stage: verify
+  image: python:3.11-slim-bookworm
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_REF_PROTECTED == "true"
+      allow_failure: true
+  needs:
+    - job: harness-real-build
+      artifacts: true
+  environment:
+    name: eval
+    action: verify
+  timeout: 6 hours
+  interruptible: false
+  variables:
+    BUN_VERSION: "1.4.4"
+    BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
+    EVAL_RUNS: "5"
+  cache:
+    key:
+      files: [bun.lock]
+      prefix: bun-v2
+    paths: [.cache/bun]
+    policy: pull
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl unzip >/dev/null
+    - curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v$BUN_VERSION/bun-linux-x64.zip" -o /tmp/bun.zip
+    - unzip -q /tmp/bun.zip -d /tmp && mv /tmp/bun-linux-x64/bun /usr/local/bin/bun
+    - tar -xzf release/opencode-linux-x64.tar.gz -C /usr/local/bin && opencode --version
+    - bun install --frozen-lockfile
+  script:
+    - cd packages/plugins/sdd-harness-eval && bun script/real.ts "$CI_PROJECT_DIR/eval-report"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: [eval-report/]
