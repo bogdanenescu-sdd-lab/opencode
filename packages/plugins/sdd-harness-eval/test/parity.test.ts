@@ -15,6 +15,11 @@ const NAMES = readdirSync(BASELINE)
 const RECORDED = JSON.parse(readFileSync(path.join(BASELINE, "engine.json"), "utf8")).python as string
 const LOCAL = Bun.spawnSync(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]).stdout.toString().trim()
 
+// EV-1: the harness-parity CI job sets SDD_PARITY_REQUIRED, so a runner without that Python fails instead of skipping.
+test.if(Boolean(process.env.SDD_PARITY_REQUIRED))("the parity suite runs where it is required", () => {
+  expect(LOCAL).toBe(RECORDED)
+})
+
 describe.skipIf(LOCAL !== RECORDED)(`parity with gen-harness 1.14.2 (needs Python ${RECORDED} as python3, found ${LOCAL || "none"})`, () => {
   test.each(NAMES)(
     "%s",
