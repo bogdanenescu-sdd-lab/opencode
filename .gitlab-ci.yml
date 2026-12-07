@@ -260,6 +260,12 @@ release-build:
         fi
       done
       echo "$VERSION" > release/version.txt
+    # Apple Silicon Macs kill a program whose signature doesn't match its code, so the shipped Apple Silicon binary must
+    # be intact (sdd-v1.8.0's first build wasn't). The Intel build's signature never matches, as Bun cross-compiles it,
+    # and Intel Macs run it regardless, so it isn't checked.
+    - |
+      mkdir -p /tmp/macho && tar -xzf release/opencode-darwin-arm64.tar.gz -C /tmp/macho
+      bun .gitlab/ci/macho-check.ts /tmp/macho/opencode
     # The installers unpack this into OpenCode's global plugins folder: each plugin's package.json, README and the files
     # it publishes; OpenCode supplies effect and @opencode/plugin, and the terminal UI solid-js and @opentui.
     - |
