@@ -311,13 +311,14 @@ release-build:
       /tmp/smoke/opencode service stop || true
       [ "$(loaded)" = 12 ]
       printf '%s\n' "$list" | grep -F "/sdd-session-cost"
-    # The release binary, as Bun, runs the harness: every stack is found, and a new project validates.
+    # The release binary, as Bun, runs the harness: every stack is found, and a new project validates. The model is a
+    # placeholder: init only records it, and nothing here calls a model.
     - |
       mkdir -p /tmp/smoke/harness /tmp/smoke/project
       tar -xzf release/opencode-harness.tar.gz -C /tmp/smoke/harness
       harness() { BUN_BE_BUN=1 /tmp/smoke/opencode /tmp/smoke/harness/sdd-harness-engine/src/cli.ts "$@"; }
       harness profiles | tee /dev/stderr | grep -c . | grep -qx 7
-      cd /tmp/smoke/project && git init -q && harness init --profile generic --name Smoke >/dev/null && harness validate
+      cd /tmp/smoke/project && git init -q && harness init --profile generic --name Smoke --model example/model-1 >/dev/null && harness validate
   artifacts:
     paths: [release/]
     expire_in: 1 week
