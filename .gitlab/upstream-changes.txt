@@ -12,10 +12,7 @@ packages/core/src/plugin/provider/claude-agent/claude/session.ts
 packages/core/src/plugin/provider/claude-agent/claude/sessions.ts
 packages/core/test/plugin/provider/claude-agent/claude/sessions.test.ts
 packages/core/test/plugin/provider/claude-agent/claude/tools.test.ts
-packages/desktop/package.json
-packages/gui-plugins/package.json
 packages/plugins/README.md
-packages/session-ui/package.json
 packages/simulation/package.json
 packages/tui/src/routes/session/form.tsx
 packages/tui/test/cli/tui/form.test.tsx
