@@ -47,6 +47,8 @@ interface LiveProcess {
   effort?: Options["effort"]
   // Settings that need a new process to change. Model and effort change on the running one.
   readonly launch: string
+  // The tools its tool server offers. A parked turn keeps the process when the request's tools change.
+  readonly tools: readonly LanguageModelV3FunctionTool[]
   waiting?: string[]
 }
 
@@ -189,7 +191,14 @@ export function registry() {
                 }),
               ),
             )
-            entry.process = { session, pending, model: request.model, effort: request.effort, launch: launch(request) }
+            entry.process = {
+              session,
+              pending,
+              model: request.model,
+              effort: request.effort,
+              launch: launch(request),
+              tools: request.tools,
+            }
           }
           const process = entry.process
           const probe = yield* restore(
@@ -239,6 +248,9 @@ export function registry() {
       })
       const live = yield* open(entry, request)
       const session = live.session
+      // Claude Code refuses a call to a tool its server lacks and goes on with the turn, so only these are OpenCode's.
+      const callable = request.tools.filter((tool) => live.tools.some((served) => served.name === tool.name))
+      const refused = (name: string) => !ToolNames.original(name, callable) && !!ToolNames.original(name, request.tools)
 
       const addsUserMessage = !continuation || content.length > 0
       const userID = addsUserMessage ? crypto.randomUUID() : undefined
@@ -270,8 +282,8 @@ export function registry() {
               continue
             }
             if (part.type !== "tool_use") continue
-            const name = ToolNames.original(part.name, request.tools)
-            if (!name && part.name.startsWith(ToolNames.PREFIX)) {
+            const name = ToolNames.original(part.name, callable)
+            if (!name && ToolNames.original(part.name, live.tools)) {
               // A tool removed after this process started is still on its tool server; answer here so the turn goes on.
               live.pending.expect(part.id, part.name)
               live.pending.resolve(part.id, {
@@ -290,6 +302,14 @@ export function registry() {
             if (part.type === "tool_result") toolMessages.set(part.tool_use_id, message.uuid)
           }
         }
+        // The stream converter knows only the offered tools. It must not report the calls Claude Code refused.
+        if (
+          message.type === "assistant" &&
+          message.message.content.some((part) => part.type === "tool_use" && refused(part.name))
+        ) {
+          const content = message.message.content.filter((part) => part.type !== "tool_use" || !refused(part.name))
+          return request.emit({ ...message, message: { ...message.message, content } })
+        }
         request.emit(message)
       }
 
@@ -306,7 +326,7 @@ export function registry() {
           }
         }
         started = true
-        const outcome = yield* attempt(() => session.readStep(emit, request.tools))
+        const outcome = yield* attempt(() => session.readStep(emit, callable))
         parked = outcome === "tools"
         completed = true
         live.waiting = parked ? waiting : undefined
@@ -411,6 +431,13 @@ export function registry() {
       if (!request.sessionID) {
         const start = yield* snapshot(entry, request)
         return { start, continuation: undefined }
+      }
+
+      // Its Claude session holds a turn OpenCode never saw, so rebuild from OpenCode's history instead of resuming it.
+      if (entry.process?.session.strayed) {
+        yield* stop(entry)
+        entry.record = undefined
+        return { start: 0, continuation: undefined }
       }
 
       const configDir = request.connection?.CLAUDE_CONFIG_DIR

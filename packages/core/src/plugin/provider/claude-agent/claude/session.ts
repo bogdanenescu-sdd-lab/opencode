@@ -27,6 +27,7 @@ export async function start(options: Options) {
   let turn: Turn | undefined
   let initialized = false
   let ended = false
+  let strayed = false
   let failure: unknown
   let stopping: Promise<void> | undefined
   let persisted = false
@@ -49,6 +50,10 @@ export async function start(options: Options) {
   async function readAll() {
     try {
       for await (const message of session) {
+        // Input queued with addUser that Claude Code reads only after the turn's result starts a turn of its own.
+        // Nothing reads that turn: its tool calls are never answered, and later input would wait behind it.
+        if ((!turn || turn.finished) && message.type === "assistant" && message.parent_tool_use_id === null)
+          strayed = true
         if (turn) {
           turn.messages.push(message)
           turn.wake?.()
@@ -142,6 +147,9 @@ export async function start(options: Options) {
     },
     get running() {
       return !!turn && !turn.finished
+    },
+    get strayed() {
+      return strayed
     },
     begin,
     readStep,
