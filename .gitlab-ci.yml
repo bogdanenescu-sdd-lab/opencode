@@ -123,14 +123,20 @@ unit-tests:
     - status=0
     - runuser -u ci -- env HOME=/home/ci bun turbo test --concurrency=$suites --continue --filter='!@opencode/cli' -- --retry=1
       || status=1
-    # The CLI tests share one transpiler cache (packages/cli/test/fixture/environment.ts). Filled once here, the first
-    # CLI a test starts doesn't compile the whole source within its time limit. The address refuses connections, so
-    # the run stops right after loading.
-    - (cd packages/cli && runuser -u ci -- env HOME=/home/ci BUN_RUNTIME_TRANSPILER_CACHE_PATH=/tmp/opencode-test-transpiler-cache
+    # The CLI's tests start the CLI from source in temporary folders, and packages/cli/bunfig.toml preloads
+    # @opentui/solid/preload. From a folder with no node_modules above it Bun cannot resolve that and downloads the
+    # package from npm on every start (auto-install), which took 15 to 40 seconds here and missed the tests' time
+    # limits once upstream ran them concurrently. Temporary folders inside packages/cli resolve it from its
+    # node_modules instead.
+    - export CLI_TMPDIR="$CI_PROJECT_DIR/packages/cli/.test-tmp" && runuser -u ci -- mkdir -p "$CLI_TMPDIR"
+    # The CLI tests share one transpiler cache (packages/cli/test/fixture/environment.ts), in that temporary folder.
+    # Filled once here, the first CLI a test starts doesn't compile the whole source within its time limit. The
+    # address refuses connections, so the run stops right after loading.
+    - (cd packages/cli && runuser -u ci -- env HOME=/home/ci TMPDIR="$CLI_TMPDIR"
+      BUN_RUNTIME_TRANSPILER_CACHE_PATH="$CLI_TMPDIR/opencode-test-transpiler-cache"
       bun --config=bunfig.toml run src/index.ts run --server http://127.0.0.1:9 warm-up < /dev/null > /dev/null 2>&1 || true)
-    # A test the CLI's tests start the CLI for can miss its time limit when the runner is busy: a cold start took 15
-    # seconds there, a warm one under a second. Each failed CLI test gets one retry; a real failure fails twice.
-    - runuser -u ci -- env HOME=/home/ci bun turbo test --filter=@opencode/cli -- --retry=1 || status=1
+    # Each failed CLI test gets one retry, for a runner that is busy; a real failure fails twice.
+    - runuser -u ci -- env HOME=/home/ci TMPDIR="$CLI_TMPDIR" bun turbo test --filter=@opencode/cli -- --retry=1 || status=1
     - exit $status
   # The runner reuses the build folder, so it goes back to root for the jobs after this one, failed tests included.
   after_script:
