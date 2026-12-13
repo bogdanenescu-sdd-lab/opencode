@@ -1,0 +1,9 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "langfuse"
+name = "Langfuse"
+version = "2.4.3"
+contract = "1.20"
+description = "A session's Langfuse cost, tokens and latency, its latest turns with ratings, and the connection"
+entry = "init.js"
+# RpcAsync is a POST to the plugin's RPC, which the app treats as a change to the server.
+capabilities = ["server-write"]

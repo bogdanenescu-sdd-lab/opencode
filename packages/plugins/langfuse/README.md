@@ -1,6 +1,6 @@
 # Langfuse
 
-An opt-in OpenCode plugin that sends traces of every turn, model call and tool call to a self-hosted [Langfuse](https://langfuse.com), and shows session cost, tokens and latency in the terminal UI.
+An opt-in OpenCode plugin that sends traces of every turn, model call and tool call to a self-hosted [Langfuse](https://langfuse.com), and shows session cost, tokens and latency in the terminal UI and the desktop app.
 
 It is built one backlog item at a time. What works today:
 
@@ -133,7 +133,14 @@ You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.
 
 ## In the desktop app
 
-OpenCode's desktop app replaced its plugin system with Psychoscript plugins (a folder with a `plugin.toml` and CommonJS files), so the old desktop panel, a Solid bundle, no longer loads and has been removed. Its replacement, the same Langfuse tab and settings page on the new system, is being ported. Until then the desktop app shows no Langfuse panel; tracing and the terminal view are unaffected. (The web app cannot load third-party GUI plugins.)
+OpenCode Desktop loads the plugin's `./gui-experimental` export, a Psychoscript plugin (`gui/plugin.toml` and plain CommonJS files). The first time, the app asks whether to enable it and shows the one capability it requests, `server-write`, which the app requires for calling a server plugin's RPC. (The web app cannot load third-party GUI plugins.)
+
+- **Langfuse tab.** A tab in the session's side panel with the same figures as the terminal view: the connection, delivery, the session's totals and the latest turns, newest first, each with a mark for how it ended, `Good` and `Bad` buttons to rate it (the chosen one shows a tick) and an `Open` button that opens the trace in Langfuse. `Open session in Langfuse` opens all the traces of the session. It follows the session you have open and updates when the plugin reports a change.
+- **Settings page.** `Langfuse` shows the connection, the project, the environment, whether content is captured and the delivery figures, for the server of the session you have open.
+
+It reads the plugin's RPC through the session's own server, so a session on another machine shows that machine's plugin. Times are written in the app's language and time zone; the rest of the text is English.
+
+`gui/model.js` decides what every line says and is tested without a window (`test/gui-model.test.ts`). `gui/format.js` repeats the terminal view's formatters in CommonJS, and `test/gui-format.test.ts` checks that both give the same text. `gui/types.d.ts` restates the RPC's answers for type checking, and `test/gui-types.test.ts` checks it against `src/rpc.ts`. `bun run typecheck:gui` checks the folder against the desktop app's plugin API. The panel has not been run inside the desktop app itself.
 
 ## Delivery
 
@@ -264,7 +271,8 @@ src/shared/presentation/            format (numbers, durations, status text), st
                                     interface), used by both views
 src/features/terminal-view/         rows (the list's columns), sidebar and page (the views), palette, adapters
                                     (OpenCode's client, the browser), plugin (registration)
-src/features/desktop-panel/         model (what the desktop panel shows), kept for the panel being ported
+gui/                                the desktop panel: plugin.toml, init.js (tab and settings page), model.js (what it
+                                    shows), format.js, types.d.ts (exported as ./gui-experimental)
 src/features/summary/               domain (per-session figures), handlers (the RPC answers), publisher (coalesced
                                     change events), use case (feeds figures from the event stream)
 src/shared/turns.ts                 the turn model and tracker: events in, finished turns out, subagent links,
