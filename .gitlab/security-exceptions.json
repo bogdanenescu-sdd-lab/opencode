@@ -480,6 +480,24 @@
       "file": "packages/plugins/sdd-harness-engine/src/dashboard/ui/app.js",
       "reason": "Browser code of the project dashboard (gen-harness's page, unchanged): it posts to its own server's fixed relative /api routes. No user input chooses the address.",
       "expires": "2027-06-02"
+    },
+    {
+      "rule": "eslint.detect-eval-with-expression",
+      "file": "packages/cli-rs/parity/oracle/E.3-fuzzy.ts",
+      "reason": "new Function in a parity test script: evaluates a helper taken from this repository's own TUI source to produce fixtures. Not shipped, no user input.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/s3-artifacts/index.ts",
+      "reason": "Signed request to the S3 endpoint the user configures for the plugin. Untrusted input does not choose the address. The plugin is not bundled in sdd releases.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/identity/oidc.ts",
+      "reason": "OIDC discovery and token refresh at the identity issuer the user configures, as in mcp/oauth.ts. Untrusted input does not choose the address.",
+      "expires": "2027-06-02"
     }
   ]
 }
