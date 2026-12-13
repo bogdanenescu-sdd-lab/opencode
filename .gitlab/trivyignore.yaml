@@ -62,3 +62,108 @@ vulnerabilities:
       - .github/release/wrangler/package-lock.json
     statement: In the npm lockfiles of .github/release, the Cloudflare deploy tooling for GitHub releases. GitLab builds do not use it and releases do not ship it.
     expired_at: 2027-01-02
+  - id: CVE-2026-140118
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140119
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140229
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140230
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140231
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140234
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140235
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140236
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140238
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140239
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140240
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140241
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140244
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140245
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140246
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140247
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140248
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140249
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140250
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140251
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
+  - id: CVE-2026-140252
+    paths:
+      - bun.lock
+    statement: "node-tar 7.5.24 in bun.lock, reached through pacote (npm plugin installs in @opencode/util) and node-gyp/build tooling. Fixed only in tar 8, a new API pacote cannot use (pacote 22.0.2 still requires tar ^7). The same advisories are accepted for the audit gate in security-exceptions.json; fix by moving to tar 8 once pacote supports it."
+    expired_at: 2027-03-04
