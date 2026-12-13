@@ -80,7 +80,11 @@ typecheck:
   extends: .bun
   stage: check
   script:
-    - bun run typecheck:tsc
+    # The job's memory limit, for when tsc is killed (exit 137).
+    - echo "memory limit $(cat /sys/fs/cgroup/memory.max 2>/dev/null || cat /sys/fs/cgroup/memory/memory.limit_in_bytes 2>/dev/null)"
+    # One package at a time: since upstream 2.5.1, tsc for core alone peaks at about 4.3 GB, and the three at once
+    # that the root script runs were killed for memory on the runner.
+    - bun turbo typecheck:tsc --concurrency=1
 
 unit-tests:
   extends: .bun
