@@ -498,6 +498,24 @@
       "file": "packages/core/src/identity/oidc.ts",
       "reason": "OIDC discovery and token refresh at the identity issuer the user configures, as in mcp/oauth.ts. Untrusted input does not choose the address.",
       "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/apps/web/boot-auth.js",
+      "reason": "Browser code of the desktop app's web client: connects to the OpenCode server address the user signs in to, without credentials, refusing redirects and plain HTTP. Not server-side; the desktop app is not shipped in sdd releases.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/apps/web/boot-pairing.js",
+      "reason": "Browser code of the desktop app's web client: redeems a pairing code at the server address the user entered, without credentials, refusing redirects and plain HTTP. Not server-side; the desktop app is not shipped in sdd releases.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/scripts/fetch-cli.mjs",
+      "reason": "Build script of the desktop app: downloads the OpenCode CLI from its release URLs. Not shipped, no user input.",
+      "expires": "2027-06-02"
     }
   ]
 }
