@@ -17,17 +17,20 @@
     ".": "./index.ts",
     "./server": "./index.ts",
     "./rpc": "./src/rpc.ts",
-    "./tui": "./tui.tsx"
+    "./tui": "./tui.tsx",
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
     "index.ts",
     "tui.tsx",
-    "src"
+    "src",
+    "gui"
   ],
   "scripts": {
     "test": "bun test",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit"
+    "typecheck:tsc": "tsc --noEmit && bun run typecheck:gui",
+    "typecheck:gui": "bun ../../plugin/script/sync-gui-types.ts && tsc -p gui/tsconfig.json"
   },
   "peerDependencies": {
     "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",

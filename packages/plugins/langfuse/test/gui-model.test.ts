@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import type { Status, Summary, TurnRow } from "../../rpc.js"
-import { panelModel, settingsRows } from "./model.js"
+import type { Status, Summary, TurnRow } from "../src/rpc.js"
+
+// The desktop panel's model, as the app loads it: plain CommonJS from gui/.
+import { panelModel, settingsRows } from "../gui/model.js"
 
 const start = Date.UTC(2026, 10, 30, 7, 5, 9)
 const status = (overrides: Partial<Status> = {}): Status => ({
@@ -60,7 +62,6 @@ const model = (input: Partial<Parameters<typeof panelModel>[0]> = {}) =>
     status: status(),
     unavailable: false,
     now: start + 65_000,
-    timeZone: "UTC",
     ...input,
   })
 
@@ -76,7 +77,7 @@ describe("panelModel", () => {
         headline: "5 turns · 12 model calls · 9 tool calls",
         tokens: "12k in · 1.1k out",
         timing: "1m 20s in turns · 120 ms to first token · 850 ms per model call",
-        counting: "Counting started 07:00:09; earlier turns are not included.",
+        coverage: { source: "live", since: start - 300_000 },
       },
     })
     expect(model().totals?.errors).toBeUndefined()
@@ -90,7 +91,7 @@ describe("panelModel", () => {
         mark: "✓",
         tone: "ok",
         outcome: "Succeeded",
-        time: "07:05:09",
+        startedAt: start,
         took: "4.2s",
         facts: "2 calls · 1 tool · 2.6k tokens",
         models: "example-model",
@@ -221,8 +222,8 @@ describe("settingsRows", () => {
 })
 
 describe("history", () => {
-  test("a session read back from Langfuse says so instead of when counting started", () => {
-    const state = model({ summary: summary({ source: "history", since: start }) }).totals
-    expect(state?.counting).toBe("Read back from Langfuse, not live: turns since 30 Nov 2026, 07:05:09.")
+  test("a session read back from Langfuse is marked as history, from its oldest turn", () => {
+    const totals = model({ summary: summary({ source: "history", since: start }) }).totals
+    expect(totals?.coverage).toEqual({ source: "history", since: start })
   })
 })

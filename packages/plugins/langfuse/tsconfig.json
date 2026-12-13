@@ -4,6 +4,7 @@
   "compilerOptions": {
     "types": ["bun"],
     "noEmit": true,
+    "allowJs": true,
     "noUncheckedIndexedAccess": false,
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid",
