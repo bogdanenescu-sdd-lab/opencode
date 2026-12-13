@@ -49,6 +49,44 @@ describe("Claude sessions", () => {
     }),
   )
 
+  it.effect("a turn Claude Code starts after the result stops its process, and the next prompt rebuilds from history", () =>
+    Effect.gen(function* () {
+      // Input queued with addUser that Claude Code reads only after the result starts a turn nothing reads. Here it
+      // calls an OpenCode tool, as in the recording, and waits for an answer that never comes.
+      const waiting = FakeClaude.replay("tools-waiting-cancel")
+      const strayCall = waiting[1]!
+      const called = waiting[2]!
+      if (strayCall.type !== "exchange" || called.type !== "exchange") throw new Error("Missing tool turn recording")
+      const turn = FakeClaude.expectTurn()
+      const claude = FakeClaude.make([
+        FakeClaude.expectStartup(),
+        { ...turn, replies: [...turn.replies, ...strayCall.replies] },
+        called,
+        // Stopping the process interrupts the stray turn, and Claude Code cancels its waiting call.
+        waiting[3]!,
+        waiting[4]!,
+        FakeClaude.expectStartup(),
+        FakeClaude.expectTurn({ index: 1 }),
+        FakeClaude.expectInterrupt(),
+      ])
+      const test = yield* TestSessions.start(claude)
+      yield* TestTools.step(test.model, first)
+      yield* Effect.promise(() => claude.reached(called))
+      const next = yield* TestTools.step(test.model, TestSessions.followup())
+      expect(TestSessions.text(next)).toBe("COPPER-OTTER")
+      expect(claude.runs).toHaveLength(2)
+      yield* Effect.promise(() => claude.runs[0]!.closed)
+      const call = called.replies.find((message) => message.request?.message?.method === "tools/call")
+      expect(call).toBeDefined()
+      expect(claude.runs[0]!.received.some((message) => message.response?.request_id === call.request_id)).toBe(false)
+      expect(claude.runs[1]!.args.some((arg) => arg.startsWith("--resume="))).toBe(false)
+      const user = claude.runs[1]!.received.find((message) => message.type === "user")
+      expect(JSON.stringify(user.message.content)).toContain("COPPER-OTTER")
+      yield* test.registry.close()
+      claude.check()
+    }),
+  )
+
   it.effect("a missing Claude transcript is rebuilt from history", () =>
     Effect.gen(function* () {
       const claude = FakeClaude.make([

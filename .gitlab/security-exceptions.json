@@ -135,6 +135,20 @@
       "expires": "2027-03-04"
     },
     {
+      "advisory": "GHSA-5qxq-cgm8-6j7r",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote (npm package fetching in @opencode/util, used when OpenCode installs npm plugins) and through node-gyp and build tooling. Every finding left needs tar 8, a new API that pacote cannot use: pacote pipes into tar.x and reads tar.c as a Node stream, and even pacote 22.0.2 requires tar ^7. Overridden to 7.5.24, the last 7.x, on 2026-12-04. Fix: move to tar 8 once pacote supports it.",
+      "expires": "2027-03-04"
+    },
+    {
+      "advisory": "GHSA-343g-5v7x-x325",
+      "package": "tar",
+      "severity": "high",
+      "reason": "Reached through pacote (npm package fetching in @opencode/util, used when OpenCode installs npm plugins) and through node-gyp and build tooling. Every finding left needs tar 8, a new API that pacote cannot use: pacote pipes into tar.x and reads tar.c as a Node stream, and even pacote 22.0.2 requires tar ^7. Overridden to 7.5.24, the last 7.x, on 2026-12-04. Fix: move to tar 8 once pacote supports it.",
+      "expires": "2027-03-04"
+    },
+    {
       "advisory": "GHSA-mrhx-c7xc-m3w5",
       "package": "zod",
       "severity": "high",
@@ -465,6 +479,24 @@
       "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
       "file": "packages/plugins/sdd-harness-engine/src/dashboard/ui/app.js",
       "reason": "Browser code of the project dashboard (gen-harness's page, unchanged): it posts to its own server's fixed relative /api routes. No user input chooses the address.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "eslint.detect-eval-with-expression",
+      "file": "packages/cli-rs/parity/oracle/E.3-fuzzy.ts",
+      "reason": "new Function in a parity test script: evaluates a helper taken from this repository's own TUI source to produce fixtures. Not shipped, no user input.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/plugins/s3-artifacts/index.ts",
+      "reason": "Signed request to the S3 endpoint the user configures for the plugin. Untrusted input does not choose the address. The plugin is not bundled in sdd releases.",
+      "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/core/src/identity/oidc.ts",
+      "reason": "OIDC discovery and token refresh at the identity issuer the user configures, as in mcp/oauth.ts. Untrusted input does not choose the address.",
       "expires": "2027-06-02"
     }
   ]
