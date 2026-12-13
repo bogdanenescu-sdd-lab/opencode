@@ -1,6 +1,6 @@
 # Langfuse
 
-An opt-in OpenCode plugin that sends traces of every turn, model call and tool call to a self-hosted [Langfuse](https://langfuse.com), and shows session cost, tokens and latency in the terminal UI and the desktop app.
+An opt-in OpenCode plugin that sends traces of every turn, model call and tool call to a self-hosted [Langfuse](https://langfuse.com), and shows session cost, tokens and latency in the terminal UI.
 
 It is built one backlog item at a time. What works today:
 
@@ -133,16 +133,7 @@ You can call the RPC by hand: `bun docs/e2e/rpc.ts status` or `bun docs/e2e/rpc.
 
 ## In the desktop app
 
-The desktop app loads the plugin's `./gui-experimental` bundle. Nothing needs configuring. (The web app cannot load third-party GUI plugins, so it has no panel.)
-
-- **Langfuse tab.** A pinned tab in the side panel with the same figures as the terminal view: the connection, delivery, the session's totals and the latest turns, newest first, each with a mark for how it ended, `Good` and `Bad` buttons to rate it (the chosen one shows a tick) and an `Open` button that opens the trace in Langfuse. `Open session in Langfuse` opens all the traces of the session. It follows the session you have open and updates when the plugin reports a change.
-- **Settings page.** `Langfuse` shows the connection, the project, the environment, whether content is captured and the delivery figures, with a button to open Langfuse.
-
-It reads the same RPC as the terminal, through the session's own server, so a session on another machine shows that machine's plugin. The colours come from the app's design tokens. The text is English only.
-
-The bundle is built from `src/gui.tsx` with the app's own Vite preset and is committed (`gui/gui-experimental.cjs`), because the app loads it as is. After changing anything under `src/features/desktop-panel/` or `src/shared/presentation/`, run `bun run build:gui` and commit the result; a test fails if the committed file differs from a fresh build.
-
-The panel is tested by running the committed bundle through the app's own bundle checker and rendering the panel with Solid's DOM runtime against the plugin's real handlers. The app's host (its buttons, layout and styling) is stood in for, so how it looks inside the real desktop app has not been checked.
+OpenCode's desktop app replaced its plugin system with Psychoscript plugins (a folder with a `plugin.toml` and CommonJS files), so the old desktop panel, a Solid bundle, no longer loads and has been removed. Its replacement, the same Langfuse tab and settings page on the new system, is being ported. Until then the desktop app shows no Langfuse panel; tracing and the terminal view are unaffected. (The web app cannot load third-party GUI plugins.)
 
 ## Delivery
 
@@ -273,10 +264,7 @@ src/shared/presentation/            format (numbers, durations, status text), st
                                     interface), used by both views
 src/features/terminal-view/         rows (the list's columns), sidebar and page (the views), palette, adapters
                                     (OpenCode's client, the browser), plugin (registration)
-gui/gui-experimental.cjs            the built desktop bundle (exported as ./gui-experimental), committed
-src/gui.tsx, vite.config.ts         entry and build of the desktop bundle
-src/features/desktop-panel/         model (what the panel shows), view, styles, adapters (the session's server),
-                                    plugin (tab and settings page)
+src/features/desktop-panel/         model (what the desktop panel shows), kept for the panel being ported
 src/features/summary/               domain (per-session figures), handlers (the RPC answers), publisher (coalesced
                                     change events), use case (feeds figures from the event stream)
 src/shared/turns.ts                 the turn model and tracker: events in, finished turns out, subagent links,
@@ -292,7 +280,6 @@ src/features/trace-export/          content (redaction, limits),
 ```sh
 bun test
 bun typecheck
-bun run build:gui   # rebuild the desktop bundle
 ```
 
 The API adapter and the HTTP sink are tested against a real local HTTP server standing in for Langfuse, and the event mapping against OpenCode's own event schemas.

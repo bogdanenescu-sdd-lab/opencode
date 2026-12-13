@@ -17,20 +17,17 @@
     ".": "./index.ts",
     "./server": "./index.ts",
     "./rpc": "./src/rpc.ts",
-    "./tui": "./tui.tsx",
-    "./gui-experimental": "./gui/gui-experimental.cjs"
+    "./tui": "./tui.tsx"
   },
   "files": [
     "index.ts",
     "tui.tsx",
-    "src",
-    "gui/gui-experimental.cjs"
+    "src"
   ],
   "scripts": {
     "test": "bun test",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit",
-    "build:gui": "bun --bun vite build"
+    "typecheck:tsc": "tsc --noEmit"
   },
   "peerDependencies": {
     "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
@@ -40,7 +37,6 @@
     "solid-js": ">=1.9.0"
   },
   "devDependencies": {
-    "@happy-dom/global-registrator": "20.0.11",
     "@opencode/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opentui/core": "catalog:",
@@ -49,8 +45,6 @@
     "@types/bun": "1.4.3",
     "@typescript/native": "npm:typescript@7.1.0-beta",
     "effect": "catalog:",
-    "solid-js": "catalog:",
-    "vite": "catalog:",
-    "vite-plugin-solid": "catalog:"
+    "solid-js": "catalog:"
   }
 }
