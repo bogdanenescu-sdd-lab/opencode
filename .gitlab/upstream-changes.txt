@@ -8,6 +8,10 @@ bun.lock
 package.json
 packages/cli/package.json
 packages/cli/test/run/process.test.ts
+packages/core/src/plugin/provider/claude-agent/claude/session.ts
+packages/core/src/plugin/provider/claude-agent/claude/sessions.ts
+packages/core/test/plugin/provider/claude-agent/claude/sessions.test.ts
+packages/core/test/plugin/provider/claude-agent/claude/tools.test.ts
 packages/desktop/package.json
 packages/gui-plugins/package.json
 packages/plugins/README.md

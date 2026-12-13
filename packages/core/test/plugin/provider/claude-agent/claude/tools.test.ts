@@ -360,6 +360,24 @@ describe("Claude tool steps", () => {
     }),
   )
 
+  it.effect("a call to a tool added while the turn is parked is refused by Claude Code and does not park the step", () =>
+    Effect.gen(function* () {
+      const claude = FakeClaude.make(FakeClaude.replay("tools"))
+      const test = yield* TestSessions.start(claude)
+      const prompt = TestTools.prompt()
+      const lookup = TestTools.tools.filter((tool) => tool.name === "lookup")
+      TestTools.append(prompt, yield* TestTools.step(test.model, prompt, lookup), TestTools.output)
+      // Like switching to another agent mid-turn: the step offers confirm, but the parked process keeps a tool server
+      // without it. Waiting for OpenCode to run it would leave Claude Code's turn and the session hanging.
+      const second = yield* TestTools.step(test.model, prompt)
+      expect(second.some((part) => part.type === "tool-call")).toBe(false)
+      expect(second.find((part) => part.type === "finish")).toBeDefined()
+      expect(claude.runs).toHaveLength(1)
+      yield* test.registry.close()
+      claude.check()
+    }),
+  )
+
   it.effect("an unavailable OpenCode server fails closed", () =>
     Effect.gen(function* () {
       const turn = FakeClaude.expectTurn()
