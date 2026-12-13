@@ -135,8 +135,10 @@ unit-tests:
     - (cd packages/cli && runuser -u ci -- env HOME=/home/ci TMPDIR="$CLI_TMPDIR"
       BUN_RUNTIME_TRANSPILER_CACHE_PATH="$CLI_TMPDIR/opencode-test-transpiler-cache"
       bun --config=bunfig.toml run src/index.ts run --server http://127.0.0.1:9 warm-up < /dev/null > /dev/null 2>&1 || true)
-    # Each failed CLI test gets one retry, for a runner that is busy; a real failure fails twice.
-    - runuser -u ci -- env HOME=/home/ci TMPDIR="$CLI_TMPDIR" bun turbo test --filter=@opencode/cli -- --retry=1 || status=1
+    # Each failed CLI test gets one retry, for a runner that is busy; a real failure fails twice. Turbo's strict
+    # environment mode would drop TMPDIR, so this run passes the environment through.
+    - runuser -u ci -- env HOME=/home/ci TMPDIR="$CLI_TMPDIR" bun turbo test --env-mode=loose --filter=@opencode/cli
+      -- --retry=1 || status=1
     - exit $status
   # The runner reuses the build folder, so it goes back to root for the jobs after this one, failed tests included.
   after_script:
