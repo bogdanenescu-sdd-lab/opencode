@@ -260,7 +260,10 @@ release-build:
     # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
     - export VERSION="$(jq -r .version packages/cli/package.json)+sdd.${CI_COMMIT_TAG#sdd-v}"
     # Its own channel, so a build is never taken for the public release and never updates itself to it.
-    - (cd packages/cli && OPENCODE_CHANNEL=sdd-release OPENCODE_VERSION="$VERSION" BUN_COMPILE_RELEASE=bun-v1.4.4 bun run build)
+    # Without the built-in browser UI (--skip-web-ui): since upstream 2.5.1 it is Rune Web, built from the Rust desktop
+    # project to WebAssembly, which this pipeline does not build yet. The terminal UI, server and plugins are unaffected.
+    - (cd packages/cli && OPENCODE_CHANNEL=sdd-release OPENCODE_VERSION="$VERSION" BUN_COMPILE_RELEASE=bun-v1.4.4
+      bun run build -- --skip-web-ui)
     - rm -rf packages/cli/dist/.bun && mkdir -p release
     - |
       for target in darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64; do
