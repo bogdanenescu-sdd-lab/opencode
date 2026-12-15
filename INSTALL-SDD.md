@@ -14,9 +14,9 @@ This fork (`sdd-release`) ships its own OpenCode build with thirteen plugins inc
 | [session-cost](packages/plugins/session-cost/README.md)       | `/cost`: the session's tokens by model (input, output, reasoning, cache read and write), with cost and time, like Claude Code                                                                                                                                                                                                                                                                                                 |
 | [eu-residency](packages/plugins/eu-residency/README.md)       | Keeps AI processing in the EU: hides every model whose provider, region, location, Azure deployment or server address the organisation's residency policy doesn't approve, records where requests went, and signs Azure requests with managed or workload identity. Off until a policy is installed                                                                                                                           |
 | [audit-trail](packages/plugins/audit-trail/README.md)         | A local, append-only record of sessions, model requests, tool calls and permission decisions, with who and when: metadata only, never prompt, answer or tool content. Off until its settings are installed                                                                                                                                                                                                                    |
-| [data-protection](packages/plugins/data-protection/README.md) | Masks personal data (emails, international phone numbers, IBANs, card numbers, public IP addresses, EU national identification numbers) in every request before it reaches the model, or reports it; screens tool output for injected instructions; removes old sessions; exports or erases a person's sessions on request (`/gdpr-export`, `/gdpr-erase`). Off until its settings are installed                                                   |
+| [data-protection](packages/plugins/data-protection/README.md) | Masks personal data (emails, international phone numbers, IBANs, card numbers, public IP addresses, EU national identification numbers) in every request before it reaches the model, or reports it; screens tool output for injected instructions; removes old sessions; exports or erases a person's sessions on request (`/gdpr-export`, `/gdpr-erase`). Off until its settings are installed                              |
 | [ai-oversight](packages/plugins/ai-oversight/README.md)       | A notice on using AI that each person acknowledges; a person approves each high-impact action (push, publish, infrastructure changes, `sudo`, recursive deletes) every time; marks the commits the agent makes with `AI-Assisted: opencode <provider/model>`; `/compliance` shows every EU control's state and exports evidence (system description, record of processing, DPIA inputs). Off until its settings are installed |
-| [project](packages/plugins/sdd-project/README.md)             | `/project-*` commands for the project tool (`--project`), read-only project tools for the model, the format skills and the project-analyst agent |
+| [project](packages/plugins/sdd-project/README.md)             | `/project-*` commands for the project tool (`--project`), read-only project tools for the model, the format skills and the project-analyst agent                                                                                                                                                                                                                                                                              |
 
 Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://github.com/bogdanenescu-sdd-lab/opencode/releases), which anyone can download without a GitHub account. A release has:
 
@@ -86,16 +86,16 @@ Running it again updates to the latest release.
 
 ## Options
 
-| macOS and Linux        | Windows               | Meaning                                                                                                                                                                            |
-| ---------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--version sdd-v1.1.0` | `-Version sdd-v1.1.0` | Install that release instead of the latest                                                                                                                                         |
-| `--no-plugins`         | `-NoPlugins`          | OpenCode only                                                                                                                                                                      |
-| `--no-modify-path`     | `-NoModifyPath`       | Don't change PATH                                                                                                                                                                  |
-| `--uninstall`          | `-Uninstall`          | Remove it again                                                                                                                                                                    |
-| `--gitlab <url>`       | `-GitLab <url>`       | Install from a GitLab copy of the fork, with a token in `OPENCODE_SDD_GITLAB_TOKEN`; see [README.md](README.md#installing-from-a-gitlab-copy)                                      |
-| `--gitlab-project <path>` | `-GitLabProject <path>` | The GitLab project, when it isn't `sd/opencode` (until `sdd-v1.7.0`: `--project` / `-Project`) |
-| `--eu-profile`         | `-EuProfile`          | Also install the EU profile as the system configuration, and the EU residency policy, audit trail and data protection settings beside it (administrator rights; from `sdd-v1.6.0`) |
-| `--project` | `-Project` | Also install the project tool, the command `sdd-harness`, which plans and builds an application from requirements; see [sdd-harness/README.md](sdd-harness/README.md) (from `sdd-v1.7.0`; there `--harness` / `-Harness`, which still work) |
+| macOS and Linux           | Windows                 | Meaning                                                                                                                                                                                                                                     |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--version sdd-v1.1.0`    | `-Version sdd-v1.1.0`   | Install that release instead of the latest                                                                                                                                                                                                  |
+| `--no-plugins`            | `-NoPlugins`            | OpenCode only                                                                                                                                                                                                                               |
+| `--no-modify-path`        | `-NoModifyPath`         | Don't change PATH                                                                                                                                                                                                                           |
+| `--uninstall`             | `-Uninstall`            | Remove it again                                                                                                                                                                                                                             |
+| `--gitlab <url>`          | `-GitLab <url>`         | Install from a GitLab copy of the fork, with a token in `OPENCODE_SDD_GITLAB_TOKEN`; see [README.md](README.md#installing-from-a-gitlab-copy)                                                                                               |
+| `--gitlab-project <path>` | `-GitLabProject <path>` | The GitLab project, when it isn't `sd/opencode` (until `sdd-v1.7.0`: `--project` / `-Project`)                                                                                                                                              |
+| `--eu-profile`            | `-EuProfile`            | Also install the EU profile as the system configuration, and the EU residency policy, audit trail and data protection settings beside it (administrator rights; from `sdd-v1.6.0`)                                                          |
+| `--project`               | `-Project`              | Also install the project tool, the command `sdd-harness`, which plans and builds an application from requirements; see [sdd-harness/README.md](sdd-harness/README.md) (from `sdd-v1.7.0`; there `--harness` / `-Harness`, which still work) |
 
 With options, macOS and Linux add `bash -s --`:
 
@@ -112,6 +112,26 @@ Windows runs the script as a script block:
 `--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch, with the EU residency policy the `eu-residency` plugin reads and the settings that turn on the `audit-trail`, `data-protection` and `ai-oversight` plugins. Users can't override them. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
 `sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the project tool, the SDD build harness (`--harness`, since renamed `--project`), and asks for Unsloth Studio's endpoint as well as its key when you connect it.
+
+## The plugins
+
+| Plugin                                                        | Source                             |
+| ------------------------------------------------------------- | ---------------------------------- |
+| [Skills](packages/plugins/skills/README.md)                   | `packages/plugins/skills`          |
+| [Skills pack](packages/plugins/skills-pack/README.md)         | `packages/plugins/skills-pack`     |
+| [Langfuse](packages/plugins/langfuse/README.md)               | `packages/plugins/langfuse`        |
+| [Plan mode](packages/plugins/plan-mode/README.md)             | `packages/plugins/plan-mode`       |
+| [Monitor](packages/plugins/monitor/README.md)                 | `packages/plugins/monitor`         |
+| [LSP](packages/plugins/lsp/README.md)                         | `packages/plugins/lsp`             |
+| [Local discovery](packages/plugins/local-discovery/README.md) | `packages/plugins/local-discovery` |
+| [Session cost](packages/plugins/session-cost/README.md)       | `packages/plugins/session-cost`    |
+| [EU residency](packages/plugins/eu-residency/README.md)       | `packages/plugins/eu-residency`    |
+| [Audit trail](packages/plugins/audit-trail/README.md)         | `packages/plugins/audit-trail`     |
+| [Data protection](packages/plugins/data-protection/README.md) | `packages/plugins/data-protection` |
+| [AI oversight](packages/plugins/ai-oversight/README.md)       | `packages/plugins/ai-oversight`    |
+| [Project](packages/plugins/sdd-project/README.md)             | `packages/plugins/sdd-project`     |
+
+The project plugin comes with the project tool, `sdd-harness` ([sdd-harness/README.md](sdd-harness/README.md)), from `packages/plugins/sdd-harness-engine` and the `sdd-stack-*` folders. Upstream's own plugins in `packages/plugins` (Figma and the three artifact plugins) are not part of these releases.
 
 ## Configuring the plugins
 
