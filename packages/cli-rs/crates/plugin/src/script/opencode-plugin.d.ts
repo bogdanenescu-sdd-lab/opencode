@@ -1488,10 +1488,13 @@ declare module "opencode:plugin" {
       home_memory?: boolean
       project_overlay?: boolean
       opencode_api?: boolean
+      idle_compaction?: boolean
       compaction_jobs?: boolean
       session_tools?: boolean
       sqlite_fts?: boolean
       portkey?: boolean
+      bifrost?: boolean
+      identity_status?: boolean
       browser_stream_tunnel?: boolean
       rich_media?: boolean
       mcp_apps?: boolean
@@ -1503,6 +1506,7 @@ declare module "opencode:plugin" {
           model: string
           variant?: string
         }
+        duration?: number
       }
       part_rows?: boolean
       image_generate?: boolean | {
@@ -2358,6 +2362,9 @@ declare module "opencode:plugin" {
     metadata?: Record<string, unknown>
     methods: IntegrationMethod[]
     connections: ConnectionInfo[]
+    experimental?: {
+      status?: ConnectionStatus
+    }
   }
 
   export type IntegrationKeyMethod = {
@@ -5884,6 +5891,8 @@ declare module "opencode:plugin" {
       generate: (input: {
         sessionID: string
         prompt: string
+        files?: PromptInputFileAttachment[]
+        skills?: PromptInputSkillAttachment[]
       }) => Promise<{
         text: string
         tokens: TokenUsageInfo
