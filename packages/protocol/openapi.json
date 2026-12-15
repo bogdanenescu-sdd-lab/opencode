@@ -4071,6 +4071,16 @@
               }
             }
           },
+          "502": {
+            "description": "SkillLoadError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillLoadErrorEncoded"
+                }
+              }
+            }
+          },
           "503": {
             "description": "ServiceUnavailableError",
             "content": {
@@ -4092,6 +4102,18 @@
                 "properties": {
                   "prompt": {
                     "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PromptInput.FileAttachment"
+                    }
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PromptInput.SkillAttachment"
+                    }
                   }
                 },
                 "required": ["prompt"],
@@ -21654,6 +21676,9 @@
               "opencode_api": {
                 "type": "boolean"
               },
+              "idle_compaction": {
+                "type": "boolean"
+              },
               "compaction_jobs": {
                 "type": "boolean"
               },
@@ -21664,6 +21689,12 @@
                 "type": "boolean"
               },
               "portkey": {
+                "type": "boolean"
+              },
+              "bifrost": {
+                "type": "boolean"
+              },
+              "identity_status": {
                 "type": "boolean"
               },
               "browser_stream_tunnel": {
@@ -21714,6 +21745,11 @@
                             "additionalProperties": false
                           }
                         ]
+                      },
+                      "duration": {
+                        "type": "integer",
+                        "maximum": 9007199254740991,
+                        "exclusiveMinimum": 0
                       }
                     },
                     "additionalProperties": false
@@ -25252,6 +25288,15 @@
             "items": {
               "$ref": "#/components/schemas/Connection.Info"
             }
+          },
+          "experimental": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "$ref": "#/components/schemas/Connection.Status"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": ["id", "name", "methods", "connections"],
