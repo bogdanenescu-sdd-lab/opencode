@@ -235,12 +235,54 @@ sast-gate:
   rules:
     - if: $CI_COMMIT_TAG =~ /^sdd-v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$/
 
+# Builds the built-in browser UI, Rune Web: packages/desktop/apps/web compiled to WebAssembly, as upstream's release
+# workflow does (.github/workflows/release.yml, build-web). release-build embeds it in every binary. It starts at once,
+# beside the checks, as the Rust build is long; nothing ships before release-build's gates pass. In a merge request it
+# can be run by hand, to try a change to this job without a tag.
+release-web:
+  stage: build
+  image: rust:1.99.1-bookworm
+  needs: []
+  timeout: 90 minutes
+  rules:
+    - !reference [.release, rules]
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
+  variables:
+    GIT_DEPTH: "20"
+    # Outside the build folder: the runner reuses that folder, and several GB of build output left in it would slow
+    # the next job's clean-up.
+    CARGO_TARGET_DIR: /tmp/web-target
+    # A third of the runner's cores, so the tests that run beside it don't time out.
+    CARGO_BUILD_JOBS: "4"
+    # web.ps1 fails a full release build whose wasm outgrows its size budget (33.5 MiB, 10 MiB with Brotli), which
+    # upstream raises by hand as the app grows (#71076) while its own dev builds skip it. Headroom, so a release isn't
+    # stopped by a few hundred KiB.
+    WASM_BUDGET_RAW_MB: "36"
+    WASM_BUDGET_BR_MB: "11"
+  script:
+    # web.ps1 runs its build steps (scripts/web-*.mjs) with Node.js 18 or newer; Debian 12's is 18.19.
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs >/dev/null
+    - |
+      curl -fsSL -o /tmp/pwsh.tar.gz https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/powershell-7.7.1-linux-x64.tar.gz
+      echo "a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb  /tmp/pwsh.tar.gz" | sha256sum -c -
+      mkdir -p /opt/pwsh && tar -xzf /tmp/pwsh.tar.gz -C /opt/pwsh && ln -sf /opt/pwsh/pwsh /usr/local/bin/pwsh
+    - cd packages/desktop
+    - rustup target add wasm32-unknown-unknown
+    # wasm-bindgen must be the version Cargo.lock names.
+    - cargo install wasm-bindgen-cli --locked --version "$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')"
+    - pwsh scripts/web.ps1 -NoServe -Out "$CI_PROJECT_DIR/web-bundle"
+  artifacts:
+    paths: [web-bundle]
+    expire_in: 1 week
+
 # Builds the release only once every check, test and security gate of this tag's pipeline has passed.
 release-build:
   extends: .release
   stage: build
   image: oven/bun:1.4.4
-  needs: [lint, typecheck, unit-tests, secrets, dependency-audit, trivy, sast-gate, harness-parity]
+  needs: [lint, typecheck, unit-tests, secrets, dependency-audit, trivy, sast-gate, harness-parity, release-web]
   timeout: 60 minutes
   variables:
     GIT_DEPTH: "20"
@@ -259,11 +301,10 @@ release-build:
     # The upstream version the build is based on, with this release as build metadata: sdd-v1.2.3 on 2.4.3 gives
     # 2.4.3+sdd.1.2.3. opencode.ai turns away versions it considers too old, and comparisons ignore what follows "+".
     - export VERSION="$(jq -r .version packages/cli/package.json)+sdd.${CI_COMMIT_TAG#sdd-v}"
-    # Its own channel, so a build is never taken for the public release and never updates itself to it.
-    # Without the built-in browser UI (--skip-web-ui): since upstream 2.5.1 it is Rune Web, built from the Rust desktop
-    # project to WebAssembly, which this pipeline does not build yet. The terminal UI, server and plugins are unaffected.
+    # Its own channel, so a build is never taken for the public release and never updates itself to it. The built-in
+    # browser UI comes from release-web.
     - (cd packages/cli && OPENCODE_CHANNEL=sdd-release OPENCODE_VERSION="$VERSION" BUN_COMPILE_RELEASE=bun-v1.4.4
-      bun run build -- --skip-web-ui)
+      OPENCODE_WEB_DIR="$CI_PROJECT_DIR/web-bundle" bun run build)
     - rm -rf packages/cli/dist/.bun && mkdir -p release
     - |
       for target in darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64; do
