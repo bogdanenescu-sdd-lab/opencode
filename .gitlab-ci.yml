@@ -254,8 +254,6 @@ release-web:
     # Outside the build folder: the runner reuses that folder, and several GB of build output left in it would slow
     # the next job's clean-up.
     CARGO_TARGET_DIR: /tmp/web-target
-    # Where build.rs keeps its Zig and ghostty-vt downloads and web.ps1 its wasm-opt (under $HOME/.cache).
-    HOME: /tmp/web-home
   script:
     # web.ps1 runs its build steps (scripts/web-*.mjs) with Node.js 18 or newer; Debian 12's is 18.19.
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs >/dev/null
