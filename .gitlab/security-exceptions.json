@@ -580,6 +580,18 @@
       "file": "packages/desktop/apps/web/boot.js",
       "reason": "Boot script of the desktop app's web client: redeems a pairing code at, and reads from, the OpenCode server address the user entered, without credentials, refusing redirects and plain HTTP. Browser code of the desktop app's web client, not server-side; the desktop app and browser UI are not shipped in sdd releases.",
       "expires": "2027-06-02"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/perf/pre-release.ts",
+      "reason": "downloadFile(url) in upstream's pre-release performance runner: a developer script that downloads release builds to compare their performance. Not shipped, no user input; approved 2026-12-24.",
+      "expires": "2027-06-24"
+    },
+    {
+      "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
+      "file": "packages/desktop/perf/streaming.bench.ts",
+      "reason": "A streaming benchmark polling the local test server it starts itself (__bench/status). Not shipped, no user input; approved 2026-12-24.",
+      "expires": "2027-06-24"
     }
   ]
 }
