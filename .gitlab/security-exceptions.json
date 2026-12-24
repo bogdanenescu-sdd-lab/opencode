@@ -161,6 +161,27 @@
       "severity": "critical",
       "reason": "CVE-2026-140097: remote code execution through a Vite dev server exposed on the network. Vite 6.4.5, 7.3.7 and 8.2.4 come from upstream (its version catalog, packages/site, packages/data-app and @textjs/app) as build and dev tooling; the release binaries neither ship nor run Vite's dev server. Fixing it here would mean editing upstream's root package.json and bun.lock, which breaks the nightly upstream sync. Short exception until upstream moves to 6.4.6, 7.3.8 or 8.2.5; approved 2026-12-17.",
       "expires": "2027-01-17"
+    },
+    {
+      "advisory": "GHSA-wp8c-jm64-5g84",
+      "package": "parse5",
+      "severity": "high",
+      "reason": "parse5 7.3.0 comes from upstream through babel-plugin-jsx-dom-expressions (Solid's JSX compiler), build tooling that parses this repository's own source, not user input in the release binaries; upstream dev has the same version. Fixing it here would mean editing upstream's package.json and bun.lock, which breaks the nightly upstream sync. Short exception until upstream moves to parse5 8.1.1 or later; approved 2026-12-24.",
+      "expires": "2027-01-24"
+    },
+    {
+      "advisory": "GHSA-42h4-gpjh-8xhf",
+      "package": "domutils",
+      "severity": "high",
+      "reason": "domutils 3.2.2 comes from upstream through css-select, build tooling that works on this repository's own markup, not on documents from users of the release binaries; upstream dev has the same version. Fixing it here would mean editing upstream's package.json and bun.lock, which breaks the nightly upstream sync. Short exception until upstream moves to a fixed domutils; approved 2026-12-24.",
+      "expires": "2027-01-24"
+    },
+    {
+      "advisory": "GHSA-67qx-9g9r-35qr",
+      "package": "domutils",
+      "severity": "high",
+      "reason": "domutils 3.2.2 comes from upstream through css-select, build tooling that works on this repository's own markup, not on documents from users of the release binaries; upstream dev has the same version. Fixing it here would mean editing upstream's package.json and bun.lock, which breaks the nightly upstream sync. Short exception until upstream moves to a fixed domutils; approved 2026-12-24.",
+      "expires": "2027-01-24"
     }
   ],
   "sast": [
