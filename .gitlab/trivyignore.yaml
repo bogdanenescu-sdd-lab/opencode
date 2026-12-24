@@ -1,6 +1,16 @@
 # Trivy findings accepted for the GitLab pipeline, each with a reason and an expiry date (expired_at). Trivy fails
 # the pipeline on any fixable high or critical finding not listed here, and again once its entry expires.
 vulnerabilities:
+  - id: CVE-2026-145164
+    paths:
+      - bun.lock
+    statement: domutils memory exhaustion in getFeed() (GHSA-67qx-9g9r-35qr). domutils comes from upstream through css-select, build tooling that works on this repository's own markup, not on documents from users of the release binaries. Short exception until upstream moves to domutils 4.1.0 or later; approved 2026-12-24.
+    expired_at: 2027-01-24
+  - id: CVE-2026-145165
+    paths:
+      - bun.lock
+    statement: domutils excessive CPU use in removeSubsets() (GHSA-42h4-gpjh-8xhf). domutils comes from upstream through css-select, build tooling that works on this repository's own markup, not on documents from users of the release binaries. Short exception until upstream moves to domutils 4.1.0 or later; approved 2026-12-24.
+    expired_at: 2027-01-24
   - id: CVE-2026-133245
     paths:
       - bun.lock
