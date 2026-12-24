@@ -12,7 +12,7 @@ const units = [
   { suffix: "B", size: 1000000000 },
 ]
 
-/** One decimal below 10, none above: 1.5k, 12k. */
+/** One decimal below 10, none above: 1.5k, 12k. @param {number} value */
 function rounded(value) {
   return String(value < 10 ? Math.round(value * 10) / 10 : Math.round(value))
 }
