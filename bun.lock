@@ -627,6 +627,21 @@
         "effect": "^4.0.0",
       },
     },
+    "packages/plugins/red-skills": {
+      "name": "@opencode/plugin-red-skills",
+      "version": "2.4.3",
+      "devDependencies": {
+        "@opencode/plugin": "workspace:*",
+        "@tsconfig/bun": "1.0.9",
+        "@types/bun": "1.4.3",
+        "@typescript/native": "npm:typescript@7.1.0-beta",
+        "effect": "catalog:",
+      },
+      "peerDependencies": {
+        "@opencode/plugin": "^2.0.27 || ^0.0.0-dev",
+        "effect": "^4.0.0",
+      },
+    },
     "packages/plugins/s3-artifacts": {
       "name": "@opencode/plugin-s3-artifacts",
       "version": "2.6.7",
@@ -1815,6 +1830,8 @@
     "@opencode/plugin-monitor": ["@opencode/plugin-monitor@workspace:packages/plugins/monitor"],
 
     "@opencode/plugin-plan-mode": ["@opencode/plugin-plan-mode@workspace:packages/plugins/plan-mode"],
+
+    "@opencode/plugin-red-skills": ["@opencode/plugin-red-skills@workspace:packages/plugins/red-skills"],
 
     "@opencode/plugin-s3-artifacts": ["@opencode/plugin-s3-artifacts@workspace:packages/plugins/s3-artifacts"],
 
