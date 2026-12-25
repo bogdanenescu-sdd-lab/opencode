@@ -1,11 +1,12 @@
 # Installing this fork's OpenCode
 
-This fork (`sdd-release`) ships its own OpenCode build with thirteen plugins included:
+This fork (`sdd-release`) ships its own OpenCode build with fourteen plugins included:
 
 | Plugin                                                        | What it adds                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [skills](packages/plugins/skills/README.md)                   | Claude Code skill features: `/skill-name` commands with arguments, shell output, subagent skills, tool limits, hooks, `/skill install` and `/skill-doctor`                                                                                                                                                                                                                                                                    |
 | [skills-pack](packages/plugins/skills-pack/README.md)         | Seven skills: code-review, security-review, simplify, debug-issue, write-tests, verify and refactor                                                                                                                                                                                                                                                                                                                           |
+| [red-skills](packages/plugins/red-skills/README.md)           | 79 offensive security skills from claude-red for authorised testing, rewritten for any model, each a `/offensive-*` command                                                                                                                                                                                                                                                                                                   |
 | [langfuse](packages/plugins/langfuse/README.md)               | Traces to a self-hosted Langfuse, with cost, tokens and latency in the terminal UI; deletes a session's traces when the session is deleted, and warns about a Langfuse Cloud region outside the EU                                                                                                                                                                                                                            |
 | [plan-mode](packages/plugins/plan-mode/README.md)             | Lets the model enter Plan mode and leave it once you approve the plan                                                                                                                                                                                                                                                                                                                                                         |
 | [monitor](packages/plugins/monitor/README.md)                 | Watches a background command's output and wakes the session when matching lines appear                                                                                                                                                                                                                                                                                                                                        |
@@ -27,7 +28,7 @@ Each `sdd-v*` tag publishes it to this repository's [GitHub Releases](https://gi
 | `opencode-linux-x64.tar.gz`    | Linux, x64                                          |
 | `opencode-linux-arm64.tar.gz`  | Linux, arm64                                        |
 | `opencode-windows-x64.zip`     | Windows, x64 (Windows on Arm runs it too)           |
-| `opencode-plugins.tar.gz`      | The thirteen plugins, for macOS and Linux           |
+| `opencode-plugins.tar.gz`      | The fourteen plugins, for macOS and Linux           |
 | `opencode-plugins.zip`         | The same plugins, for Windows                       |
 | `checksums.txt`                | The sha256 of each file, which the installer checks |
 
@@ -46,7 +47,7 @@ The installer needs nothing but `curl` and `tar` on macOS and Linux, or PowerShe
 
    ```sh
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, opencode.audit-trail, opencode.data-protection, opencode.ai-oversight, and sdd-session-cost listed by its folder
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.red-skills, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, opencode.audit-trail, opencode.data-protection, opencode.ai-oversight, and sdd-session-cost listed by its folder
    ```
 
    The plugins load in the background, so run `opencode plugin list` again if the first run shows `-` instead of their IDs.
@@ -68,7 +69,7 @@ The same command works on Linux.
 
    ```powershell
    opencode --version     # the upstream version plus this release, such as v2.4.3+sdd.1.2.1
-   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, opencode.audit-trail, opencode.data-protection, opencode.ai-oversight, and sdd-session-cost listed by its folder
+   opencode plugin list   # opencode.skills, opencode.skills-pack, opencode.red-skills, opencode.langfuse, opencode.plan-mode, opencode.monitor, opencode.lsp, opencode.local-discovery, opencode.eu-residency, opencode.audit-trail, opencode.data-protection, opencode.ai-oversight, and sdd-session-cost listed by its folder
    ```
 
 4. Start it in a project folder with `opencode`.
@@ -111,7 +112,7 @@ Windows runs the script as a script block:
 
 `--eu-profile` installs [the EU profile](compliance/README.md), an administrator-managed configuration that allows only approved providers, turns off web search, update checks and session sharing, and asks before each web fetch, with the EU residency policy the `eu-residency` plugin reads and the settings that turn on the `audit-trail`, `data-protection` and `ai-oversight` plugins. Users can't override them. [compliance/README.md](compliance/README.md) explains what it does, how to approve providers and what OpenCode still contacts.
 
-`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the project tool, the SDD build harness (`--harness`, since renamed `--project`), and asks for Unsloth Studio's endpoint as well as its key when you connect it.
+`sdd-v1.0.0` has no plugin files, so installing it gives OpenCode without the plugins. `sdd-v1.1.0` has only skills, skills-pack and langfuse, `sdd-v1.3.0` adds local-discovery, `sdd-v1.4.0` adds session-cost, in `sdd-v1.5.0` local-discovery starts compaction with 30% of the window free, `sdd-v1.6.0` adds eu-residency, audit-trail, data-protection, ai-oversight and the EU profile (`--eu-profile`), and `sdd-v1.7.0` adds the project tool, the SDD build harness (`--harness`, since renamed `--project`), and asks for Unsloth Studio's endpoint as well as its key when you connect it. Releases after `sdd-v1.12.0` add red-skills.
 
 ## The plugins
 
@@ -119,6 +120,7 @@ Windows runs the script as a script block:
 | ------------------------------------------------------------- | ---------------------------------- |
 | [Skills](packages/plugins/skills/README.md)                   | `packages/plugins/skills`          |
 | [Skills pack](packages/plugins/skills-pack/README.md)         | `packages/plugins/skills-pack`     |
+| [Red skills](packages/plugins/red-skills/README.md)           | `packages/plugins/red-skills`      |
 | [Langfuse](packages/plugins/langfuse/README.md)               | `packages/plugins/langfuse`        |
 | [Plan mode](packages/plugins/plan-mode/README.md)             | `packages/plugins/plan-mode`       |
 | [Monitor](packages/plugins/monitor/README.md)                 | `packages/plugins/monitor`         |

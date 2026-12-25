@@ -331,7 +331,7 @@ release-build:
     - |
       out=/tmp/plugins
       # A name is the folder under packages/plugins; sdd-project is the project tool's plugin (its folder has the prefix).
-      for plugin in skills skills-pack langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight sdd-project; do
+      for plugin in skills skills-pack red-skills langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight sdd-project; do
         src="packages/plugins/$plugin"
         dest="$out/sdd-${plugin#sdd-}"
         mkdir -p "$dest"
@@ -359,7 +359,7 @@ release-build:
       (cd /tmp/harness && zip -qr "$CI_PROJECT_DIR/release/opencode-harness.zip" .)
     # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
     - bun .gitlab/ci/sbom.ts "$VERSION" > release/opencode-sbom-bun.cdx.json
-    # The binary starts with this release's version and loads the twelve plugins with a server part, in a fresh home.
+    # The binary starts with this release's version and loads the thirteen plugins with a server part, in a fresh home.
     - |
       mkdir -p /tmp/smoke/home/.config/opencode/plugins
       tar -xzf release/opencode-linux-x64.tar.gz -C /tmp/smoke
@@ -367,15 +367,15 @@ release-build:
       tar -xzf release/opencode-plugins.tar.gz -C /tmp/smoke/home/.config/opencode/plugins
       export HOME=/tmp/smoke/home
       unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
-      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight|sdd-project) ' | sort -u | wc -l | tr -d ' '; }
+      loaded() { printf '%s\n' "$list" | grep -oE '^opencode\.(skills|skills-pack|red-skills|langfuse|plan-mode|monitor|lsp|local-discovery|eu-residency|audit-trail|data-protection|ai-oversight|sdd-project) ' | sort -u | wc -l | tr -d ' '; }
       for attempt in $(seq 1 20); do
         list=$(/tmp/smoke/opencode plugin list 2>&1 || true)
-        [ "$(loaded)" = 12 ] && break
+        [ "$(loaded)" = 13 ] && break
         sleep 3
       done
       printf '%s\n' "$list"
       /tmp/smoke/opencode service stop || true
-      [ "$(loaded)" = 12 ]
+      [ "$(loaded)" = 13 ]
       printf '%s\n' "$list" | grep -F "/sdd-session-cost"
     # The release binary, as Bun, runs the harness: every stack is found, and a new project validates. The model is a
     # placeholder: init only records it, and nothing here calls a model.
