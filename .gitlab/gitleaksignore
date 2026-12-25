@@ -534,3 +534,11 @@ ef2140d1219d98578663b9d7b13831a89c48810b:packages/sdk/js/src/v2/gen/sdk.gen.ts:g
 e7258e38aeb46281fda474b8b7fcc3eee35edd9f:internal/llm/models/models.go:generic-api-key:103
 e91cc7e5142ea6568836c463de69b06d35fc3fc3:packages/console/app/src/routes/stripe/webhook.ts:generic-api-key:369
 eaf18d991576771ccbc3975a6c7a9358b0da8de9:packages/console/app/package.json:generic-api-key:9
+
+# Sample Sec-WebSocket-Key headers in WebSocket handshake examples in the red-skills plugin, converted from claude-red:
+# dGhlIHNhbXBsZSBub25jZQ== is RFC 6455's own example ("the sample nonce") and SGVsbG8sIHdvcmxkIQ== is "Hello, world!".
+# Accepted by the user on 2026-12-25. A later sync that moves these lines needs the same review.
+# 3 findings.
+d02d4f82fb395f50de73bef207b98a79242acfe9:packages/plugins/red-skills/src/skills/offensive-parameter-pollution.md:generic-api-key:217
+d02d4f82fb395f50de73bef207b98a79242acfe9:packages/plugins/red-skills/src/skills/offensive-request-smuggling.md:generic-api-key:598
+d02d4f82fb395f50de73bef207b98a79242acfe9:packages/plugins/red-skills/src/skills/offensive-race-condition.md:generic-api-key:402

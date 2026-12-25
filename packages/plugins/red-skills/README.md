@@ -62,6 +62,7 @@ An unknown option turns the plugin off with a warning. An unknown skill ID or ca
    - for a new skill, add its summary to `summaries.json`;
    - for a new way of mentioning Claude, rewrite it in `neutral()` or list it in `FACTUAL_MENTIONS` in `script/sync.ts`.
 4. Run `bun test`, review the diff and `CHANGES.md`, and open a merge request.
+5. The pipeline's secrets job (gitleaks) flags sample keys in the skills' examples, such as the `Sec-WebSocket-Key` values in WebSocket handshakes. Review each finding. Only a sample that is not a secret goes in [`.gitlab/gitleaksignore`](../../../.gitlab/gitleaksignore), and only with the maintainer's agreement.
 
 Running the sync again at the same commit changes nothing.
 
