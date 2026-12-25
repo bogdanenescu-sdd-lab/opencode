@@ -60,8 +60,9 @@ default:
   cache:
     key:
       files: [bun.lock]
-      # A new prefix starts a fresh cache: the one before was saved incomplete (no turbo platform binary).
-      prefix: bun-v2
+      # A new prefix starts a fresh cache. bun-v2 was saved incomplete (no turbo platform binary); the bun-v2 archive of
+      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0).
+      prefix: bun-v3
     paths: [.cache/bun]
     policy: pull
   before_script:
@@ -288,14 +289,22 @@ release-build:
   image: oven/bun:1.4.4
   needs: [lint, typecheck, unit-tests, secrets, dependency-audit, trivy, sast-gate, harness-parity, release-web]
   timeout: 60 minutes
+  # In a merge request it can be run by hand after release-web, to try a change to the build without a tag. It only
+  # builds; publishing stays tag-only.
+  rules:
+    - !reference [.release, rules]
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+      allow_failure: true
   variables:
     GIT_DEPTH: "20"
     BUN_INSTALL_CACHE_DIR: $CI_PROJECT_DIR/.cache/bun
   cache:
     key:
       files: [bun.lock]
-      # A new prefix starts a fresh cache: the one before was saved incomplete (no turbo platform binary).
-      prefix: bun-v2
+      # A new prefix starts a fresh cache. bun-v2 was saved incomplete (no turbo platform binary); the bun-v2 archive of
+      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0).
+      prefix: bun-v3
     paths: [.cache/bun]
     policy: pull
   script:
