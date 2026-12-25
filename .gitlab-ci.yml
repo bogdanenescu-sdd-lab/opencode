@@ -201,8 +201,12 @@ trivy:
     key: trivy
     paths: [.cache/trivy]
   script:
-    # The full report, kept as an artifact: vulnerabilities, secrets and misconfigurations.
-    - trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json .
+    # The full report, kept as an artifact: vulnerabilities, secrets and misconfigurations. A database truncated in the
+    # runner's cache (a host crash) still looks fresh to Trivy and makes it die with SIGBUS, so on failure drop the
+    # cached databases and scan again with fresh downloads.
+    - trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json . ||
+      { trivy clean --vuln-db --java-db --checks-bundle &&
+        trivy fs --scanners vuln,secret,misconfig --skip-dirs node_modules --format json --output trivy.json .; }
     - trivy convert --format table trivy.json
     # The gate: fixable high or critical vulnerabilities not accepted in .gitlab/trivyignore.yaml. Bun's lockfile is
     # gated by dependency-audit, since Trivy does not read it.
