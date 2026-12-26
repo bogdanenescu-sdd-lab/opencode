@@ -10,6 +10,13 @@ It has three controls, each turned on by its own section of the settings:
 - [approval of high-impact actions](#high-impact-actions) by a person, every time;
 - a [trailer marking the commits](#ai-assisted-commits) OpenCode's agent makes.
 
+It adds two commands to the terminal UI, both also in the command palette under Help:
+
+| Command       | Palette entry       | What it does                                                                                 |
+| ------------- | ------------------- | -------------------------------------------------------------------------------------------- |
+| `/ai-notice`  | "AI use notice"     | Shows the notice and lets the person acknowledge it. Says so when no notice is set.          |
+| `/compliance` | "Compliance report" | Shows the state of every EU compliance control and the models offered, and exports evidence. |
+
 ## AI use notice
 
 Organisations that deploy AI must make sure their staff understand it well enough to use it (AI literacy, Article 4), and must inform workers when they work with AI (Article 26(7)). The plugin shows each person a notice when they open OpenCode's terminal UI, asks them to acknowledge it, and records that they did.
@@ -69,11 +76,12 @@ AI-Assisted: opencode example/model-1
 
 ## Compliance report
 
-`/compliance` in the terminal UI, or "Compliance report" in the command palette, shows the state of each of this fork's EU compliance controls: EU residency, data protection, the audit trail, AI oversight and Langfuse tracing. It also shows the models OpenCode offers, with where each is processed. Choose a control to see its details, or "Export evidence..." to write the evidence to a new folder, `~/Downloads` by default.
+`/compliance` in the terminal UI, or "Compliance report" in the command palette, shows the state of each of this fork's EU compliance controls: EU residency, data protection, the audit trail, AI oversight and Langfuse tracing. It also shows the models OpenCode offers, with where each is processed. Choose a control to see its details, "Models offered" for the model list, or "Export evidence..." to write the evidence to a new folder, `~/Downloads` by default.
 
 - **Where the facts come from:** each control's plugin reports its own state, from the settings in force and what it does as it runs. A control's state is one of:
   - `on`, `off`, or `invalid` (its settings couldn't be read, with what applies instead);
   - `not installed, or not loaded yet` (OpenCode lists a plugin once it has loaded), `failed to load`, or `did not answer`. These are never reported as off. Run the report again a few seconds after OpenCode starts.
+- **The system configuration:** the AI oversight entry also says whether OpenCode's system configuration (`opencode.jsonc` or `opencode.json`) is installed, whether it is this fork's EU profile, recognised by the line the shipped profile starts with, and its SHA-256. The DPIA inputs flag a missing one.
 - **Models offered:** the models OpenCode offers in this project, each joined to where the EU residency control says its provider processes:
   - the host of a local or self-hosted server;
   - the AWS region, Google Cloud location or Azure region it checked;
@@ -127,12 +135,12 @@ Start from the [template this fork ships](../../../compliance/ai-oversight.jsonc
 | `highImpact`        | none                                                     | Without it, high-impact actions are left to OpenCode's permissions.                                                            |
 | `highImpact.rules`  | Publishing, infrastructure, `sudo` and recursive deletes | The actions a person approves every time, as `{ "action", "resource" }` patterns.                                              |
 | `commitTrailer`     | none                                                     | Without it, commits are not marked.                                                                                            |
-| `commitTrailer.key` | `AI-Assisted`                                            | The trailer's name, for example `Assisted-by`.                                                                                 |
+| `commitTrailer.key` | `AI-Assisted`                                            | The trailer's name, for example `Assisted-by`: letters, digits and hyphens, starting with a letter or digit.                   |
 | `directory`         | `ai-oversight` in OpenCode's data folder                 | Where each user's acknowledgements are recorded. It must be each user's own folder, since only the record's owner can read it. |
 
 The default wording says that model output can be wrong and must be reviewed, that the person stays responsible and approves actions, that what they share goes to the provider the organisation approved, and that AI-generated work is marked as the organisation requires.
 
-A settings file that cannot be read is reported in the terminal UI and OpenCode's log, naming the problem, and no notice is shown and no commit marked: the plugin never shows wording nobody wrote. A record that cannot be read or written, for example in a folder another user owns, is reported in the terminal UI too.
+A settings file that cannot be read, including one with a key not listed above, is reported in the terminal UI and OpenCode's log, naming the problem. Then no notice is shown, no action needs approval and no commit is marked, and `/compliance` shows AI oversight as `invalid`: the plugin never shows wording nobody wrote. A record that cannot be read or written, for example in a folder another user owns, is reported in the terminal UI too.
 
 To try it before deploying the system copy, name a settings file in `OPENCODE_AI_OVERSIGHT`.
 

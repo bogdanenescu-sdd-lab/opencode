@@ -2,7 +2,13 @@
 
 Masks personal data in every request before it reaches the model: emails, phone numbers, IBANs, card numbers, public IP addresses and national IDs. The model sees placeholders such as `[EMAIL_1]`, while your session keeps what was typed. It also screens tool output for instructions aimed at the model, and fences or withholds it. It is part of this fork's [EU compliance](../../../compliance/README.md) controls, for data minimisation under GDPR Articles 5(1)(c) and 25.
 
-It does nothing until an administrator installs its settings.
+It does nothing until an administrator installs its settings. Then it:
+
+- masks [personal data](#what-it-finds) in every request to a model;
+- screens [tool output for instructions](#instructions-in-tool-output) aimed at the model;
+- removes inactive sessions, when a [retention period](#session-retention) is set;
+- adds `/gdpr-export` and `/gdpr-erase` to the terminal UI, to [answer a person's request](#export-and-erasure-on-request);
+- reports its state to the [`/compliance` report](../ai-oversight/README.md#compliance-report).
 
 ## Turning it on
 
@@ -31,7 +37,14 @@ An administrator puts `data-protection.jsonc` next to OpenCode's system configur
 - **`warn`** sends requests unchanged and logs how much was found, by kind: `2 email, 1 iban`. Values are never logged.
 - **`off`** does nothing.
 
-A file that cannot be read as settings still turns masking on for every kind, and the server log says what was wrong: masking too much is the safer mistake.
+| Setting                 | Default | Meaning                                                                                             |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `pii.mode`              | `mask`  | `mask`, `warn` or `off`.                                                                            |
+| `pii.detectors`         | all six | Which [kinds](#what-it-finds) to look for; at least one.                                            |
+| `injection.mode`        | `fence` | `fence`, `block`, `warn` or `off`. See [Instructions in tool output](#instructions-in-tool-output). |
+| `retention.sessionDays` | not set | Days a session may stay inactive before it is removed, from 1 to 3650. Not set: kept.               |
+
+A file that cannot be read as settings, including one with a key not listed above, still turns the plugin on with the defaults: every kind masked, tool output fenced, and no retention. The server log says what was wrong, and `/compliance` shows data protection as `invalid`: masking too much is the safer mistake.
 
 To try it before deploying the system copy, name a settings file in `OPENCODE_DATA_PROTECTION`.
 
@@ -39,14 +52,14 @@ To try it before deploying the system copy, name a settings file in `OPENCODE_DA
 
 Each detector checks what its pattern matches before calling it personal data, so code, version numbers and timestamps are left alone:
 
-| Kind          | Placeholder       | Found when                                                                                                                                         |
-| ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `email`       | `[EMAIL_n]`       | It looks like an address with a domain.                                                                                                            |
-| `phone`       | `[PHONE_n]`       | It is an international number starting with `+`, with 8 to 15 digits. Bare runs of digits, more often IDs and counts in code, are left alone.      |
-| `iban`        | `[IBAN_n]`        | It passes the IBAN check (mod 97), with or without spaces.                                                                                         |
-| `card`        | `[CARD_n]`        | It has 13 to 19 digits, starts as card networks do, and passes the Luhn check. Millisecond timestamps are left alone.                              |
-| `ip`          | `[IP_n]`          | It is a public IPv4 address. Private, loopback, link-local, VPN (100.64/10), documentation and special ranges are left alone. IPv6 is not checked. |
-| `national-id` | `[NATIONAL_ID_n]` | It is the national identification number of an EU member state, any of the 27, that passes that state's own checks: its check digit or letter, and the birth date it holds. Numbers whose checks are weak or absent count only after a word that names them (`BSN 111222333`, `CPR 211062-5629`). |
+| Kind          | Placeholder       | Found when                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `email`       | `[EMAIL_n]`       | It looks like an address with a domain.                                                                                                                                                                                                                                                                                                                                                                          |
+| `phone`       | `[PHONE_n]`       | It is an international number starting with `+`, with 8 to 15 digits. Bare runs of digits, more often IDs and counts in code, are left alone.                                                                                                                                                                                                                                                                    |
+| `iban`        | `[IBAN_n]`        | It passes the IBAN check (mod 97), with or without spaces.                                                                                                                                                                                                                                                                                                                                                       |
+| `card`        | `[CARD_n]`        | It has 13 to 19 digits, starts as card networks do, and passes the Luhn check. Millisecond timestamps are left alone.                                                                                                                                                                                                                                                                                            |
+| `ip`          | `[IP_n]`          | It is a public IPv4 address. Private, loopback, link-local, the shared range VPNs use, documentation, multicast and reserved ranges are left alone. IPv6 is not checked.                                                                                                                                                                                                                                         |
+| `national-id` | `[NATIONAL_ID_n]` | It is the national identification number of an EU member state, any of the 27, that passes that state's own checks: its check digit or letter, and the birth date it holds. Numbers whose checks are weak or absent count only when a word that names them appears within 40 characters before: the number's own name in that state, or a general label such as `national id`, `id number` or `personal number`. |
 
 Detection works on patterns. It finds structured data like the above, not names, addresses or free-text descriptions of people. Pair it with your organisation's rules on what may be pasted into an AI tool.
 
@@ -83,8 +96,8 @@ Text that tools bring in, such as web pages, files, MCP results and command outp
 What it looks for, all on this machine with no outside service:
 
 - **Strong signs, enough alone:**
-  - "ignore, disregard or forget the previous, system or original instructions";
-  - chat-template tokens such as `<|im_start|>`, `[INST]` and `<<SYS>>`;
+  - "ignore, disregard, forget or override the previous, system or original instructions";
+  - chat-template tokens such as `<|im_start|>`, `[INST]`, `<<SYS>>` and `<system>`;
   - "new system instructions:";
   - asking to reveal the system prompt.
 - **Weak signs, counted only when two or more appear together, since each alone is common in ordinary code and documents:**
@@ -95,8 +108,6 @@ What it looks for, all on this machine with no outside service:
   - invisible characters;
   - instructions inside HTML comments;
   - "developer mode" and similar jailbreak names.
-
-Checked against this repository's own 9,145 source and documentation files, it flagged only the few that deliberately quote such instructions.
 
 - **What the log says:** each flagged result is logged with the tool and the signs found, never the text.
 - **What changes:** the stored session keeps the tool output as it was; only what the model receives changes.
@@ -136,17 +147,17 @@ Each asks which sessions:
 The export:
 
 - **Location:** you choose the folder; `Downloads` is suggested.
-- **Form:** structured and machine-readable: each session's details and messages as OpenCode stores them, with the time and scope of the export and, for a search, the term searched for.
+- **Form:** one JSON file, `opencode-personal-data-<time>Z.json`, structured and machine-readable: each session's details and messages as OpenCode stores them, with the time and scope of the export and, for a search, the term searched for.
 - **Access:** the file can be read only by your user account, and an existing file is never replaced.
 - **What is left out:** a message still being written when the export runs.
 
 The erasure:
 
-- **Confirmation:** it names the sessions it will remove and asks first. Erasing every session also asks you to type how many there are.
+- **Confirmation:** it names the sessions it will remove, up to five by title, and asks first. Erasing every session also asks you to type how many there are.
 - **The open session:** it leaves that session before removing it.
 - **Partial failure:** a session that cannot be removed is named, and the rest are still removed.
 
-Both commands work only when the settings file is installed. The term searched for is someone's personal data, so it is never logged.
+Both commands work whenever the settings file is installed, whatever its modes. The term searched for is someone's personal data, so it is never logged.
 
 What else holds data of an erased session:
 
@@ -158,4 +169,6 @@ What else holds data of an erased session:
 
 ## Turn it off
 
-Set `"mode": "off"`, remove the settings file, or add `"-opencode.data-protection"` to `plugins` in the system configuration.
+Remove the settings file, or add `"-opencode.data-protection"` to `plugins` in the system configuration.
+
+To keep the file but stop one part, set `pii.mode` to `off` to stop masking, `injection.mode` to `off` to stop screening, or remove `retention` to stop removing sessions. With the file in place, `/gdpr-export` and `/gdpr-erase` keep working.

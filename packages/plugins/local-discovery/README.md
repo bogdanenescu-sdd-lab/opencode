@@ -16,8 +16,9 @@ It reads the server's `/v1/models` and, where the server has one, llama.cpp's `/
 - **Input**, lowered so compaction starts with 30% of the window free instead of OpenCode's 15%; see [Compaction](#compaction). Replies still get the whole window.
 - **Images**, accepted only when `/props` says the model takes them.
 - **Tools**, assumed, because servers do not report tool support and an agent without tools can do nothing.
+- **Name**, the server's display name when it reports one, with its quantization added when it reports one, such as `Model (Q8_0)`; otherwise the model ID.
 
-The server is asked again every 30 seconds. Loading another model makes it appear without restarting OpenCode, and a model the server stops running disappears. A server that stops answering keeps its last models, and the outage is logged once.
+The server is asked again every 30 seconds, and each request gives up after 15 seconds. Loading another model makes it appear without restarting OpenCode, and a model the server stops running disappears. A server that stops answering keeps its last models, and the outage is logged once.
 
 | Server                     | Context found                                   |
 | -------------------------- | ----------------------------------------------- |
@@ -31,7 +32,7 @@ When the server does not report a context, OpenCode's default of 200,000 tokens 
 
 ## Install
 
-It is included in this fork's [releases](../../INSTALL-SDD.md). Until a server is set, it only adds Unsloth Studio to `/connect`.
+It is included in this fork's [releases](../../../INSTALL-SDD.md). Until a server is set, it only adds Unsloth Studio to `/connect`.
 
 ## Point it at a server
 
@@ -39,7 +40,7 @@ It is included in this fork's [releases](../../INSTALL-SDD.md). Until a server i
 
 Run `/connect` and choose **Unsloth Studio**. OpenCode asks for:
 
-1. **API endpoint**: the server's OpenAI-compatible address, such as `http://192.168.1.20:8888/v1`.
+1. **API endpoint**: the server's OpenAI-compatible address, such as `http://<host>:8888/v1`.
 2. **API key**: the key Unsloth Studio shows for its API.
 
 The models the server has loaded appear under Unsloth Studio within a few seconds, as `unsloth/<model ID>`. Nothing needs a restart, and no environment variable or config is needed.
@@ -63,8 +64,8 @@ These are read by OpenCode's server process when it starts, so pass them with `-
 | `OPENCODE_DISCOVER_COMPACTION_BUFFER` | Window left free when compaction starts, `"0%"` to `"90%"`. Default `"30%"` |
 
 ```sh
-OPENCODE_DISCOVER_URL=http://192.168.1.20:8888/v1 \
-OPENCODE_DISCOVER_API_KEY=sk-... \
+OPENCODE_DISCOVER_URL=http://<host>:8888/v1 \
+OPENCODE_DISCOVER_API_KEY=<key> \
 OPENCODE_DISCOVER_NAME="Unsloth Studio" \
 opencode --standalone
 ```
@@ -72,8 +73,8 @@ opencode --standalone
 On Windows (PowerShell):
 
 ```powershell
-$env:OPENCODE_DISCOVER_URL = "http://192.168.1.20:8888/v1"
-$env:OPENCODE_DISCOVER_API_KEY = "sk-..."
+$env:OPENCODE_DISCOVER_URL = "http://<host>:8888/v1"
+$env:OPENCODE_DISCOVER_API_KEY = "<key>"
 $env:OPENCODE_DISCOVER_NAME = "Unsloth Studio"
 opencode --standalone
 ```
@@ -95,10 +96,10 @@ For several servers, or a key kept in another variable, name the plugin's folder
         "providers": {
           "unsloth": {
             "name": "Unsloth Studio",
-            "baseURL": "http://192.168.1.20:8888/v1",
+            "baseURL": "http://<host>:8888/v1",
             "apiKeyEnv": "UNSLOTH_API_KEY",
           },
-          "vllm-gpu": { "baseURL": "http://gpu-box:8000/v1" },
+          "vllm-gpu": { "baseURL": "http://<gpu-host>:8000/v1" },
         },
         "refreshSeconds": 30,
         "compactionBuffer": "30%",
@@ -117,7 +118,7 @@ For several servers, or a key kept in another variable, name the plugin's folder
 | `refreshSeconds`                 | How often each server is asked, 5 to 3600. Default `30`                                                  |
 | `compactionBuffer`               | Window left free when compaction starts, `"0%"` to `"90%"`. Default `"30%"`, or the environment variable |
 
-Invalid options turn the plugin off with a warning in the server log rather than guessing which server was meant.
+Invalid options turn the plugin off with a warning in the server log rather than guessing which server was meant. That includes an unknown option, a provider ID other than lowercase letters, digits, `.`, `_` and `-`, a `baseURL` that is not `http://` or `https://`, and a provider ID set both in the options and by `OPENCODE_DISCOVER_URL`.
 
 ## Sampling settings and overrides
 

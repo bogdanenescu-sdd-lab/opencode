@@ -1,6 +1,6 @@
 # @sdd/stack-dotnet
 
-A stack for the SDD build harness: ASP.NET Core minimal APIs on .NET 10 (LTS) with EF Core, a React web UI (Vite,
+A stack for the project tool, `sdd-stack`: ASP.NET Core minimal APIs on .NET 10 (LTS) with EF Core, a React web UI (Vite,
 TypeScript) in `web/`, PostgreSQL and Keycloak (ST-3 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on
 top of the shared [web base](../sdd-stack-web-base/README.md).
 
@@ -20,6 +20,11 @@ sdd-stack init --profile dotnet --name "Leave requests" --package Acme.Leave
 **What the engine adds for it** (sdd-stack/differences.md, ST-3): the `dotnet` gate (central package management,
 one target framework, lock files that agree with the versions), the `.trx` reporter, Cobertura in the `coverage` gate,
 NuGet in the `pinned` gate, and `ignore`/`mutable` in the `migrations` gate for EF Core's designer files and snapshot.
+
+**Gates.** Back-end tasks run, besides the base's: layout, format (`dotnet format`, applied first), compile, the
+tests, `arch`, the `dotnet` gate, the .NET security analyzers (`sast`), the suite and changed-line coverage; UI tasks
+the UI's `check` script; phase gates the full build, the vulnerability audit (`dotnet list package --vulnerable` and
+`npm audit`) and an SBOM (CycloneDX). Preflight checks for a .NET 10 SDK.
 
 **Tests** run on Microsoft.Testing.Platform (`global.json`, at the root of the repository), writing `app/TestResults/results.trx` and, for the
 suite, `app/TestResults/coverage.cobertura.xml`. They reach PostgreSQL (Npgsql reads `PGHOST`... itself) and Keycloak

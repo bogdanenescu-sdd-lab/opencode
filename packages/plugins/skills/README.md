@@ -2,26 +2,29 @@
 
 Brings Claude Code skill features to OpenCode as a plugin, without changing OpenCode itself. OpenCode already loads `SKILL.md` skills, including from `.claude/skills` and `.agents/skills`, but it reads only `name`, `description` and `disable-model-invocation`. This plugin adds the rest.
 
-## Status
+## What it adds
 
-| Item  | Feature                                                                 | Status |
-| ----- | ----------------------------------------------------------------------- | ------ |
-| SK-0  | Spike: what the plugin API can do ([findings](docs/spike/findings.md))  | Done   |
-| SK-1  | Reads every skill field and warns about fields it can't apply           | Done   |
-| SK-2  | `/skill-name` commands with arguments                                   | Done   |
-| SK-3  | Shell command output inside skills                                      | Done   |
-| SK-4  | Skills that run in a subagent (`context: fork`)                         | Done   |
-| SK-5  | Tool limits per skill (`allowed-tools`, `disallowed-tools`)             | Done   |
-| SK-6  | A size budget for the skill list                                        | Done   |
-| SK-7  | Keeping used skills after compaction                                    | Done   |
-| SK-8  | Subfolder and company-managed skill folders, `paths`                    | Done   |
-| SK-9  | Web skills that stay fresh, with sha256 checks                          | Done   |
-| SK-10 | `/skill install`                                                        | Done   |
-| SK-11 | `/skill doctor`, and the [`skills-pack`](../skills-pack) content plugin | Done   |
+| Feature                                                                 | Section                                                          |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Reads every skill field and logs fields it can't apply                  | [Warnings](#warnings)                                            |
+| A `/skill-name` command per skill, with arguments                       | [Skill commands](#skill-commands)                                |
+| Shell command output inside skills                                      | [Shell commands in skills](#shell-commands-in-skills)            |
+| Skills that run in a subagent (`context: fork`)                         | [Skills that run as a subagent](#skills-that-run-as-a-subagent)  |
+| Per-skill `effort`                                                      | [Effort](#effort)                                                |
+| Tool limits per skill (`allowed-tools`, `disallowed-tools`)             | [Tool limits per skill](#tool-limits-per-skill)                  |
+| Skill `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`) | [Skill hooks](#skill-hooks)                                      |
+| A size budget for the model's skill list                                | [The skill list's size](#the-skill-lists-size)                   |
+| Subfolder and company-managed skill folders, `paths`                    | [More skill folders, and `paths`](#more-skill-folders-and-paths) |
+| Web skills kept fresh, with sha256 checks                               | [Web skills](#web-skills)                                        |
+| `/skill doctor` and the `/skill-doctor` page                            | [Checking skills](#checking-skills)                              |
+| `/skill install`, `list`, `update`, `remove`                            | [Installing skills](#installing-skills)                          |
+| Used skills brought back after compaction                               | [Skills after compaction](#skills-after-compaction)              |
+
+Skill content comes from elsewhere: OpenCode's skill folders, the [`skills-pack`](../skills-pack) and [`red-skills`](../red-skills) plugins, web indexes, or `/skill install`. The design notes from the first spike are in [docs/spike/findings.md](docs/spike/findings.md).
 
 ## Install
 
-This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-skills`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins).
+This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-skills`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins). To turn it off, add `"-opencode.skills"` to `plugins` in your config.
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`:
 
@@ -81,7 +84,7 @@ git log -5 --oneline
 - `` !`command` `` is replaced by the command's output, and a block opened with ` ```! ` by the output of its lines. Ordinary code blocks are examples and are left alone.
 - This happens both when you run `/skill-name` and when the model loads the skill itself. Arguments are filled in first, so `` !`git show $0` `` works.
 - Each command needs the same permission as OpenCode's shell tool (`shell`), so your `permissions` rules apply and OpenCode asks you when they say to ask. A command line is checked as its separate commands: `git status && rm -rf build` is checked as `git status` and `rm -rf build`, so an allow rule for `git *` does not let the `rm` through, and a deny rule for `rm *` still stops it. Commands inside `$(...)` and backticks are checked too, and a wrapped command such as `sudo rm x` is checked at every word, so a deny rule still matches and anything unclear is asked about. Commands passed as text to `bash -c` or `eval`, and redirection targets, are not looked into: allow those only if you trust every skill that may use them.
-- Commands run one after another in the project folder, with `bash` (or `pwsh` when the skill sets `shell: powershell`), no input, and a time limit.
+- Commands run one after another in the project folder, with `bash` (or `pwsh` when the skill sets `shell: powershell`) and no input. Each may run for `shellTimeoutMs` (30 seconds by default), and at most `shellMaxOutputChars` (10,000) of its output is kept.
 - A command that is refused, can't start, exits with an error or runs out of time stops the skill. With `/skill-name` you get the error; when the model loaded the skill, it is told the skill was not loaded and why.
 - Turn this off with `shellCommands: false`. Commands are then not run, and each placeholder says so.
 
@@ -90,7 +93,7 @@ git log -5 --oneline
 A skill with `context: fork` runs in a session of its own, which starts with only the skill's text (arguments and command output filled in), not the conversation:
 
 - `agent` picks the OpenCode agent: Claude Code's `general-purpose` (the default) is OpenCode's `general`; `explore`, `plan` and your own agents work by name.
-- `model` picks the model as `provider/model` or `provider/model#variant`. Without it, or with `inherit` or a Claude Code alias such as `sonnet`, the subagent uses the session's model. `model` only applies to these skills; on any other skill it is reported and ignored.
+- `model` picks the model as `provider/model` or `provider/model#variant`. Without it, or with a value that has no `/` (such as `inherit` or a Claude Code model alias), the subagent uses the session's model. `model` only applies to these skills; on any other skill it is reported and ignored.
 - `disallowed-tools` are denied in the subagent's session, and `allowed-tools` pre-approve there, as described below. The session that ran the skill is not limited.
 - **In the background** (the default): the subagent is a child of your session, `/skill-name` returns at once, and when the subagent finishes OpenCode delivers its answer to your session as a `<background-result>` and wakes it. When the model loads such a skill, the tool says the skill is running and the result follows the same way.
 - **`background: false`**: the subagent runs as a separate session and is waited for. Its answer comes back as a message for `/skill-name`, labelled with the start of the answer in the terminal UI, or as the tool's result when the model loaded the skill.
@@ -227,11 +230,22 @@ When OpenCode summarizes a long conversation, the instructions of skills used ea
 
 ## Options
 
-| Option          | Default | Meaning                                                       |
-| --------------- | ------- | ------------------------------------------------------------- |
-| `warnUnapplied` | `true`  | Log, once per skill, the fields it sets that are not applied. |
+| Option                    | Default                      | Meaning                                                                                      |
+| ------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `warnUnapplied`           | `true`                       | Log, once per skill, the fields it sets that are not applied                                 |
+| `shellCommands`           | `true`                       | Run the shell commands in skills                                                             |
+| `shellTimeoutMs`          | `30000`                      | How long one skill command may run (1,000 to 600,000)                                        |
+| `shellMaxOutputChars`     | `10000`                      | Longest output kept from one skill command (100 to 200,000)                                  |
+| `listMaxDescriptionChars` | `1536`                       | Longest description one skill has in the model's list, `when_to_use` included (50 to 10,000) |
+| `listBudgetChars`         | `8000`                       | Most characters all descriptions in the list may take together (500 to 1,000,000)            |
+| `keepSkillChars`          | `20000`                      | Most characters of one skill attached again after compaction; `0` turns this off             |
+| `keepSkillsTotalChars`    | `100000`                     | Most characters of all skills attached again after compaction                                |
+| `managedSkillFolders`     | Claude Code's managed folder | Company-managed skill folders, whose skills win over any other with the same ID              |
+| `remoteSkills`            | `[]`                         | Web skill index URLs (`http://` or `https://`) to load and keep fresh                        |
+| `remoteRefreshMinutes`    | `60`                         | How often web skills are checked (1 to 10,080)                                               |
+| `remoteMaxFileBytes`      | `1000000`                    | Largest file a web skill, or a skill installed from an index, may have                       |
 
-An unknown option turns the plugin off with a warning, so a typo is noticed.
+An unknown option, a value out of range, or a `remoteSkills` entry that is not an `http(s)` URL turns the plugin off with a warning, so a typo is noticed.
 
 ## Development
 

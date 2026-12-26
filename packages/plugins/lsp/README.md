@@ -1,6 +1,6 @@
 # LSP
 
-An opt-in OpenCode plugin that adds language server errors to the result of every edit, plus a `diagnostics` tool for checking files on demand.
+An OpenCode plugin that adds language server errors to the result of every edit, plus a `diagnostics` tool for checking files on demand.
 
 OpenCode doesn't run language servers yet, so a model only finds its type errors when it runs a build. With this plugin, each successful `edit`, `write` or `patch` call ends with the errors the language server reports for the changed files, so the model can fix them on the next step.
 
@@ -12,10 +12,10 @@ src/app.ts: 1 error
 </diagnostics>
 ```
 
-| Feature                | What it does                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Errors after each edit | Adds only errors (not warnings), at most `maxErrors` (default 10). Nothing is added when the changed files are clean. |
-| `diagnostics` tool     | Checks the given files and reports errors and warnings, at most 50.                                                   |
+| Feature                | What it does                                                                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Errors after each edit | Adds only errors (not warnings), at most `maxErrors` (default 10). Nothing is added when the changed files are clean.                                                                           |
+| `diagnostics` tool     | Takes `paths` (relative to the project directory), checks those files and reports errors and warnings, at most 50. It also lists files with no configured server and files outside the project. |
 
 ## Install language servers
 
@@ -65,6 +65,14 @@ Server entries use the same shape as OpenCode's own `lsp` config:
   ],
 }
 ```
+
+| Option      | Default                   | Meaning                                                    |
+| ----------- | ------------------------- | ---------------------------------------------------------- |
+| `servers`   | `typescript` and `python` | Server entries by name; merged over the defaults           |
+| `waitMs`    | `3000`                    | How long to wait for a server's report after a change (ms) |
+| `maxErrors` | `10`                      | Most errors added to an edit's result                      |
+
+Each server entry takes `command` (required, an array), `extensions`, `env`, `initialization` (sent to the server when it starts) and `disabled`. `{ "disabled": true }` removes a default server. An entry that overrides a default server without `extensions` keeps the default's extensions. A `command` that contains a path separator is resolved against the project directory.
 
 Invalid options are ignored with a warning, and the defaults apply.
 

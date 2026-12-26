@@ -1,24 +1,17 @@
 # Langfuse
 
-An opt-in OpenCode plugin that sends traces of every turn, model call and tool call to a self-hosted [Langfuse](https://langfuse.com), and shows session cost, tokens and latency in the terminal UI and the desktop app.
+An OpenCode plugin that sends traces of every turn, model call and tool call to [Langfuse](https://langfuse.com) (self-hosted or Langfuse Cloud), and shows session cost, tokens and latency in the terminal UI and the desktop app. It stays off until you set the Langfuse API keys.
 
-It is built one backlog item at a time. What works today:
+What it does:
 
-| Item  | What                                                                | State |
-| ----- | ------------------------------------------------------------------- | ----- |
-| LF-0  | Spike: prove the integration against a real Langfuse, write the ADR | Done  |
-| LF-1  | Plugin skeleton, configurable endpoints, connection check           | Done  |
-| LF-2  | Trace export: turns, model calls, tools                             | Done  |
-| LF-3  | Content capture (opt-in)                                            | Done  |
-| LF-4  | Subagents, compaction, automations                                  | Done  |
-| LF-5  | Live summary over RPC                                               | Done  |
-| LF-6  | Terminal UI view                                                    | Done  |
-| LF-7  | Desktop app panel                                                   | Done  |
-| LF-8  | History from Langfuse                                               | Done  |
-| LF-9  | Feedback scores                                                     | Done  |
-| LF-10 | Hardening and release                                               | Done  |
-
-Today the plugin checks the connection, exports a trace for every finished turn (with prompts, answers and tool input and output when you turn that on), keeps live figures per session that screens can read over RPC, and shows them in the terminal UI.
+- Checks the connection and the keys, and keeps checking until Langfuse answers ([What you see in the log](#what-you-see-in-the-log)).
+- Exports one trace per finished turn, with subagents, automations and compactions ([What is sent](#what-is-sent)), batched and retried without ever holding up a session ([Delivery](#delivery)).
+- Sends prompts, answers and tool input and output only when you turn content capture on, with secrets redacted ([Content capture](#content-capture)).
+- Keeps live figures per session and serves them over RPC ([Showing it in OpenCode](#showing-it-in-opencode)), and reads past sessions back from Langfuse ([History](#history)).
+- Shows them in a terminal sidebar section and a `/trace` page ([In the terminal](#in-the-terminal)), and in a desktop app tab and settings page ([In the desktop app](#in-the-desktop-app)).
+- Lets you rate a turn good or bad, stored as a Langfuse score ([Feedback](#feedback)).
+- Deletes a session's traces in Langfuse when the session is deleted ([Deleted sessions](#deleted-sessions)), and warns when Langfuse Cloud keeps data outside the EU ([Data residency](#data-residency)).
+- Reports its settings to `/compliance` (from the [ai-oversight](../ai-oversight) plugin) over the RPC `opencode.langfuse.compliance`, even when it is off: where traces go, whether content is sent, and what deleting a session does.
 
 ## What is sent
 
@@ -201,24 +194,27 @@ The API keys come only from environment variables, never from the config file, w
 | `LANGFUSE_SECRET_KEY` | Project secret key (`sk-lf-...`)                                                      |
 | `LANGFUSE_HOST`       | Base URL of Langfuse. The `host` option wins over it. Default `http://localhost:3000` |
 
-Without both keys the plugin does nothing and logs one line saying so.
+Without both keys the plugin sends nothing and logs one line saying so. Its screens and `/compliance` still answer, saying why it is off.
 
 ## Options
 
 Every Langfuse address is configurable, so the plugin works behind a reverse proxy, under a sub-path, or with an API on another host than the web UI.
 
-| Option                   | Default                                       | Meaning                                                                                                           |
-| ------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `host`                   | `$LANGFUSE_HOST` or `http://localhost:3000`   | Base URL. May include a sub-path such as `https://example.com/langfuse`.                                          |
-| `endpoints.traces`       | `/api/public/otel/v1/traces`                  | Where traces are sent (OTLP over HTTP).                                                                           |
-| `endpoints.health`       | `/api/public/health`                          | Version check, needs no credentials.                                                                              |
-| `endpoints.projects`     | `/api/public/projects`                        | Used to validate the keys and find the project ID.                                                                |
-| `endpoints.observations` | `/api/public/v2/observations`                 | Where a session's past turns are read back from (see History).                                                    |
-| `endpoints.deleteTraces` | `/api/public/traces`                          | Where the traces of a deleted session are deleted (see Deleted sessions).                                         |
-| `endpoints.traceUrl`     | `{host}/project/{projectId}/traces/{traceId}` | Link template for opening a trace in the Langfuse UI. Must contain `{traceId}`.                                   |
-| `environment`            | `opencode`                                    | Langfuse environment name: lowercase letters, digits, `-` or `_`, at most 40 characters, not starting `langfuse`. |
-| `captureContent`         | `false`                                       | Reserved for LF-3: send prompts, answers and tool input and output.                                               |
-| `eraseWithSession`       | `true`                                        | Delete a session's traces in Langfuse when the session is deleted in OpenCode.                                    |
+| Option                   | Default                                           | Meaning                                                                                                           |
+| ------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `host`                   | `$LANGFUSE_HOST` or `http://localhost:3000`       | Base URL. May include a sub-path such as `https://example.com/langfuse`.                                          |
+| `endpoints.traces`       | `/api/public/otel/v1/traces`                      | Where traces are sent (OTLP over HTTP).                                                                           |
+| `endpoints.health`       | `/api/public/health`                              | Version check, needs no credentials.                                                                              |
+| `endpoints.projects`     | `/api/public/projects`                            | Used to validate the keys and find the project ID.                                                                |
+| `endpoints.observations` | `/api/public/v2/observations`                     | Where a session's past turns are read back from (see History).                                                    |
+| `endpoints.scores`       | `/api/public/scores`                              | Where turn ratings are sent (see Feedback).                                                                       |
+| `endpoints.deleteTraces` | `/api/public/traces`                              | Where the traces of a deleted session are deleted (see Deleted sessions).                                         |
+| `endpoints.traceUrl`     | `{host}/project/{projectId}/traces/{traceId}`     | Link template for opening a trace in the Langfuse UI. Must contain `{traceId}`.                                   |
+| `endpoints.sessionUrl`   | `{host}/project/{projectId}/sessions/{sessionId}` | Link template for opening all the traces of a session. Must contain `{sessionId}`.                                |
+| `environment`            | `opencode`                                        | Langfuse environment name: lowercase letters, digits, `-` or `_`, at most 40 characters, not starting `langfuse`. |
+| `captureContent`         | `false`                                           | Send prompts, answers and tool input and output (see Content capture).                                            |
+| `contentMaxChars`        | `10000`                                           | Longest piece of content kept, 100 to 100,000 characters; longer content is cut with a note.                      |
+| `eraseWithSession`       | `true`                                            | Delete a session's traces in Langfuse when the session is deleted in OpenCode.                                    |
 
 A value for an endpoint is either a path starting with `/`, joined to `host`, or a full `http://` or `https://` URL that replaces the address entirely:
 
@@ -260,7 +256,8 @@ Startup never waits for the network, and error messages never contain the keys.
 ## Layout
 
 ```text
-index.ts                            entry point: reads settings, starts the connection check and the trace export
+index.ts                            entry point: reads settings, registers the RPCs, starts the connection check,
+                                    the trace export and the erasure of deleted sessions
 src/shared/settings.ts              options, environment, endpoint resolution, trace links
 src/shared/langfuse-api.ts          port and HTTP adapter for the Langfuse API
 src/shared/status.ts                connection status shared by the features
@@ -281,6 +278,11 @@ src/features/trace-export/          content (redaction, limits),
                                     otlp (span mapping),
                                     events (OpenCode events to domain events, the content gate), exporter (queue,
                                     batches, retry, flush), adapters (HTTP sink, ids)
+src/features/history/               reads a past session back from Langfuse's observations
+src/features/feedback/              turn ratings as Langfuse scores
+src/features/erasure/               deletes a deleted session's traces, retried from storage
+src/features/residency/             the Langfuse Cloud region of the host
+src/features/compliance/            what /compliance reports (src/shared/compliance.ts is the RPC contract)
 ```
 
 ## Development
@@ -303,9 +305,9 @@ With Langfuse running ([Run Langfuse locally](docs/local-langfuse.md)), `docs/e2
 ```sh
 bun docs/e2e/fake-lmstudio.ts 47900 &
 # In a project whose opencode.jsonc loads this plugin and sets
-#   "provider": { "lmstudio": { "options": { "baseURL": "http://127.0.0.1:47900/v1" } } }
+#   "provider": { "lmstudio": { "options": { "baseURL": "http://localhost:47900/v1" } } }
 # with LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY set, start: opencode serve --port 47831
-OPENCODE_URL=http://127.0.0.1:47831 bun docs/e2e/run-turn.ts "Read README.md"
+OPENCODE_URL=http://localhost:47831 bun docs/e2e/run-turn.ts "Read README.md"
 ```
 
 Then open the printed session in Langfuse, or read it back with `GET /api/public/v2/observations?sessionId=<id>`.

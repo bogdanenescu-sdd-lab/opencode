@@ -1,15 +1,15 @@
 # Plan mode
 
-An opt-in OpenCode plugin that lets the model enter Plan mode itself and leave it once you approve its plan.
+An OpenCode plugin that lets the model enter Plan mode itself and leave it once you approve its plan. It has no options.
 
 OpenCode's built-in `plan` agent is read-only, but only you can switch to it and back. This plugin adds two tools:
 
-| Tool         | Offered to                | What it does                                                                                                                                                                                                                |
-| ------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enter_plan` | every agent except `plan` | Switches the session to the `plan` agent and remembers the agent it came from.                                                                                                                                              |
-| `exit_plan`  | the `plan` agent only     | Shows you the plan with **Approve plan** or **Keep planning**. Approving switches back to the remembered agent (`build` if you switched to Plan yourself). Anything you type instead is sent back to the model as feedback. |
+| Tool         | Offered to                | What it does                                                                                                                                                                                                                                                                                                                     |
+| ------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enter_plan` | every agent except `plan` | Takes an optional one-sentence `reason`. Switches the session to the `plan` agent and remembers the agent it came from. Called from `plan`, it only answers that you are already in Plan mode.                                                                                                                                   |
+| `exit_plan`  | the `plan` agent only     | Takes the complete `plan` in Markdown and shows it to you with **Approve plan** or **Keep planning**. Approving switches back to the remembered agent (`build` if you switched to Plan yourself) and clears the stored agent. Anything you type instead is sent back to the model as feedback, and the model stays in Plan mode. |
 
-The approval uses the built-in `question` tool, so it looks and behaves like any other question, including your `question` permission rules.
+The approval uses the built-in `question` tool, so it looks and behaves like any other question, including your `question` permission rules. Both tools stay on the native tool list and are not offered inside Code Mode programs.
 
 ## Install
 

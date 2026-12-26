@@ -30,7 +30,7 @@
     // ],
   },
   // Marks each commit OpenCode's agent makes with a trailer naming OpenCode and the model, such as
-  // "AI-Assisted: opencode anthropic/claude-sonnet-4". The repository's own git hooks keep running. Remove this section
+  // "AI-Assisted: opencode <provider>/<model>". The repository's own git hooks keep running. Remove this section
   // to stop marking commits.
   "commitTrailer": {
     // The trailer's name.
