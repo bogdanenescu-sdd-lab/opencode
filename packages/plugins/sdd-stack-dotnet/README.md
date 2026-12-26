@@ -1,11 +1,11 @@
 # @sdd/stack-dotnet
 
 A stack for the SDD build harness: ASP.NET Core minimal APIs on .NET 10 (LTS) with EF Core, a React web UI (Vite,
-TypeScript) in `web/`, PostgreSQL and Keycloak (ST-3 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)), on
+TypeScript) in `web/`, PostgreSQL and Keycloak (ST-3 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on
 top of the shared [web base](../sdd-stack-web-base/README.md).
 
 ```sh
-sdd-harness init --profile dotnet --name "Leave requests" --package Acme.Leave
+sdd-stack init --profile dotnet --name "Leave requests" --package Acme.Leave
 ```
 
 `--package` is the root namespace. Slices are PascalCase: the specification `02_specs/output/Orders.md` is the slice
@@ -17,7 +17,7 @@ sdd-harness init --profile dotnet --name "Leave requests" --package Acme.Leave
 | `profile/rules.md`, `profile/rules/*.md` | The always-on rules and the topics: back end, UI, database, identity, scaffold, stack. The UI, database and identity rules replace the base's. |
 | `profile/ArchitectureTests.cs`, `profile/SLICE-LAYOUT.md` | The NetArchTest rules (slices, layers, no framework in the domain, persistence and identity at the edge) and the layout; the scaffold task installs the tests, locked from then on. |
 
-**What the engine adds for it** (sdd-harness/differences.md, ST-3): the `dotnet` gate (central package management,
+**What the engine adds for it** (sdd-stack/differences.md, ST-3): the `dotnet` gate (central package management,
 one target framework, lock files that agree with the versions), the `.trx` reporter, Cobertura in the `coverage` gate,
 NuGet in the `pinned` gate, and `ignore`/`mutable` in the `migrations` gate for EF Core's designer files and snapshot.
 

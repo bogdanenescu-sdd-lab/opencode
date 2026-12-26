@@ -15,14 +15,14 @@ import { watchFiles } from "../src/features/panel/use-case.js"
 import type { Snapshot } from "../src/shared/rpc.js"
 import { load, recordingContext } from "./support.js"
 
-// The project panel in the terminal UI (HX-14). Its figures come from `sdd-harness status --json`, and the acceptance
-// is that the panel says what `sdd-harness status --cost` says on the same project.
+// The project panel in the terminal UI (HX-14). Its figures come from `sdd-stack status --json`, and the acceptance
+// is that the panel says what `sdd-stack status --cost` says on the same project.
 
-const ENGINE = path.resolve(import.meta.dir, "..", "..", "sdd-harness-engine", "src", "cli.ts")
+const ENGINE = path.resolve(import.meta.dir, "..", "..", "sdd-stack", "src", "cli.ts")
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), "sdd-project-panel-")))
 const home = path.join(root, "home")
 const project = path.join(root, "project")
-const launcher = path.join(root, "sdd-harness")
+const launcher = path.join(root, "sdd-stack")
 
 const palette: Palette = {
   base: RGBA.fromHex("#ffffff"),
@@ -231,7 +231,7 @@ describe("the panel against the project tool", () => {
     rmSync(root, { recursive: true, force: true })
   })
 
-  test("matches `sdd-harness status --cost` after a task was built", async () => {
+  test("matches `sdd-stack status --cost` after a task was built", async () => {
     const recorded = recordingContext(project)
     await load(plugin, recorded.context)
     const status = () => Effect.runPromise(recorded.handlers.get("sdd.project")?.status?.({} as never) as Effect.Effect<Snapshot | null>)

@@ -1,8 +1,8 @@
 # @sdd/stack-web-base
 
-The shared base of the SDD harness's web stacks: PostgreSQL, Keycloak (OpenID Connect) and a React web UI (Vite,
+The shared base of the SDD stack's web stacks: PostgreSQL, Keycloak (OpenID Connect) and a React web UI (Vite,
 TypeScript). Taken out of gen-harness 1.14.2's `quarkus-react-pg` profile (ST-0 in
-[sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)), so that every web stack (Quarkus with Quinoa, Spring
+[sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), so that every web stack (Quarkus with Quinoa, Spring
 Boot, .NET, Node) shares one copy. It is not a stack on its own: a stack's profile starts with `extends: web-base`
 and adds its back end.
 

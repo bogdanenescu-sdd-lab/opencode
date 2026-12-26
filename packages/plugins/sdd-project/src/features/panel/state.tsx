@@ -18,7 +18,7 @@ const maxRetries = 12
 /**
  * The status of the project in `directory`, kept current: read when the folder is known or changes, when the plugin
  * says that folder's files changed, and when the server reconnects. One read runs at a time; a change during a read
- * reads once more after it, so a busy build does not pile up `sdd-harness` processes. While the plugin has not loaded
+ * reads once more after it, so a busy build does not pile up `sdd-stack` processes. While the plugin has not loaded
  * yet the read fails, and it is tried again a few times.
  */
 export function createPanelState(ports: PanelPorts, directory: Accessor<string | undefined>) {

@@ -2,11 +2,11 @@
 
 A stack for the SDD build harness: Quarkus (Java 21, Maven) with the React web UI built and served by Quinoa,
 PostgreSQL and Keycloak; Flowable (processes) and Drools (business rules) when the requirements need them. Ported from
-gen-harness 1.14.2's `quarkus-react-pg` (ST-1 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)), on top of
+gen-harness 1.14.2's `quarkus-react-pg` (ST-1 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of
 the shared [web base](../sdd-stack-web-base/README.md).
 
 ```sh
-sdd-harness init --profile quarkus-quinoa --name "Leave requests" --package com.acme.leave
+sdd-stack init --profile quarkus-quinoa --name "Leave requests" --package com.acme.leave
 ```
 
 | Path | What |

@@ -2,11 +2,11 @@
 
 A stack for the SDD build harness: Node.js 26 (LTS) with NestJS and TypeScript, a React web UI (Vite), PostgreSQL
 (SQL through `pg`, migrations with node-pg-migrate) and Keycloak, in one npm workspace (ST-4 in
-[sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)), on top of the shared
+[sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of the shared
 [web base](../sdd-stack-web-base/README.md).
 
 ```sh
-sdd-harness init --profile node --name "Leave requests"
+sdd-stack init --profile node --name "Leave requests"
 ```
 
 | Path | What |

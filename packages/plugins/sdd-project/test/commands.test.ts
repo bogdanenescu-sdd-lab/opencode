@@ -8,9 +8,9 @@ import { jobFiles } from "../src/features/commands/use-case.js"
 import { load, recordingContext, typed } from "./support.js"
 
 // The commands and tools against the real project tool: SDD_PROJECT_CLI points the plugin at a launcher that runs
-// this repository's engine, as install-sdd.sh --project's sdd-harness runs the installed one.
+// this repository's engine, as install-sdd.sh --project's sdd-stack runs the installed one.
 
-const ENGINE = path.resolve(import.meta.dir, "..", "..", "sdd-harness-engine", "src", "cli.ts")
+const ENGINE = path.resolve(import.meta.dir, "..", "..", "sdd-stack", "src", "cli.ts")
 const root = realpathSync(mkdtempSync(path.join(tmpdir(), "sdd-project-cmd-")))
 const home = path.join(root, "home")
 const project = path.join(root, "project")
@@ -40,7 +40,7 @@ async function tool(name: string, input: Record<string, unknown> = {}) {
 
 beforeAll(async () => {
   for (const folder of [home, project]) mkdirSync(folder)
-  const launcher = path.join(root, "sdd-harness")
+  const launcher = path.join(root, "sdd-stack")
   writeFileSync(launcher, `#!/bin/sh\nHOME='${home}' exec '${process.execPath}' '${ENGINE}' "$@"\n`)
   chmodSync(launcher, 0o755)
   process.env.SDD_PROJECT_CLI = launcher
@@ -100,7 +100,7 @@ describe("the commands and tools with the project tool", () => {
 
     expect(await slash("project-run", "--bogus")).toStartWith("Unknown option '--bogus'")
     const started = await slash("project-run", "--dry-run --once")
-    expect(started).toStartWith("Started the build (sdd-harness run --dry-run --once, process ")
+    expect(started).toStartWith("Started the build (sdd-stack run --dry-run --once, process ")
     const pid = Number(readFileSync(jobFiles(project, "run").pid, "utf8"))
     const gate = () => Bun.spawnSync(["pgrep", "-f", marker]).stdout.toString().split("\n").filter(Boolean)
     for (let waited = 0; gate().length === 0 && waited < 60_000; waited += 200) await Bun.sleep(200)
@@ -138,11 +138,11 @@ describe("the commands and tools with the project tool", () => {
     const without = recordingContext(project)
     process.env.SDD_PROJECT_CLI = path.join(root, "missing")
     await load(plugin, without.context)
-    process.env.SDD_PROJECT_CLI = path.join(root, "sdd-harness")
+    process.env.SDD_PROJECT_CLI = path.join(root, "sdd-stack")
     const command = without.commands.get("project-doctor")
     if (!command) throw new Error("no command")
     await typed(command, "")
     expect(existsSync(path.join(root, "missing"))).toBe(false)
-    expect(without.messages.at(-1)?.text).toContain("## Project tool (exit 127)\nThe project tool (sdd-harness) is not installed. Install it with this fork's installer: install-sdd.sh --project")
+    expect(without.messages.at(-1)?.text).toContain("## Project tool (exit 127)\nThe project tool (sdd-stack) is not installed. Install it with this fork's installer: install-sdd.sh --project")
   })
 })

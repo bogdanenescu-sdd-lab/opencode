@@ -487,13 +487,13 @@
     },
     {
       "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
-      "file": "packages/plugins/sdd-harness-engine/src/catalog/gitlab_ci.ts",
+      "file": "packages/plugins/sdd-stack/src/catalog/gitlab_ci.ts",
       "reason": "The optional GitLab CI lint call (remote_lint, off by default): the address is the project's own GitLab API from ci.api in the approved configuration, which changes only with a person's approval; no request input reaches it.",
       "expires": "2027-06-02"
     },
     {
       "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
-      "file": "packages/plugins/sdd-harness-engine/src/ci/base.ts",
+      "file": "packages/plugins/sdd-stack/src/ci/base.ts",
       "reason": "The CI backends' calls to the GitLab or GitHub API after a green task: the address is the project's own CI API from ci.api in the approved configuration, which changes only with a person's approval; no request input reaches it.",
       "expires": "2027-06-02"
     },
@@ -505,7 +505,7 @@
     },
     {
       "rule": "nodejs_scan.javascript-ssrf-rule-node_ssrf",
-      "file": "packages/plugins/sdd-harness-engine/src/dashboard/ui/app.js",
+      "file": "packages/plugins/sdd-stack/src/dashboard/ui/app.js",
       "reason": "Browser code of the project dashboard (gen-harness's page, unchanged): it posts to its own server's fixed relative /api routes. No user input chooses the address.",
       "expires": "2027-06-02"
     },

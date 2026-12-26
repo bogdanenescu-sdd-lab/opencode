@@ -19,7 +19,7 @@ workflow:
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    # The SDD harness is built on this branch (sdd-harness/BACKLOG.md); each merge into it is tested again.
+    # The SDD stack was built on the git branch sdd-harness (sdd-stack/BACKLOG.md); each merge into it is tested again.
     - if: $CI_COMMIT_BRANCH == "sdd-harness"
     - if: $CI_COMMIT_TAG =~ /^sdd-v/
     - if: $CI_PIPELINE_SOURCE == "web"
@@ -361,9 +361,9 @@ release-build:
         cp "compliance/$name.jsonc" "release/opencode-$name.jsonc"
       done
     # The SDD build harness: its engine and stacks side by side, which the installers unpack with --harness and run
-    # with the release binary's own Bun (packages/plugins/sdd-harness-engine/script/bundle.ts).
+    # with the release binary's own Bun (packages/plugins/sdd-stack/script/bundle.ts).
     - |
-      bun packages/plugins/sdd-harness-engine/script/bundle.ts /tmp/harness
+      bun packages/plugins/sdd-stack/script/bundle.ts /tmp/harness
       tar -czf release/opencode-harness.tar.gz -C /tmp/harness .
       (cd /tmp/harness && zip -qr "$CI_PROJECT_DIR/release/opencode-harness.zip" .)
     # The JavaScript packages the build comes from, which other SBOM tools miss because they don't read bun.lock.
@@ -391,7 +391,7 @@ release-build:
     - |
       mkdir -p /tmp/smoke/harness /tmp/smoke/project
       tar -xzf release/opencode-harness.tar.gz -C /tmp/smoke/harness
-      harness() { BUN_BE_BUN=1 /tmp/smoke/opencode /tmp/smoke/harness/sdd-harness-engine/src/cli.ts "$@"; }
+      harness() { BUN_BE_BUN=1 /tmp/smoke/opencode /tmp/smoke/harness/sdd-stack/src/cli.ts "$@"; }
       harness profiles | tee /dev/stderr | grep -c . | grep -qx 7
       cd /tmp/smoke/project && git init -q && harness init --profile generic --name Smoke --model example/model-1 >/dev/null && harness validate
   artifacts:

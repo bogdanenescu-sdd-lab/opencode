@@ -1,6 +1,6 @@
 ---
 name: project-submission
-description: Write a requirement submission for a project built by the project tool (sdd-harness), in the exact form its planning stages read. Use when someone describes what an application must do, or a constraint it must meet, and it should become input for /project-plan.
+description: Write a requirement submission for a project built by the project tool (sdd-stack), in the exact form its planning stages read. Use when someone describes what an application must do, or a constraint it must meet, and it should become input for /project-plan.
 ---
 
 # Writing a requirement submission

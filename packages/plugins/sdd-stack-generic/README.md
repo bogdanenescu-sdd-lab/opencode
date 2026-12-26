@@ -1,16 +1,16 @@
 # @sdd/stack-generic
 
 The stack-neutral stack of the SDD build harness: no knowledge of a language or a build tool. Ported from gen-harness
-1.14.2's `generic` profile (HX-12 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)). On its own it keeps
+1.14.2's `generic` profile (HX-12 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)). On its own it keeps
 the gates that need no stack knowledge (scope, locked files, placeholders, size, secrets, the pipeline file); the tests
 gate needs a command, so a real project uses a stack that extends this one.
 
 ## Adding a stack
 
-A stack is a package; the engine is not changed. `sdd-harness profiles` lists the stacks installed next to the
-engine, and `sdd-harness init --profile <name>` uses one.
+A stack is a package; the engine is not changed. `sdd-stack profiles` lists the stacks installed next to the
+engine, and `sdd-stack init --profile <name>` uses one.
 
-**1. The package.** A folder `sdd-stack-<name>` next to `sdd-harness-engine` (in this repository:
+**1. The package.** A folder `sdd-stack-<name>` next to `sdd-stack` (in this repository:
 `packages/plugins/`), holding:
 
 ```
@@ -69,12 +69,12 @@ topic.
 **4. Check it.**
 
 ```sh
-sdd-harness profiles                                       # the new stack is listed
-sdd-harness init --profile <name> --name Demo              # in an empty git repository
-sdd-harness config && sdd-harness validate && sdd-harness preflight
+sdd-stack profiles                                       # the new stack is listed
+sdd-stack init --profile <name> --name Demo              # in an empty git repository
+sdd-stack config && sdd-stack validate && sdd-stack preflight
 ```
 
-Then build one small task with it (`sdd-harness run`) and look at the tests gate's counts in the evidence.
+Then build one small task with it (`sdd-stack run`) and look at the tests gate's counts in the evidence.
 
 ## Licence
 

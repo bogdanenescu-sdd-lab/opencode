@@ -1,0 +1,62 @@
+{
+  "$.commands[1].output[3]": {
+    "baseline": "[ok ] opencode CLI installed",
+    "port": "[ok ] opencode CLI installed and has the model local/eval-model-1 (opencode models)",
+    "reason": "differences.md, HX-18: the CLI check in preflight also asks OpenCode for every model the project names (opencode models), so its line names them"
+  },
+  "$.ledger[31].reason": {
+    "baseline": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line ",
+    "port": "Gate `tests` failed: `python3 -m unittest discover -s tests -t . -p 'test_power.py'` failed (exit 1)\n======================================================================\nFAIL: test_1 (tests.test_power.Pow2Test.test_1)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<work>/CAL-06/tests/test_power.py\", line 8,",
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-03/attempt-2-fix.result.contract_tokens_est": {
+    "baseline": 567,
+    "port": 566,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-04/attempt-2-fix.result.contract_tokens_est": {
+    "baseline": 567,
+    "port": 566,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-04/attempt-4-diagnose.result.contract_tokens_est": {
+    "baseline": 771,
+    "port": 770,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-05/attempt-3-fix.result.contract_tokens_est": {
+    "baseline": 604,
+    "port": 603,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-05/attempt-4-diagnose.result.contract_tokens_est": {
+    "baseline": 784,
+    "port": 783,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-05/attempt-5-fix.result.contract_tokens_est": {
+    "baseline": 667,
+    "port": 666,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-06/attempt-2-fix.result.contract_tokens_est": {
+    "baseline": 572,
+    "port": 571,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-06/attempt-3-fix.result.contract_tokens_est": {
+    "baseline": 603,
+    "port": 602,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-06/attempt-4-diagnose.result.contract_tokens_est": {
+    "baseline": 796,
+    "port": 795,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  },
+  "$.runs.CAL-06/attempt-5-fix.result.contract_tokens_est": {
+    "baseline": 666,
+    "port": 665,
+    "reason": "differences.md, the rename to sdd-stack: worktrees live in ~/.cache/sdd-stack/work, two characters shorter than gen-harness's folder, so the gate output a contract quotes (cut at a fixed length) keeps two more characters and its token estimate differs by one"
+  }
+}

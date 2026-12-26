@@ -1,4 +1,4 @@
-// What a person typed after a slash command, turned into `sdd-harness` arguments. Pure: no process, no file.
+// What a person typed after a slash command, turned into `sdd-stack` arguments. Pure: no process, no file.
 
 import type { CommandName } from "../../shared/catalog.js"
 

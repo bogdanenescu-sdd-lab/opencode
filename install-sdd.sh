@@ -7,7 +7,7 @@
 #   curl -fsSL .../install-sdd.sh | bash -s -- --version sdd-v1.0.0
 #   curl -fsSL .../install-sdd.sh | bash -s -- --uninstall
 #   curl -fsSL .../install-sdd.sh | bash -s -- --eu-profile
-#   curl -fsSL .../install-sdd.sh | bash -s -- --project      # also the project tool (`sdd-harness`)
+#   curl -fsSL .../install-sdd.sh | bash -s -- --project      # also the project tool (`sdd-stack`)
 #
 # From a GitLab copy of the fork, with a token that can read it in OPENCODE_SDD_GITLAB_TOKEN (see README.md):
 #   curl -fsSL -H "PRIVATE-TOKEN: $OPENCODE_SDD_GITLAB_TOKEN" \
@@ -18,7 +18,7 @@ set -euo pipefail
 REPO="${OPENCODE_SDD_REPO:-bogdanenescu-sdd-lab/opencode}"
 INSTALL_DIR="$HOME/.opencode/bin"
 # The project tool (the SDD build harness): the engine and its stacks, run by OpenCode's own Bun through the
-# sdd-harness launcher. sdd-v1.7.0 installed it in ~/.opencode/harness; a later install moves it here.
+# sdd-stack launcher. sdd-v1.7.0 installed it in ~/.opencode/harness; a later install moves it here.
 PROJECT_DIR="$HOME/.opencode/project"
 OLD_PROJECT_DIR="$HOME/.opencode/harness"
 PLUGINS="skills skills-pack red-skills langfuse plan-mode monitor lsp local-discovery session-cost eu-residency audit-trail data-protection ai-oversight project"
@@ -40,7 +40,7 @@ Usage: install-sdd.sh [options]
       --uninstall       Remove OpenCode and its plugins, keeping sessions and settings
       --no-plugins      Install OpenCode without its plugins
       --no-modify-path  Don't add OpenCode to PATH in the shell's config file
-      --project         Also install the project tool, the command sdd-harness: plans and builds an application
+      --project         Also install the project tool, the command sdd-stack: plans and builds an application
                         from requirements, task by task (an installed one is updated by every later install,
                         with or without this option; --harness is the old name)
       --eu-profile      Also install the EU profile as the system configuration, which users can't override,
@@ -322,13 +322,17 @@ install_project_tool() {
   rm -rf "${PROJECT_DIR:?}" "${OLD_PROJECT_DIR:?}"
   mkdir -p "$(dirname "$PROJECT_DIR")"
   mv "$work/harness" "$PROJECT_DIR"
-  cat >"$INSTALL_DIR/sdd-harness" <<LAUNCHER
+  # Releases up to sdd-v1.13.0 named the engine and the command differently; their own install-sdd.sh installs them.
+  [ -f "$PROJECT_DIR/sdd-stack/src/cli.ts" ] ||
+    fail "release $tag has the project tool under its old name; install it with that release's own install-sdd.sh"
+  rm -f "$INSTALL_DIR/sdd-harness"
+  cat >"$INSTALL_DIR/sdd-stack" <<LAUNCHER
 #!/bin/sh
 # The project tool (added by install-sdd), run by OpenCode's own Bun.
-BUN_BE_BUN=1 exec "$INSTALL_DIR/opencode" "$PROJECT_DIR/sdd-harness-engine/src/cli.ts" "\$@"
+BUN_BE_BUN=1 exec "$INSTALL_DIR/opencode" "$PROJECT_DIR/sdd-stack/src/cli.ts" "\$@"
 LAUNCHER
-  chmod 755 "$INSTALL_DIR/sdd-harness"
-  say "Installed the project tool ($(ls "$PROJECT_DIR" | grep -c '^sdd-stack-') stacks) in $PROJECT_DIR; run: sdd-harness"
+  chmod 755 "$INSTALL_DIR/sdd-stack"
+  say "Installed the project tool ($(ls "$PROJECT_DIR" | grep -c '^sdd-stack-') stacks) in $PROJECT_DIR; run: sdd-stack"
 }
 
 add_to_path() {
@@ -425,7 +429,7 @@ uninstall_opencode() {
   fi
   # Stops the background server, removes the cache and the PATH line; sessions and settings stay.
   if [ -n "$bin" ]; then "$bin" uninstall --force || true; fi
-  rm -f "$INSTALL_DIR/opencode" "$INSTALL_DIR/sdd-harness"
+  rm -f "$INSTALL_DIR/opencode" "$INSTALL_DIR/sdd-stack" "$INSTALL_DIR/sdd-harness"
   rm -rf "${PROJECT_DIR:?}" "${OLD_PROJECT_DIR:?}"
   rmdir "$INSTALL_DIR" 2>/dev/null || true
   say "OpenCode is uninstalled. Sessions and settings are kept in ${XDG_DATA_HOME:-$HOME/.local/share}/opencode and $config_dir."
