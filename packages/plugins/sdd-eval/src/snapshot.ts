@@ -29,9 +29,10 @@ const DATE = /\b\d{4}-\d\d-\d\d\b/g
 // project's path, and each engine keeps it in its own place.
 // A commit that isn't in the final history (an attempt's own commit that was never integrated) has no place to name.
 const OTHER_COMMIT = /\b[0-9a-f]{40}\b/g
-// The port's command is named sdd-stack, gen-harness's harness (sdd-stack/differences.md, HX-2); messages that
-// name either engine compare as one.
-const COMMAND = /\b(?:sdd|gen)-harness\b/g
+// The port's command is named sdd-stack (sdd-harness before), gen-harness's harness (sdd-stack/differences.md, HX-2);
+// messages that name either engine compare as one. The recorded scenario files keep the old name, and the stacks'
+// own names (sdd-stack-<name>) are not the command.
+const COMMAND = /\b(?:sdd|gen)-harness\b|\bsdd-stack\b(?!-)/g
 // An engine identity in a text (an assessment, a commit message): version, commit, and whether it was changed.
 const ENGINE_ID = /\b\d+\.\d+\.\d+\+[0-9a-f]{12}(?:\+dirty)?\b/g
 // The moment a file was made, in its name (an adoption's roadmap submissions).

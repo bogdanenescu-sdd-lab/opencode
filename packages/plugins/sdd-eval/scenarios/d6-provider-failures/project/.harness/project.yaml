@@ -13,7 +13,7 @@ project:
 # may name another one: ladder.default[3].model, backlog_rules.kind_defaults.doc.model.
 model:
   adapter: opencode
-  name: local/eval-model-1                # the stand-in model (packages/plugins/sdd-eval/standin)
+  name: local/eval-model-1                # the stand-in model (packages/plugins/sdd-harness-eval/standin)
 
 # Where each task is built: worktree (isolated, default) or in-place.
 isolation:

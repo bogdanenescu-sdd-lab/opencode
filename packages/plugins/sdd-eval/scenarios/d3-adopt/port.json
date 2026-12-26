@@ -16,13 +16,13 @@
   },
   "$.commits[0].files..harness/rules.lock.files..harness/project.yaml": {
     "baseline": "57472b342a1570b275b4",
-    "port": "088a98fef92e600bca77",
-    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template"
+    "port": "7aefdc00027db72f2a05",
+    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template; the rename to sdd-stack changes the file's text (the command sdd-stack, the variable SDD_STACK)"
   },
   "$.worktree..harness/Makefile.inc": {
     "baseline": "46922e8a3e6db0a6",
-    "port": "b65d0be73e0abad3",
-    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template"
+    "port": "cc9064832e6c5805",
+    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template; the rename to sdd-stack changes the file's text (the command sdd-stack, the variable SDD_STACK)"
   },
   "$.worktree..harness/project.yaml": {
     "baseline": "a026c6fe185702e0",
@@ -31,7 +31,7 @@
   },
   "$.worktree..harness/rules.lock": {
     "baseline": "a17896319b44bbeb",
-    "port": "6da1fcfcfb773e00",
-    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template"
+    "port": "9a919bb4d44747cb",
+    "reason": "differences.md, HX-11 and HX-18: the port's project template names OpenCode and the model the person's OpenCode is configured with (here the stand-in's neutral example/model-1; gen-harness: Claude Code and its default Claude model), its Makefile include runs sdd-stack, and it copies no engine or ./harness launcher into the project, so the closing hint names the installed command; the rule lock fingerprints the different template; the rename to sdd-stack changes the file's text (the command sdd-stack, the variable SDD_STACK)"
   }
 }
