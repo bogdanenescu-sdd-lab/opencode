@@ -1,10 +1,10 @@
 # @sdd/stack-python-unittest
 
 A stack for the SDD build harness: plain Python with the standard library's `unittest`. Ported from gen-harness
-1.14.2's `python-unittest` profile (HX-12 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)).
+1.14.2's `python-unittest` profile (HX-12 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)).
 
 ```sh
-sdd-harness init --profile python-unittest --name "My project" --package myproject
+sdd-stack init --profile python-unittest --name "My project" --package myproject
 ```
 
 | Path | What |

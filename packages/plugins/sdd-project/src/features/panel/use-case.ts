@@ -1,4 +1,4 @@
-// The server part of the project panel (HX-14): answers the panel's `status` with `sdd-harness status --json`, run
+// The server part of the project panel (HX-14): answers the panel's `status` with `sdd-stack status --json`, run
 // as a process of its own like every other project command, and says `changed` when one of the files that status is
 // read from moves.
 
@@ -39,7 +39,7 @@ export function watchFiles(files: () => readonly string[], changed: () => Effect
   )
 }
 
-/** A project has `.harness/project.yaml` (sdd-harness init and adopt write it). */
+/** A project has `.harness/project.yaml` (sdd-stack init and adopt write it). */
 export function marker(cwd: string) {
   return path.join(cwd, ".harness", "project.yaml")
 }

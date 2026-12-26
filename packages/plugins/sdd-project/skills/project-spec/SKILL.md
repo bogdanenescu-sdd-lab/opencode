@@ -1,12 +1,12 @@
 ---
 name: project-spec
-description: The fixed form of the project tool's (sdd-harness) requirements and specifications, which its planning stages write and its checks parse. Use when reading, reviewing or editing 01_requirements/output or 02_specs/output, or explaining why a document was refused.
+description: The fixed form of the project tool's (sdd-stack) requirements and specifications, which its planning stages write and its checks parse. Use when reading, reviewing or editing 01_requirements/output or 02_specs/output, or explaining why a document was refused.
 ---
 
 # Requirements and specifications
 
 The planning stages write these files and a person approves them. Their form is fixed: any other heading, field or
-order is refused by the checks (`sdd-harness validate`, the project_validate tool).
+order is refused by the checks (`sdd-stack validate`, the project_validate tool).
 
 ## Requirements: `01_requirements/output/requirements.md` and `technical.md`
 

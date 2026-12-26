@@ -76,7 +76,7 @@ On Windows (PowerShell):
 irm https://raw.githubusercontent.com/bogdanenescu-sdd-lab/opencode/sdd-release/install-sdd.ps1 | iex
 ```
 
-To also install the project tool, the command `sdd-harness` that plans and builds an application from requirements, add `--project` (`curl ... | bash -s -- --project`), or `-Project` on Windows. [sdd-harness/README.md](sdd-harness/README.md) explains it.
+To also install the project tool, the command `sdd-stack` that plans and builds an application from requirements, add `--project` (`curl ... | bash -s -- --project`), or `-Project` on Windows. [sdd-stack/README.md](sdd-stack/README.md) explains it.
 
 #### Installing from a GitLab copy
 

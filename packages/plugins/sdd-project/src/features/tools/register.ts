@@ -1,5 +1,5 @@
-// The model's tools: each runs one read-only `sdd-harness` subcommand (catalog.ts) and returns what it printed. None
-// approves, starts, stops, unblocks or changes anything (sdd-harness/BACKLOG.md, rule 6).
+// The model's tools: each runs one read-only `sdd-stack` subcommand (catalog.ts) and returns what it printed. None
+// approves, starts, stops, unblocks or changes anything (sdd-stack/BACKLOG.md, rule 6).
 
 import type { Plugin } from "@opencode/plugin/effect"
 import { Effect, Schema } from "effect"
@@ -18,7 +18,7 @@ const INPUTS = {
   }),
 } as const
 
-/** The `sdd-harness` arguments a tool call runs. */
+/** The `sdd-stack` arguments a tool call runs. */
 export function toolArgs(name: ToolName, input: Record<string, unknown>): string[] {
   const { subcommand } = TOOLS[name]
   if (name === "project_prompt") return [subcommand, String(input.task ?? ""), ...(input.mode ? ["--mode", String(input.mode)] : [])]

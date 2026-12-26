@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: The fixed form of the project tool's (sdd-harness) backlog, 03_backlog/backlog.yaml, which its planning stage writes and its builds read. Use when reading or explaining the backlog, a task's fields, or why a task was refused or blocked.
+description: The fixed form of the project tool's (sdd-stack) backlog, 03_backlog/backlog.yaml, which its planning stage writes and its builds read. Use when reading or explaining the backlog, a task's fields, or why a task was refused or blocked.
 ---
 
 # The backlog: `03_backlog/backlog.yaml`

@@ -8,7 +8,7 @@ import { toolArgs } from "../src/features/tools/register.js"
 import { COMMANDS, type CommandName, PERSON_ONLY, READ_ONLY, TOOLS, type ToolName } from "../src/shared/catalog.js"
 import { load, recordingContext } from "./support.js"
 
-// sdd-harness/BACKLOG.md, rule 6: approving documents or rules, signing off phases, managing users, starting and
+// sdd-stack/BACKLOG.md, rule 6: approving documents or rules, signing off phases, managing users, starting and
 // stopping a build, and unblocking tasks are commands for people. None of them is ever a model tool.
 
 describe("rule 6: the model's tools only read", () => {

@@ -4,7 +4,7 @@
 import { Rpc } from "@opencode/plugin/rpc"
 import { Schema } from "effect"
 
-/** Token use and cost, summed the way `sdd-harness status --cost` sums its `total` row. */
+/** Token use and cost, summed the way `sdd-stack status --cost` sums its `total` row. */
 export const Usage = Schema.Struct({
   attempts: Schema.Number,
   input_tokens: Schema.Number,
@@ -17,7 +17,7 @@ export const Usage = Schema.Struct({
 })
 export type Usage = typeof Usage.Type
 
-/** Where the project stands: what `sdd-harness status --json` prints. */
+/** Where the project stands: what `sdd-stack status --json` prints. */
 export const Snapshot = Schema.Struct({
   /** The planning stages in order: requirements, specs, backlog. `NOT_STARTED` before a stage first ran. */
   stages: Schema.Array(Schema.Struct({ name: Schema.String, status: Schema.String, attempts: Schema.Number })),

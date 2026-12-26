@@ -1,5 +1,5 @@
 // Loads the realms kept as code (deploy/keycloak/*.json) into the Keycloak at KEYCLOAK_URL through its admin API, so
-// tests run against exactly the clients and roles in the repository. Installed by `sdd-harness init` from the
+// tests run against exactly the clients and roles in the repository. Installed by `sdd-stack init` from the
 // web-base stack and locked afterwards; the stack's `suite` and `full` commands and the pipeline run it first.
 //
 //   node ci/scripts/keycloak-import.mjs [folder]      default folder: deploy/keycloak

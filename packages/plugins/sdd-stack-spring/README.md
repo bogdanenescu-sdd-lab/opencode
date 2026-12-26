@@ -1,11 +1,11 @@
 # @sdd/stack-spring
 
 A stack for the SDD build harness: Spring Boot (Java 25, Maven) with a React web UI (Vite, TypeScript) in `web/`,
-PostgreSQL and Keycloak (ST-2 in [sdd-harness/BACKLOG.md](../../../sdd-harness/BACKLOG.md)), on top of the shared
+PostgreSQL and Keycloak (ST-2 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of the shared
 [web base](../sdd-stack-web-base/README.md).
 
 ```sh
-sdd-harness init --profile spring --name "Leave requests" --package com.acme.leave
+sdd-stack init --profile spring --name "Leave requests" --package com.acme.leave
 ```
 
 | Path | What |

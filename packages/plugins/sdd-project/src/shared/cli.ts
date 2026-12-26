@@ -1,5 +1,5 @@
-// The project tool, `sdd-harness`, run as a process of its own: the plugin never loads the engine, so a build never
-// runs inside the OpenCode server (sdd-harness/BACKLOG.md, rule 7). install-sdd.sh --project installs the command next
+// The project tool, `sdd-stack`, run as a process of its own: the plugin never loads the engine, so a build never
+// runs inside the OpenCode server (sdd-stack/BACKLOG.md, rule 7). install-sdd.sh --project installs the command next
 // to `opencode`.
 
 import { spawn } from "node:child_process"
@@ -17,19 +17,19 @@ export interface Done {
 }
 
 export interface ProjectCli {
-  /** Runs `sdd-harness <args>` in the folder and waits; out is stdout and stderr together. */
+  /** Runs `sdd-stack <args>` in the folder and waits; out is stdout and stderr together. */
   readonly run: (args: readonly string[], cwd: string) => Effect.Effect<Done>
-  /** Starts `sdd-harness <args>` detached, output to `log`; the process's id. */
+  /** Starts `sdd-stack <args>` detached, output to `log`; the process's id. */
   readonly start: (args: readonly string[], cwd: string, log: string) => Effect.Effect<number>
 }
 
 export const NOT_INSTALLED =
-  "The project tool (sdd-harness) is not installed. Install it with this fork's installer: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
+  "The project tool (sdd-stack) is not installed. Install it with this fork's installer: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
 
-/** `SDD_PROJECT_CLI`, then `sdd-harness` on PATH, then the installer's folder. Undefined when none exists. */
+/** `SDD_PROJECT_CLI`, then `sdd-stack` on PATH, then the installer's folder. Undefined when none exists. */
 export function locate(env: Record<string, string | undefined> = process.env) {
   if (env.SDD_PROJECT_CLI) return existsSync(env.SDD_PROJECT_CLI) ? env.SDD_PROJECT_CLI : undefined
-  const name = process.platform === "win32" ? "sdd-harness.cmd" : "sdd-harness"
+  const name = process.platform === "win32" ? "sdd-stack.cmd" : "sdd-stack"
   const onPath = (env.PATH ?? "")
     .split(path.delimiter)
     .filter(Boolean)

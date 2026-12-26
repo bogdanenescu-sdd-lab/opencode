@@ -25,7 +25,7 @@ param(
   # Also install the EU profile as the system configuration, which users can't override, and the EU residency policy
   # beside it. Needs an Administrator PowerShell. See compliance/README.md.
   [switch]$EuProfile,
-  # Also install the project tool, the command sdd-harness: plans and builds an application from requirements, task by
+  # Also install the project tool, the command sdd-stack: plans and builds an application from requirements, task by
   # task. An installed one is updated by every later install, with or without this switch. -Harness is the old name.
   [Alias("Harness")]
   [switch]$Project,
@@ -44,10 +44,12 @@ $Repo = if ($env:OPENCODE_SDD_REPO) { $env:OPENCODE_SDD_REPO } else { "bogdanene
 $InstallDir = Join-Path $HOME ".opencode\bin"
 $Exe = Join-Path $InstallDir "opencode.exe"
 # The project tool (the SDD build harness): the engine and its stacks, run by OpenCode's own Bun through the
-# sdd-harness launcher. sdd-v1.7.0 installed it in .opencode\harness; a later install moves it here.
+# sdd-stack launcher. sdd-v1.7.0 installed it in .opencode\harness; a later install moves it here.
 $ProjectDir = Join-Path $HOME ".opencode\project"
 $OldProjectDir = Join-Path $HOME ".opencode\harness"
-$ProjectLauncher = Join-Path $InstallDir "sdd-harness.cmd"
+$ProjectLauncher = Join-Path $InstallDir "sdd-stack.cmd"
+# Releases up to sdd-v1.13.0 named the command sdd-harness.
+$OldProjectLauncher = Join-Path $InstallDir "sdd-harness.cmd"
 $Plugins = @("skills", "skills-pack", "red-skills", "langfuse", "plan-mode", "monitor", "lsp", "local-discovery", "session-cost", "eu-residency", "audit-trail", "data-protection", "ai-oversight", "project")
 $Marker = "// added by install-sdd"
 # The first line of the EU profile, so the installer knows a system config it wrote from one an admin wrote.
@@ -174,11 +176,15 @@ function Install-ProjectTool([string]$Work, [string]$Base, [string]$Tag) {
   }
   foreach ($dir in @($ProjectDir, $OldProjectDir)) { Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue }
   Expand-Archive -Force -Path $archive -DestinationPath $ProjectDir
-  $cli = Join-Path $ProjectDir "sdd-harness-engine\src\cli.ts"
+  $cli = Join-Path $ProjectDir "sdd-stack\src\cli.ts"
+  if (-not (Test-Path -LiteralPath $cli)) {
+    throw "Release $Tag has the project tool under its old name; install it with that release's own install-sdd.ps1."
+  }
+  Remove-Item -Force -LiteralPath $OldProjectLauncher -ErrorAction SilentlyContinue
   $launcher = "@echo off`r`nrem The project tool (added by install-sdd), run by OpenCode's own Bun.`r`nsetlocal`r`nset BUN_BE_BUN=1`r`n`"$Exe`" `"$cli`" %*`r`n"
   [IO.File]::WriteAllText($ProjectLauncher, $launcher)
   $stacks = @(Get-ChildItem -Directory -LiteralPath $ProjectDir -Filter "sdd-stack-*").Count
-  Write-Host "Installed the project tool ($stacks stacks) in $ProjectDir; run: sdd-harness"
+  Write-Host "Installed the project tool ($stacks stacks) in $ProjectDir; run: sdd-stack"
 }
 
 # Downloads a release file into the work folder and checks it against checksums.txt.
@@ -341,7 +347,7 @@ function Uninstall-OpenCode {
   # Stops the background server and removes the cache; sessions and settings stay.
   if ($bin) { & $bin uninstall --force }
   Remove-Item -Force -LiteralPath $Exe -ErrorAction SilentlyContinue
-  Remove-Item -Force -LiteralPath $ProjectLauncher -ErrorAction SilentlyContinue
+  Remove-Item -Force -LiteralPath $ProjectLauncher, $OldProjectLauncher -ErrorAction SilentlyContinue
   foreach ($dir in @($ProjectDir, $OldProjectDir)) { Remove-Item -Recurse -Force -LiteralPath $dir -ErrorAction SilentlyContinue }
   Remove-FromPath
   Write-Host "OpenCode is uninstalled. Sessions and settings are kept in your OpenCode data and config folders."

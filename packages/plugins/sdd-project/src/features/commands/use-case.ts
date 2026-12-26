@@ -55,10 +55,10 @@ function start(args: readonly string[], job: "plan" | "run", deps: Deps) {
     return Effect.succeed(`The ${job === "run" ? "build" : "planning"} is running already (process ${running}). Its output: ${relative(deps, files.log)}. Stop it with /project-stop.`)
   return deps.cli.start(args, deps.cwd, files.log).pipe(
     Effect.map((pid) => {
-      if (pid === 0) return "The project tool (sdd-harness) is not installed: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
+      if (pid === 0) return "The project tool (sdd-stack) is not installed: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
       writeFileSync(files.pid, `${pid}\n`)
       const what = job === "run" ? "build" : "planning"
-      return `Started the ${what} (sdd-harness ${args.join(" ")}, process ${pid}). It runs on when this session ends. Its output: ${relative(deps, files.log)}; where it stands: the project_status tool or /project-doctor. Stop it with /project-stop.`
+      return `Started the ${what} (sdd-stack ${args.join(" ")}, process ${pid}). It runs on when this session ends. Its output: ${relative(deps, files.log)}; where it stands: the project_status tool or /project-doctor. Stop it with /project-stop.`
     }),
   )
 }
@@ -81,7 +81,7 @@ function stop(deps: Deps) {
   })
 }
 
-/** The dashboard (sdd-harness ui), started once; its address is the first line it prints. */
+/** The dashboard (sdd-stack ui), started once; its address is the first line it prints. */
 function dashboard(args: readonly string[], deps: Deps) {
   return Effect.gen(function* () {
     const files = jobFiles(deps.cwd, "ui")
@@ -91,7 +91,7 @@ function dashboard(args: readonly string[], deps: Deps) {
     // A fresh log: an earlier dashboard's address must not be read for this one.
     if (existsSync(files.log)) writeFileSync(files.log, "")
     const pid = yield* deps.cli.start(args, deps.cwd, files.log)
-    if (pid === 0) return "The project tool (sdd-harness) is not installed: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
+    if (pid === 0) return "The project tool (sdd-stack) is not installed: install-sdd.sh --project (install-sdd.ps1 -Project on Windows)."
     writeFileSync(files.pid, `${pid}\n`)
     for (let waited = 0; waited < 15_000 && addressIn(files.log) === undefined && deps.alive(pid); waited += 250) yield* deps.sleep(250)
     const address = addressIn(files.log)
@@ -110,7 +110,7 @@ function stopDashboard(deps: Deps) {
   })
 }
 
-/** The address the latest `sdd-harness ui` printed: `harness ui: http://127.0.0.1:PORT/  (...)`. */
+/** The address the latest `sdd-stack ui` printed: `harness ui: http://127.0.0.1:PORT/  (...)`. */
 function addressIn(log: string) {
   if (!existsSync(log)) return undefined
   return [...readFileSync(log, "utf8").matchAll(/^harness ui: (\S+)/gm)].at(-1)?.[1]

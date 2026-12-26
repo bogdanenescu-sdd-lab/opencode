@@ -9,7 +9,7 @@ export interface Line {
 /**
  * The panel's lines for a project's status: the planning stages, the backlog's progress, the task being worked on
  * and its ladder step, the next task and what was spent. The cost figures are the `total` row of
- * `sdd-harness status --cost`, written the same way, so the two never disagree.
+ * `sdd-stack status --cost`, written the same way, so the two never disagree.
  */
 export function panelLines(snapshot: Snapshot): Line[] {
   const counts = snapshot.tasks.counts
