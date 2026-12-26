@@ -1,6 +1,6 @@
 # @sdd/stack-node
 
-A stack for the SDD build harness: Node.js 26 (LTS) with NestJS and TypeScript, a React web UI (Vite), PostgreSQL
+A stack for the project tool, `sdd-stack`: Node.js 26 (LTS) with NestJS and TypeScript, a React web UI (Vite), PostgreSQL
 (SQL through `pg`, migrations with node-pg-migrate) and Keycloak, in one npm workspace (ST-4 in
 [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of the shared
 [web base](../sdd-stack-web-base/README.md).
@@ -18,6 +18,10 @@ sdd-stack init --profile node --name "Leave requests"
 **One stack.** The workspace has one `package-lock.json`, so the engine's `uistack` gate covers the back end too:
 NestJS's packages, React's and their companions are each installed once, in one version, and no second HTTP framework,
 ORM, query builder or Testcontainers is installed. No new gate code was needed.
+
+**Gates.** Back-end tasks run, besides the base's: layout, format (Prettier, applied first), compile, the tests,
+`arch` (dependency-cruiser over `api/` and `web/`), the suite and changed-line coverage (lcov); UI tasks the UI's
+`check` script; phase gates the full build, `npm audit` and an SBOM (CycloneDX). Preflight checks npm 11 or later.
 
 **Tests** are Vitest with SWC (NestJS needs the decorator metadata SWC emits), writing `api/test-results/junit.xml`
 and `api/coverage/lcov.info`. They reach PostgreSQL (`pg` and node-pg-migrate read `PGHOST`... themselves) and

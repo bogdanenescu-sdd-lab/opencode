@@ -2,7 +2,7 @@
 
 Keeps a local, append-only record of who used OpenCode for what: sessions, prompts, model requests and responses, tool calls, and permission requests and decisions. Every entry is metadata. Prompts, answers, tool input and output, file paths and error messages are never written. It is part of this fork's [EU compliance](../../../compliance/README.md) controls.
 
-It does nothing until an administrator installs its settings.
+It does nothing until an administrator installs its settings. It adds `/audit-verify` to the terminal UI, which checks the record, and reports its state to the [`/compliance` report](../ai-oversight/README.md#compliance-report).
 
 ## Turning it on
 
@@ -25,7 +25,17 @@ An administrator puts `audit-trail.jsonc` next to OpenCode's system configuratio
 }
 ```
 
-The file being there is what turns the record on. A file that cannot be read as settings still turns it on, with the defaults, and the server log says what was wrong: for an audit record, recording too much is the safer mistake.
+| Setting                  | Default                           | Meaning                                                                                       |
+| ------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `directory`              | `audit` in OpenCode's data folder | Where the daily record files go. Choose a folder your log collection or backup reads.         |
+| `user`                   | `true`                            | Whether each entry names the operating system user and host.                                  |
+| `retentionDays`          | `180`                             | Days each day's record is kept, from 1 to 3650. See [Retention](#retention).                  |
+| `export`                 | none                              | A copy for an OpenTelemetry collector. See [A copy off the machine](#a-copy-off-the-machine). |
+| `export.endpoint`        | required with `export`            | The collector's OTLP/HTTP address; `/v1/logs` is added.                                       |
+| `export.headers`         | none                              | Headers to send, with `{env:NAME}` read from the environment.                                 |
+| `export.intervalSeconds` | `5`                               | Seconds between sends, from 1 to 3600.                                                        |
+
+The file being there is what turns the record on. A file that cannot be read as settings, including one with a key not listed above, still turns it on with the defaults, and the server log says what was wrong: for an audit record, recording too much is the safer mistake. The defaults then apply in full, so a `directory` or `export` in that file is not used until it is fixed, and `/compliance` shows the audit trail as `invalid`.
 
 To try it before deploying the system copy, name a settings file in `OPENCODE_AUDIT_TRAIL`:
 
@@ -60,7 +70,8 @@ Each OpenCode process writes one file per UTC day, `2026-12-02-k3x9q2.jsonl`, na
 | `permission.decision`      | The answer                                                           | `request`, `reply` (`once`, `always` or `reject`)                                                          |
 | `compaction`               | The conversation was compacted                                       | `reason`                                                                                                   |
 
-- **`session` is a hash of the session ID.** It shows which entries belong together without naming the session. The record can then stay when a session is erased at a person's request, as the organisation's legal obligation to keep records requires.
+- **`session` is a hash of the session ID,** and so is `parent`. It shows which entries belong together without naming the session. The record can then stay when a session is erased at a person's request, as the organisation's legal obligation to keep records requires.
+- **`project`** is OpenCode's project ID.
 - **`user` and `host`** are the operating system user and computer. They are present unless `"user": false`.
 - **`hash`** chains the lines. It is the SHA-256 of the previous line's `hash` and the line's own JSON without its `hash`; a file's first line follows 64 zeros.
 
@@ -72,7 +83,7 @@ Each OpenCode process writes one file per UTC day, `2026-12-02-k3x9q2.jsonl`, na
 - **Each file's link to the file before it.** A file removed by hand, or lines cut from the end of a file, show at the next file's `chain.start`.
 - **The retention log.** `retention.jsonl` is chained the same way, so a file removed on schedule is told apart from one removed by hand.
 
-It reports "Audit trail intact" with the number of entries and files, or each break with its file and line. It reads the same settings file as the server, from the system path or `OPENCODE_AUDIT_TRAIL` in the terminal UI's environment.
+It reports "Audit trail intact" with the number of entries and files and the folder, or the breaks with their file and line: the first three, and how many more. It reads the same settings file as the server, from the system path or `OPENCODE_AUDIT_TRAIL` in the terminal UI's environment.
 
 The chain shows edits made to the files. It cannot catch someone with write access who rewrites every hash after a change. Against that, keep a copy off the machine with the [export](#a-copy-off-the-machine), or keep the folder on write-once storage.
 
@@ -81,7 +92,8 @@ The chain shows edits made to the files. It cannot catch someone with write acce
 Each day's files are kept for `retentionDays`, 180 by default, and then removed:
 
 - **When:** at start-up and then daily.
-- **Logged first:** each removal is written to `retention.jsonl` beforehand, with the file's name and its latest hash.
+- **Logged first:** each removal is written to `retention.jsonl` beforehand, as a `file.removed` line with the file's name (`file`) and its latest hash (`lastHash`).
+- **Which files:** a day's files are removed once more than `retentionDays` full days have passed since that day ended.
 - **Range:** set `retentionDays` between 1 and 3650 to keep records longer or shorter. Six months is the minimum the EU AI Act asks deployers to keep logs for (Article 26(6)). Your own obligations may be longer.
 
 ## How it records
@@ -103,11 +115,15 @@ With `export` in the settings, the plugin also sends the record to an OpenTeleme
 - **Format.** Each record line becomes an OTLP log record, sent as JSON over HTTP to `<endpoint>/v1/logs`.
   - The body is the event.
   - Every field, the hash included, is an `audit.*` attribute, so the copy can be checked against the chain.
-  - `service.name` is `opencode`, and `opencode.audit.run` names the process whose chain the line belongs to.
+  - `service.name` is `opencode`, `service.version` is OpenCode's version, and `opencode.audit.run` names the process whose chain the line belongs to.
 - **Addresses.** Only `https` endpoints are accepted, or `http` to this machine for a local collector.
 - **Tokens.** `{env:NAME}` in a header value is read from the environment, so no token is written in the settings file. A header naming an unset variable turns the export off with an error in the log, rather than sending it empty.
-- **Delivery.** Lines are sent in batches every `intervalSeconds` (default 5). When the collector can't be reached, the waits double up to five minutes, and the log says when it fails and when it reaches the collector again.
+- **Delivery.** Lines are sent every `intervalSeconds` (default 5), up to 500 per request. When the collector can't be reached, the waits double up to five minutes, and the log says when it fails and when it reaches the collector again.
 - **The local files stay the complete record.** Up to 10,000 lines wait while the collector is down. Older ones are then dropped from the copy, with an error in the log. Lines still waiting when OpenCode stops get one last try. If that fails, or OpenCode stops abruptly, they are only in the local files.
+
+## Compliance report
+
+`/compliance`, from the [`ai-oversight` plugin](../ai-oversight/README.md#compliance-report), shows the audit trail as `on`, `off` or `invalid`, with the folder, whether entries name the user and computer, the retention period, and the collector's host when the export is running. A collector that receives the copy is listed as a recipient in the evidence.
 
 ## Turn it off
 

@@ -1,6 +1,6 @@
 # @sdd/stack-quarkus-quinoa
 
-A stack for the SDD build harness: Quarkus (Java 21, Maven) with the React web UI built and served by Quinoa,
+A stack for the project tool, `sdd-stack`: Quarkus (Java 21, Maven) with the React web UI built and served by Quinoa,
 PostgreSQL and Keycloak; Flowable (processes) and Drools (business rules) when the requirements need them. Ported from
 gen-harness 1.14.2's `quarkus-react-pg` (ST-1 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of
 the shared [web base](../sdd-stack-web-base/README.md).
@@ -15,6 +15,12 @@ sdd-stack init --profile quarkus-quinoa --name "Leave requests" --package com.ac
 | `profile/rules.md` | The rules every task gets: vertical slices, dependencies pointing inwards, one stack. |
 | `profile/rules/*.md` | Topic rules: back end, UI, database, identity, scaffold, stack, processes, business rules. The UI, database and identity rules replace the base's with their Quarkus forms. |
 | `profile/ArchitectureTest.java`, `profile/SLICE-LAYOUT.md` | The ArchUnit rules and the slice layout; the scaffold task installs the test, which is locked from then on. The UI boundaries (`dependency-cruiser.cjs`) come from the base. |
+
+**Gates.** Back-end tasks run, besides the base's: layout, format (Spotless, applied first), compile, the tests,
+`arch`, the `stack` and `bpmn` gates, SpotBugs (`sast`), the suite and changed-line coverage (JaCoCo); UI tasks the
+UI's `check` script; phase gates the full build, a dependency audit (OWASP dependency-check and `npm audit`) and an SBOM
+(CycloneDX). A `mutation` command (PIT) is defined for projects that add it to a gate list. Preflight checks Java 21 or
+25 and Maven 3.9 or later.
 
 **Services.** Tests reach PostgreSQL and Keycloak through the web base's variables (`PGHOST`..., `KEYCLOAK_URL`,
 `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD`); Dev Services are off. The `suite` and `full` commands first load the

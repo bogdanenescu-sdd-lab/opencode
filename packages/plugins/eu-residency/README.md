@@ -2,11 +2,11 @@
 
 Hides every model whose provider is not in an organisation's EU residency policy, so OpenCode only offers models the organisation approved for processing in the EU. It is part of this fork's [EU compliance](../../../compliance/README.md) controls.
 
-It does nothing until an administrator writes a policy.
+It does nothing until an administrator writes a policy. With one, it also checks the region, location or endpoint of the providers that support it, records [where model requests went](#where-requests-went), and reports to the [`/compliance` report](../ai-oversight/README.md#compliance-report). Separately, it can [sign in to Azure without keys](#azure-sign-in-without-keys), with or without a policy.
 
 ## The policy
 
-An administrator keeps `eu-residency.jsonc` next to OpenCode's system configuration, where the [EU profile](../../../compliance/eu-profile.jsonc) is installed. `install-sdd.sh --eu-profile` and `install-sdd.ps1 -EuProfile` install the [policy this fork ships](../../../compliance/eu-residency.jsonc), which allows local and self-hosted servers and lists the EU-based providers commented out, for an administrator to approve:
+An administrator keeps `eu-residency.jsonc` next to OpenCode's system configuration, where the [EU profile](../../../compliance/eu-profile.jsonc) is installed. `install-sdd.sh --eu-profile` and `install-sdd.ps1 -EuProfile` install the [policy this fork ships](../../../compliance/eu-residency.jsonc), which allows local and self-hosted servers while they are on a private network, and lists EU-based providers, Amazon Bedrock, Google Vertex AI, Azure and SAP AI Core commented out, for an administrator to approve:
 
 | System  | Path                                                       |
 | ------- | ---------------------------------------------------------- |
@@ -26,11 +26,15 @@ An administrator keeps `eu-residency.jsonc` next to OpenCode's system configurat
 
 Each key is a provider ID, as model references show it (`mistral/model-large-latest` is provider `mistral`). The rule says why its processing stays in the EU:
 
-| Rule      | Meaning                                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `trusted` | The organisation checked the provider's contract and set-up itself, such as a provider that hosts only in the EU, or a server it runs. |
+| Rule             | Meaning                                                                                                                                           | Keys                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `trusted`        | The organisation checked the provider's contract and set-up itself, such as a provider that hosts only in the EU, or a server it runs.            | none                           |
+| `host`           | The provider's endpoint must be an approved address. See [Self-hosted and OpenAI-compatible servers](#self-hosted-and-openai-compatible-servers). | `hosts`, `private`             |
+| `amazon-bedrock` | Requests must go to an approved region, and models must stay in it. See [Amazon Bedrock](#amazon-bedrock).                                        | `regions`                      |
+| `google-vertex`  | Requests must go to an approved location. See [Google Vertex AI](#google-vertex-ai).                                                              | `locations`                    |
+| `azure`          | The resource must be in an approved region, and each model's deployment of an approved type. See [Azure](#azure-openai-and-microsoft-foundry).    | `locations`, `deploymentTypes` |
 
-`evidence` is optional: where the decision is documented, such as the data processing agreement.
+Every rule takes an optional `evidence`: where the decision is documented, such as the data processing agreement. `/compliance` shows it. Lists such as `hosts` or `regions` need at least one entry, and a key a rule doesn't take makes the policy invalid.
 
 ### Self-hosted and OpenAI-compatible servers
 
@@ -38,7 +42,7 @@ For servers an organisation runs or rents: local servers, self-hosted gateways, 
 
 ```jsonc
 "local": { "rule": "host", "private": true },
-"gateway": { "rule": "host", "hosts": ["llm.example.eu", "*.gpu.example.eu", "10.20.0.0/16"] },
+"gateway": { "rule": "host", "hosts": ["llm.example.eu", "*.gpu.example.eu"] },
 ```
 
 - **The provider's endpoint (`baseURL`) must be an approved address.** A provider without one is hidden.
@@ -46,12 +50,15 @@ For servers an organisation runs or rents: local servers, self-hosted gateways, 
   - exact names: `llm.example.eu`;
   - names under a domain: `*.gpu.example.eu` matches `a.gpu.example.eu`, but not `gpu.example.eu` itself;
   - IP addresses;
-  - IPv4 ranges: `10.20.0.0/16`.
+  - IPv4 ranges in CIDR notation (address/prefix length).
+
+  Names are compared without case.
+
 - **`private: true`** also accepts:
-  - `localhost`;
-  - addresses that only reach your own network: loopback, `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`;
-  - the `100.64.0.0/10` range that VPNs such as Tailscale use;
-  - unique-local IPv6 (`fc00::/7`).
+  - `localhost` and names under `.localhost`;
+  - addresses that only reach your own network: IPv4 and IPv6 loopback, and the private IPv4 ranges of RFC 1918;
+  - the shared address range of RFC 6598, which VPNs such as Tailscale use;
+  - unique-local IPv6 addresses (RFC 4193).
 
   A name is never resolved, since what it resolves to can change. A server reached by name goes in `hosts`.
 
@@ -63,7 +70,7 @@ The policy this fork ships uses `private: true` for `local`, `ollama`, `lmstudio
 "amazon-bedrock": { "rule": "amazon-bedrock", "evidence": "https://legal.example.com/dpa/aws" }
 ```
 
-- **The region requests go to must be approved.** That is the region of a custom or VPC endpoint (`baseURL` or `endpoint`), or else `AWS_REGION` / `AWS_DEFAULT_REGION`. Without either, OpenCode uses `us-east-1`, and every Bedrock model is hidden.
+- **The region requests go to must be approved.** That is the region of a custom, FIPS or VPC endpoint (`baseURL` or `endpoint`), or else the provider's `region` setting, or else `AWS_REGION` / `AWS_DEFAULT_REGION`. Without either, OpenCode uses `us-east-1`, and every Bedrock model is hidden.
 - **Approved regions by default** are those of EU member states: `eu-central-1` (Frankfurt), `eu-west-1` (Ireland), `eu-west-3` (Paris), `eu-north-1` (Stockholm), `eu-south-1` (Milan) and `eu-south-2` (Spain). London (`eu-west-2`) and Zurich (`eu-central-2`) are in Europe but outside the EU. List `regions` to accept them, or any other set:
 
   ```jsonc
@@ -80,7 +87,7 @@ AWS decides which regions an `eu.` profile routes between. Check that list again
 "google-vertex": { "rule": "google-vertex", "evidence": "https://legal.example.com/dpa/google-cloud" }
 ```
 
-- **The location requests go to must be approved.** That is the location of a custom endpoint (`baseURL`), or else `GOOGLE_VERTEX_LOCATION`, `GOOGLE_CLOUD_LOCATION` or `VERTEX_LOCATION`. Without either, OpenCode uses `global`, which may process anywhere, and every Vertex model is hidden.
+- **The location requests go to must be approved.** That is the location of a custom endpoint (`baseURL`: `<location>-aiplatform.googleapis.com`, or `aiplatform.<eu|us>.rep.googleapis.com` for a multi-region), or else the provider's `location` setting, or else `GOOGLE_VERTEX_LOCATION`, `GOOGLE_CLOUD_LOCATION` or `VERTEX_LOCATION`. Without either, OpenCode uses `global`, which may process anywhere, and every Vertex model is hidden.
 - **Approved locations by default** are:
   - the `eu` multi-region;
   - the locations in EU member states: `europe-west1` (Belgium), `europe-west3` (Frankfurt), `europe-west4` (Netherlands), `europe-west8` (Milan), `europe-west9` (Paris), `europe-west10` (Berlin), `europe-west12` (Turin), `europe-north1` (Finland), `europe-north2` (Stockholm), `europe-central2` (Warsaw) and `europe-southwest1` (Madrid).
@@ -102,7 +109,7 @@ The plugin asks Azure Resource Manager where the provider's resource is and how 
 - **Finding the resource.** The resource is the custom subdomain of the endpoint (`<name>.openai.azure.com`, `<name>.services.ai.azure.com` or `<name>.cognitiveservices.azure.com`), or else the `resourceName` setting (`AZURE_RESOURCE_NAME`).
 - **Reading it.** Resource Graph finds the resource in any subscription the signed-in identity can read, and its deployments list each one's type.
 - **Signing in.** The plugin uses the Entra ID sign-in described in [Azure sign-in without keys](#azure-sign-in-without-keys): the Azure CLI (`az login`) by default, or a managed or workload identity. It needs read access to the resource, such as the Reader role.
-- **When to check.** It checks at start-up and every 10 minutes.
+- **When to check.** It checks at start-up and every 10 minutes, and reloads the model list when the answer changes.
 
 What it allows:
 
@@ -114,7 +121,7 @@ What it allows:
   Both are hidden. List `deploymentTypes` to choose another set.
 
 - **A model with no deployment of its name is hidden.**
-- **Fail closed.** Until the deployments have been checked, or when they can't be, every Azure model is hidden and the server log says why: `az` not installed, not signed in, no access, or the resource not found.
+- **Fail closed.** Until the deployments have been checked, or when they can't be, every Azure model is hidden, also when an earlier check succeeded, and the server log says why: `az` not installed, not signed in, no access, or the resource not found.
 
 Microsoft processes a Data Zone deployment in an EU region within its EU Data Boundary, which can include Norway and Switzerland. Check Microsoft's current terms when you approve it.
 
@@ -127,7 +134,7 @@ OPENCODE_EU_RESIDENCY_POLICY=./eu-residency.jsonc opencode --standalone
 ## What it does
 
 - **A provider the policy does not name has its models hidden.** That includes providers a plugin adds, such as the local servers the local-discovery plugin finds. Without models a provider can't be picked.
-- **An invalid policy hides every model,** and the server log says why: unreadable JSON, a misspelt key, or an unknown rule. A typo never quietly allows everything.
+- **An invalid policy hides every model,** and the server log says why: unreadable JSON, a misspelt key, or an unknown rule. A typo never quietly allows everything. `/compliance` then shows EU residency as `invalid`.
 - **The server log names each provider and model it hides**, with the reason, whenever that list changes.
 - **Models defined in OpenCode's own config can't be hidden by any plugin.** OpenCode applies them after every plugin, so they reappear even for a provider the plugin removed. The server log then reports an error naming each one, with the reason it should be hidden. Keep provider and model definitions out of users' config. The EU profile's `provider.use` policies do remove them for providers the profile denies.
 
@@ -144,14 +151,14 @@ The plugin signs in to Entra ID for its own Azure Resource Manager reads. With `
 | VM or AKS managed identity   | `OPENCODE_AZURE_IDENTITY=managed` without the App Service variables; the instance metadata service is never probed otherwise                        | `AZURE_CLIENT_ID` for a user-assigned identity |
 | Azure CLI                    | none of the above, or `OPENCODE_AZURE_IDENTITY=cli`                                                                                                 | `az login`                                     |
 
-`OPENCODE_AZURE_IDENTITY` is `auto` (the default), `workload`, `managed` or `cli`. Set it to `workload` or `managed` to sign model requests:
+`OPENCODE_AZURE_IDENTITY` is `auto` (the default), `workload`, `managed` or `cli`. Any other value turns Azure sign-in off, with an error in the server log. Setting it to `auto`, `workload` or `managed` also signs model requests:
 
-- **Model requests:** the plugin replaces any `api-key` header with `Authorization: Bearer <token>`. The scope is `https://ai.azure.com/.default` for Foundry project endpoints and `https://cognitiveservices.azure.com/.default` for the rest. WebSocket connections get the same header.
+- **Model requests:** the plugin replaces any `api-key` or `x-api-key` header with `Authorization: Bearer <token>`. The scope is `https://ai.azure.com/.default` for Foundry project endpoints and `https://cognitiveservices.azure.com/.default` for the rest. WebSocket connections get the same header.
 - **No API key needed:** the plugin enables the Azure provider itself, so `AZURE_API_KEY` can be left unset. Set `AZURE_RESOURCE_NAME`, or the endpoint as `baseURL`.
 - **Tokens:** they stay in memory and are renewed five minutes before they expire; nothing is written to disk.
 - **The identity's access:** it needs the Cognitive Services OpenAI User role, or the Azure AI User role for Foundry, on the resource, plus Reader for the residency checks.
 
-With `cli`, or without the variable, model requests keep the sign-in chosen in OpenCode, an API key or its own Azure CLI sign-in.
+With `cli`, or without the variable, the plugin uses its sign-in only for its own Azure Resource Manager reads, and model requests keep the sign-in chosen in OpenCode, an API key or its own Azure CLI sign-in.
 
 Certificate-based service principals are not supported. Use a workload identity with federated credentials instead.
 
@@ -164,7 +171,14 @@ While a policy is in force, the plugin records where each model request actually
 - **How long:** about six months, 180 days, then deleted.
 - **A request to a model the policy hides,** which is only possible for a model defined in OpenCode's own config, is marked with the reason in its row. The server log reports an error naming the model and the host.
 
-The `/compliance` report shows these records.
+## Compliance report
+
+`/compliance`, from the [`ai-oversight` plugin](../ai-oversight/README.md#compliance-report), shows EU residency as `on`, `off` or `invalid`, with:
+
+- the providers the policy approves, and what it hides, with the reason;
+- the requests of the last 30 days, summed per destination host, with the models they went to;
+- a problem line when requests in that time went to models the policy hides;
+- for each provider offered, where the plugin checked it processes: the host, AWS region, Google Cloud location or Azure region, or for `trusted`, "not checked by the plugin; see the evidence", with the `evidence` link.
 
 ## With the EU profile
 

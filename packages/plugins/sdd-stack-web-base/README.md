@@ -1,6 +1,6 @@
 # @sdd/stack-web-base
 
-The shared base of the SDD stack's web stacks: PostgreSQL, Keycloak (OpenID Connect) and a React web UI (Vite,
+The shared base of the project tool's web stacks: PostgreSQL, Keycloak (OpenID Connect) and a React web UI (Vite,
 TypeScript). Taken out of gen-harness 1.14.2's `quarkus-react-pg` profile (ST-0 in
 [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), so that every web stack (Quarkus with Quinoa, Spring
 Boot, .NET, Node) shares one copy. It is not a stack on its own: a stack's profile starts with `extends: web-base`
@@ -8,7 +8,7 @@ and adds its back end.
 
 | Path | What |
 |---|---|
-| `profile.yaml` | The gates the base registers (migrations, realm, UI stack, secrets, pinned versions, the GitLab CI role, coverage of changed lines), their settings that name no folder, limits and forbidden patterns for TypeScript and SQL, the reachability checks, the shared layout roles (`deploy/`, `ci/`, `.gitlab-ci.yml`). |
+| `profile.yaml` | The gates the base registers (migrations, realm, UI stack, secrets, pinned versions, the GitLab CI role, coverage of changed lines, at least 80%), their settings that name no folder, limits (250 lines for `.ts` and `.tsx`, 400 for `.sql`) and forbidden patterns for TypeScript and SQL (placeholders, switched-off or focused tests, `@ts-ignore`, `eslint-disable`), the Node.js 26 preflight and the reachability checks, the shared layout roles (`deploy/`, `ci/`, `.gitlab-ci.yml`). |
 | `profile/rules/ui.md`, `database.md`, `identity.md` | Topic rules: the React UI, PostgreSQL migrations and tests, Keycloak. A stack replaces one by naming the same destination in its `scaffold.files`. |
 | `profile/rules/pipelines.md` | The pipeline rules every stack shares (the same file as in `sdd-stack-generic`). |
 | `profile/stack/dependency-cruiser.cjs` | The boundaries between UI features; the scaffold task installs it in the UI folder, where it is locked. |

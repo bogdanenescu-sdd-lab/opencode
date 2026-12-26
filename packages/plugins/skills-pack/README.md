@@ -1,6 +1,6 @@
 # Skills pack
 
-Adds seven skills to OpenCode, which ships only two (`opencode` and `report`). They are original texts written for this pack, they work with any model, and they don't need the `skills` plugin.
+Adds seven general software-engineering skills to OpenCode, whose own built-in skills (such as `opencode` and `report`) are about OpenCode itself. They are original texts written for this pack, they work with any model, and they don't need the `skills` plugin. The texts are bundled in the plugin; nothing is downloaded.
 
 | Skill             | What it does                                                                                              |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ The model sees each skill's short description and loads the full text only when 
 
 ## Install
 
-This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-skills-pack`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins).
+This fork's release includes it: [`install-sdd.sh` or `install-sdd.ps1`](../../../INSTALL-SDD.md) puts it in `~/.config/opencode/plugins/sdd-skills-pack`, which OpenCode loads on its own. To give it options there, see [Configuring the plugins](../../../INSTALL-SDD.md#configuring-the-plugins). To turn it off there, add `"-opencode.skills-pack"` to `plugins` in your config.
 
 For local development, add the directory to `plugins` in the project's `opencode.jsonc`:
 
@@ -37,7 +37,7 @@ For local development, add the directory to `plugins` in the project's `opencode
 }
 ```
 
-An unknown option turns the pack off with a warning; an unknown name in `exclude` is reported and ignored.
+`exclude` is the only option. An unknown option turns the pack off with a warning; an unknown name in `exclude` is reported and ignored.
 
 ## Development
 

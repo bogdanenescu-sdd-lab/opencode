@@ -1,9 +1,11 @@
 # @sdd/stack-generic
 
-The stack-neutral stack of the SDD build harness: no knowledge of a language or a build tool. Ported from gen-harness
-1.14.2's `generic` profile (HX-12 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)). On its own it keeps
-the gates that need no stack knowledge (scope, locked files, placeholders, size, secrets, the pipeline file); the tests
-gate needs a command, so a real project uses a stack that extends this one.
+The stack-neutral stack of the project tool, `sdd-stack`: no knowledge of a language or a build tool. Ported from
+gen-harness 1.14.2's `generic` profile (HX-12 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)). It sets the
+gate lists per task kind with the gates that need no stack knowledge (scope, locked files, placeholders, size, secrets,
+tests present, headings of documents, the GitLab pipeline file, a failing test before a test-first task's code) and
+installs the shared pipeline rules (`_reference/rules/pipelines.md`). The `tests` gate needs a command, so a real
+project uses a stack that extends this one.
 
 ## Adding a stack
 

@@ -184,14 +184,14 @@ backlog_rules:
 trace:                                   # the chain requirement -> specification -> task (src/trace.ts)
   requirements: "01_requirements/output/*.md"
   specs: "02_specs/output/*.md"
-  check_chain: true                      # checked by `harness validate` once requirement anchors exist
+  check_chain: true                      # checked by `sdd-stack validate` once requirement anchors exist
   require_approved: false                # a task whose spec file is not `Status: approved` does not run
   rebuild_stale: false                   # true = a finished task whose specification section changed is built again
                                          # (after the changed specification is approved, when approval is required)
 
 review:
   phase_signoff: false                   # true = the tasks of a phase start only after a person signed off every
-                                         # earlier phase (`harness signoff PHASE --by NAME`, or the dashboard)
+                                         # earlier phase (`sdd-stack signoff PHASE --by NAME`, or the dashboard)
 
 roles:                                   # specialised roles: task kind -> who works on tasks of that kind. A role is
                                          # an identity (`role`), rule topics that always load, and optionally a model;
@@ -226,7 +226,7 @@ layout:                                  # the strict structure of the generated
 
 documents:                               # the fixed formats of requirements, specs, ADRs, ... (src/docformat.ts)
   adr_dir: 02_specs/output/adr           # architecture decision records, written by the specifications stage
-  enforce: true                          # `harness validate` reports every document that leaves its format
+  enforce: true                          # `sdd-stack validate` reports every document that leaves its format
 
 planning:
   adapter: ""                            # the agent CLI for the planning stages; "" = the same as model.adapter
@@ -285,7 +285,7 @@ gates:
 
 ci:
   enabled: false
-  backend: none                          # gitlab | github (see docs/CI.md)
+  backend: none                          # gitlab | github (see the sdd-stack README)
   api: ""
   project: ""
   remote: origin
@@ -298,9 +298,9 @@ ci:
   timeout_seconds: 3600
   fix_rounds: 2
 
-catalog: {}                              # settings of the bundled gates (docs/GATES.md)
+catalog: {}                              # settings of the bundled gates (see the sdd-stack README)
 
-scaffold:                                # what `harness init` adds for a stack profile
+scaffold:                                # what `sdd-stack init` adds for a stack profile
   files: {}                              # destination in the project -> file under profiles/<profile>/
   ignore: []                             # lines added to .gitignore: what the stack's build and test tools write.
                                          # A file a gate writes that git does not ignore fails the attempt (judged.py)

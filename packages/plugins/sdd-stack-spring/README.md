@@ -1,6 +1,6 @@
 # @sdd/stack-spring
 
-A stack for the SDD build harness: Spring Boot (Java 25, Maven) with a React web UI (Vite, TypeScript) in `web/`,
+A stack for the project tool, `sdd-stack`: Spring Boot (Java 25, Maven) with a React web UI (Vite, TypeScript) in `web/`,
 PostgreSQL and Keycloak (ST-2 in [sdd-stack/BACKLOG.md](../../../sdd-stack/BACKLOG.md)), on top of the shared
 [web base](../sdd-stack-web-base/README.md).
 
@@ -20,6 +20,12 @@ once with its version in the property `spring-boot.version`, `spring-boot-maven-
 version written on what the BOM manages, one Spring Boot and one Spring Framework version in the dependency tree, and
 neither `spring-boot-starter-parent`, Quarkus, another application server, Keycloak's Spring adapters, Testcontainers
 nor Spring Boot's Docker Compose support. No new gate code was needed.
+
+**Gates.** Back-end tasks run, besides the base's: layout, format (Spotless, applied first), compile, the tests,
+`arch`, the `stack` gate, SpotBugs (`sast`), the suite and changed-line coverage (JaCoCo); UI tasks the UI's `check`
+script; phase gates the full build, a dependency audit (OWASP dependency-check and `npm audit`) and an SBOM
+(CycloneDX). A `mutation` command (PIT) is defined for projects that add it to a gate list. Preflight checks Java 25
+and Maven 3.9 or later.
 
 **Services.** Tests reach PostgreSQL and Keycloak through the web base's variables (`PGHOST`..., `KEYCLOAK_URL`,
 `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD`). The `suite` and `full` commands first load the realm files with

@@ -10,15 +10,15 @@ Context now:           48.2k of 217k tokens (22%)
 Cache hit rate:        91%
 
 Usage by model:
-  Example Model 27B (Q8_0)
+  local/model-a
     4.2k input, 31.2k output, 96k reasoning, 44k cache read, 0 cache write  ($0.00, no price known, 12 requests)
-  Big Pickle
+  cloud/model-b
     1.1k input, 900 output, 0 reasoning, 12k cache read, 3.1k cache write  ($0.02, 2 requests)
 
 Includes 2 subagent sessions.
 ```
 
-It also appears in the command palette as "Session cost".
+It also appears in the command palette as "Session cost", in the Session group. Outside a session it shows a short notice instead. Each model is listed under the name OpenCode knows it by, or as `provider/model` when that name is not loaded, busiest model first. The plugin has no options.
 
 ## What the figures mean
 
@@ -62,7 +62,7 @@ It has only a terminal UI part, so `opencode plugin list` lists it by its folder
 
 ## Install
 
-It is included in this fork's [releases](../../INSTALL-SDD.md).
+It is included in this fork's [releases](../../../INSTALL-SDD.md).
 
 ## Turn it off
 
