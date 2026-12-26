@@ -40,7 +40,7 @@ budget: {task_usd: 10, run_usd: 100}
 # gates:
 #   requires: {tests: ["database"]}     # preflight check names a gate needs; if down, the task waits, no attempt is lost
 #   flaky: {gates: [tests], rerun: 1, max_per_phase: 2}
-#   plugins+: ["catalog:licence_headers"]  # more bundled gates, see docs/GATES.md
+#   plugins+: ["catalog:licence_headers"]  # more bundled gates: see "Bundled gates" in the sdd-stack README
 # preflight+:
 #   - {name: "database", cmd: "..."}
 

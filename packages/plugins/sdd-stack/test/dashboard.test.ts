@@ -309,7 +309,7 @@ describe("the server", () => {
     }
     child.kill("SIGTERM")
     expect(await child.exited).toBe(0)
-    expect(seen.join("")).toContain("harness ui: http://127.0.0.1:")
+    expect(seen.join("")).toContain("sdd-stack ui: http://127.0.0.1:")
     expect(seen.join("")).toContain("open the address above in a browser")
   })
 
