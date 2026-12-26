@@ -88,7 +88,7 @@ export async function serve(root: string, options: Options & { readonly open?: b
   })
   const url = `${options.tlsCert ? "https" : "http"}://${host.includes(":") ? `[${host}]` : host}:${running.port}/`
   const mode = actions ? `plan mode on: requirements can be submitted and jobs started${options.dryRun ? " (dry run: fake model)" : ""}` : "read-only"
-  console.log(`harness ui: ${url}  (${mode}; Ctrl-C to stop)`)
+  console.log(`sdd-stack ui: ${url}  (${mode}; Ctrl-C to stop)`)
   const accounts = Boolean(running.session.logins?.required())
   console.log(
     `login: ${accounts ? "required (accounts exist; `sdd-stack users list`)" : "none - names are typed, not verified (`sdd-stack users add NAME --role approver` turns logins on)"}`,

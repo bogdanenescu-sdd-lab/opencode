@@ -110,10 +110,10 @@ function stopDashboard(deps: Deps) {
   })
 }
 
-/** The address the latest `sdd-stack ui` printed: `harness ui: http://127.0.0.1:PORT/  (...)`. */
+/** The address the latest `sdd-stack ui` printed: `sdd-stack ui: http://127.0.0.1:PORT/  (...)`. */
 function addressIn(log: string) {
   if (!existsSync(log)) return undefined
-  return [...readFileSync(log, "utf8").matchAll(/^harness ui: (\S+)/gm)].at(-1)?.[1]
+  return [...readFileSync(log, "utf8").matchAll(/^sdd-stack ui: (\S+)/gm)].at(-1)?.[1]
 }
 
 function doctor(deps: Deps) {
