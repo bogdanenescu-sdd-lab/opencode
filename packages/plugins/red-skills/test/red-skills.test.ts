@@ -3,8 +3,11 @@ import { Skill } from "@opencode/plugin/effect"
 import { Schema } from "effect"
 import { readdirSync } from "node:fs"
 import path from "node:path"
-import { redSkills } from "../src/catalog.js"
-import { registerSkills, selectSkills } from "../src/register.js"
+// The skills plugin turns these skills into commands; its own parser and argument filling are the contract.
+import { parseSkill } from "../../skills/src/features/catalog/domain.js"
+import { expandArguments } from "../../skills/src/features/commands/domain.js"
+import { redSkills, renamed } from "../src/catalog.js"
+import { parentOf, registerSkills, selectSkills } from "../src/register.js"
 
 type Editor = Parameters<typeof registerSkills>[0]
 type Added = Parameters<Editor["add"]>[0]
@@ -24,19 +27,36 @@ function editor(existing: ReadonlyArray<string> = []) {
   return { value, skills }
 }
 
+const spec = (id: string) => {
+  const skill = redSkills.find((item) => item.id === id)
+  if (skill === undefined) throw new Error(`no skill ${id}`)
+  return parseSkill({ id, path: `skill://${id}/SKILL.md`, text: skill.content })
+}
+const expand = (body: string, raw: string) =>
+  expandArguments(body, { raw, names: [], skillDirectory: "/s", projectDirectory: "/p", sessionID: "ses" })
+
 const listed = redSkills.filter((skill) => skill.autoinvoke)
-const parts = redSkills.filter((skill) => !skill.autoinvoke)
+const sections = redSkills.filter((skill) => !skill.autoinvoke && skill.id !== "red")
 
 describe("the converted skills", () => {
   test("every skill file is in the catalog, and every catalog entry has a file", () => {
-    const files = readdirSync(path.join(import.meta.dir, "../src/skills")).map((file) => file.replace(/\.md$/, ""))
+    const dir = path.join(import.meta.dir, "../src/skills")
+    const files = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".md"))
+      .map((file) => file.slice(0, -3).split(path.sep).join(":"))
+      .map((name) => (name === "overview" ? "red" : `red:${name}`))
     expect(redSkills.map((skill) => skill.id).toSorted()).toEqual(files.toSorted())
   })
 
-  test("IDs are unique and safe as command names", () => {
+  test("names are unique and follow red:<area>:<topic>[:<section>[:<part>]]", () => {
     const ids = redSkills.map((skill) => skill.id)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const id of ids) expect(id).toMatch(/^[a-z][a-z0-9-]*$/)
+    for (const skill of redSkills.filter((item) => item.id !== "red")) {
+      expect(skill.id).toMatch(/^red(:[a-z0-9][a-z0-9-]*){2,4}$/)
+      expect(skill.id.split(":")[1]).toBe(skill.category)
+    }
+    expect(listed.length).toBe(79)
   })
 
   // The skills plugin trims the model's skill list to 8,000 characters of descriptions by default; skills-pack and
@@ -47,8 +67,8 @@ describe("the converted skills", () => {
     for (const skill of listed) expect(skill.description.length).toBeGreaterThan(10)
   })
 
-  test("no part is larger than a model with a 32k context can load", () => {
-    for (const skill of parts) expect(skill.content.length).toBeLessThanOrEqual(62_000)
+  test("no section is larger than a model with a 32k context can load", () => {
+    for (const skill of sections) expect(skill.content.length).toBeLessThanOrEqual(85_000)
     for (const skill of listed) expect(skill.content.length).toBeLessThanOrEqual(100_000)
   })
 
@@ -60,48 +80,80 @@ describe("the converted skills", () => {
     }
   })
 
-  test("every skill starts with its title and the scope reminder", () => {
+  test("every skill has a syntax hint, its title and the scope reminder", () => {
     for (const skill of redSkills) {
-      expect(skill.content.startsWith(`# ${skill.name}\n\n> Use this only on systems you own`)).toBe(true)
+      const parsed = spec(skill.id)
+      expect(parsed.argumentHint).toBeString()
+      expect(parsed.body.startsWith(`# ${skill.name}\n\n> Use this only on systems you own`)).toBe(true)
+      expect(parsed.body).toContain(`> Command: \`/${skill.id} ${parsed.argumentHint}\``)
     }
   })
 
-  test("every split skill's index names each of its parts", () => {
-    for (const part of parts) {
-      const parent = redSkills.find((skill) => skill.id === part.id.replace(/-part-\d+$/, ""))
-      expect(parent?.autoinvoke).toBe(true)
-      expect(parent?.content).toContain(`\`${part.id}\``)
+  test("every course's index lists each of its sections", () => {
+    for (const section of sections) {
+      const course = redSkills.find((skill) => skill.id === parentOf(section.id))
+      expect(course?.autoinvoke).toBe(true)
+      expect(course?.content).toContain(`\`/${section.id}\``)
     }
+  })
+
+  test("the overview lists every command", () => {
+    const overview = redSkills.find((skill) => skill.id === "red")
+    for (const skill of redSkills.filter((item) => item.id !== "red"))
+      expect(overview?.content).toContain(`\`/${skill.id}\``)
+  })
+
+  test("running a command puts the input after the command line and leaves the skill's examples unchanged", () => {
+    for (const skill of redSkills) {
+      const parsed = spec(skill.id)
+      const expanded = expand(parsed.body, "https://app.test/x?id=1 id")
+      expect(expanded).toContain("Input: https://app.test/x?id=1 id\n")
+      // Only the one placeholder changes: everything else, such as `$1` in a shell example, comes out as written.
+      const unescaped = parsed.body.replace("Input: $ARGUMENTS", "Input: https://app.test/x?id=1 id")
+      expect(expanded).toBe(
+        unescaped
+          .replace(/\\\\\$/g, "\u0000")
+          .replace(/\\\$/g, "$")
+          .replace(/\u0000/g, "\\$"),
+      )
+      expect(expanded).not.toContain("ARGUMENTS:")
+    }
+    expect(expand(spec("red:radio:ble").body, "")).toContain("awk '{print $5}'")
   })
 })
 
 describe("registerSkills", () => {
-  test("adds every skill, with its parts out of the model's list", () => {
+  test("adds every skill, with sections and the overview out of the model's list", () => {
     const target = editor()
     registerSkills(target.value, redSkills, { exclude: new Set() })
     expect(target.skills.size).toBe(redSkills.length)
-    const part = target.skills.get(parts[0].id)
-    expect(part?.autoinvoke).toBe(false)
-    expect(target.skills.get(listed[0].id)?.autoinvoke).toBeUndefined()
-    expect(String(target.skills.get("offensive-sqli")?.path)).toBe("skill://offensive-sqli/SKILL.md")
+    expect(target.skills.get(sections[0].id)?.autoinvoke).toBe(false)
+    expect(target.skills.get("red")?.autoinvoke).toBe(false)
+    expect(target.skills.get("red:web:sqli")?.autoinvoke).toBeUndefined()
+    expect(String(target.skills.get("red:web:sqli")?.path)).toBe("skill://red:web:sqli/SKILL.md")
   })
 
   test("does not replace a skill with the same ID", () => {
-    const target = editor(["offensive-sqli"])
+    const target = editor(["red:web:sqli"])
     registerSkills(target.value, redSkills, { exclude: new Set() })
-    expect(target.skills.get("offensive-sqli")?.content).toBe("user")
+    expect(target.skills.get("red:web:sqli")?.content).toBe("user")
   })
 
-  test("leaving out a split skill leaves out its parts", () => {
-    const parent = parts[0].id.replace(/-part-\d+$/, "")
-    const selected = selectSkills(redSkills, { exclude: new Set([parent]) })
-    expect(selected.some((skill) => skill.id.startsWith(parent))).toBe(false)
-    expect(selected.length).toBeLessThan(redSkills.length)
+  test("leaving out a course leaves out its sections", () => {
+    const selected = selectSkills(redSkills, { exclude: new Set(["red:win:mitigations"]) })
+    expect(selected.some((skill) => skill.id.startsWith("red:win:mitigations"))).toBe(false)
+    expect(selected.some((skill) => skill.id.startsWith("red:win:boundaries:"))).toBe(true)
   })
 
-  test("categories keep only skills in those categories", () => {
+  test("areas keep only skills in those areas, and the overview", () => {
     const selected = selectSkills(redSkills, { exclude: new Set(), categories: new Set(["web"]) })
-    expect(selected.length).toBeGreaterThan(0)
-    for (const skill of selected) expect(skill.category).toBe("web")
+    expect(selected.length).toBe(17)
+    for (const skill of selected) expect(["web", "overview"]).toContain(skill.category)
+  })
+
+  test("claude-red's IDs map to the new names", () => {
+    expect(renamed["offensive-sqli"]).toBe("red:web:sqli")
+    expect(Object.keys(renamed).length).toBe(79)
+    for (const id of Object.values(renamed)) expect(listed.some((skill) => skill.id === id)).toBe(true)
   })
 })

@@ -7,9 +7,9 @@ type SkillEditor = Parameters<Parameters<Plugin.Context["skill"]["transform"]>[0
 const toInfo = Schema.decodeUnknownSync(Skill.Info)
 
 export interface Selection {
-  /** Skill IDs to leave out. Leaving out a split skill leaves out its parts too. */
+  /** Commands to leave out. Leaving out a course leaves out its sections too. */
   readonly exclude: ReadonlySet<string>
-  /** When set, only skills in these categories. */
+  /** When set, only skills in these areas (and the `/red` overview). */
   readonly categories?: ReadonlySet<string>
 }
 
@@ -38,11 +38,11 @@ export function selectSkills(skills: ReadonlyArray<RedSkill>, selection: Selecti
     (skill) =>
       !selection.exclude.has(skill.id) &&
       !selection.exclude.has(parentOf(skill.id)) &&
-      (selection.categories === undefined || selection.categories.has(skill.category)),
+      (selection.categories === undefined || selection.categories.has(skill.category) || skill.category === "overview"),
   )
 }
 
-/** `offensive-windows-boundaries-part-3` belongs to `offensive-windows-boundaries`. */
+/** `red:win:mitigations:stack:cookies` belongs to the course `red:win:mitigations`. */
 export function parentOf(id: string) {
-  return id.replace(/-part-\d+$/, "")
+  return id.split(":").slice(0, 3).join(":")
 }

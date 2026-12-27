@@ -1,7 +1,8 @@
 // Converts claude-red (https://github.com/SnailSploit/claude-red) at the commit pinned in upstream.json into this
-// plugin's skills: model-agnostic wording, a scope reminder, short list descriptions from summaries.json, and skills
-// too large for most models split into an index and parts. The output is deterministic: running it again at the same
-// commit changes nothing.
+// plugin's skills: model-agnostic wording, a scope reminder, hierarchical command names (`red:<area>:<topic>`) from
+// names.json, a syntax hint per command from hints.json, short list descriptions from summaries.json, and the long
+// courses split into one section per chapter as listed in sections.json. The output is deterministic: running it again
+// at the same commit changes nothing.
 //
 //   bun script/sync.ts                 download the pinned commit and convert it
 //   bun script/sync.ts --from <dir>    convert an already unpacked copy (offline)
@@ -12,15 +13,40 @@ import { mkdtemp, readdir, rm } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
-/** Skills larger than this are split into an index and parts. */
+/** A skill larger than this must be split into sections in sections.json. */
 const SPLIT_AT = 100_000
-/** The largest part, in characters: about 15k tokens, so a part fits a model with a 32k context. */
-const PART_MAX = 60_000
-/** How much of a split skill's opening sections its index keeps. */
-const INDEX_INTRO_MAX = 4_000
+/** The largest section, in characters: about 21k tokens, so a section fits a model with a 32k context. */
+const SECTION_MAX = 85_000
+/** Course headings every chapter has, left out of a section's description. */
+const BOILERPLATE = /^(Deliverables|Practical Exercises?|Key Takeaways|Discussion Questions|Context\b)/
+
+/** The syntax hint of a course section. */
+const SECTION_HINT = "[question or task]"
 
 const SCOPE =
   "> Use this only on systems you own or are explicitly authorised to test. If the scope or rules of engagement are unclear, ask before acting."
+
+/** The areas, in the order the overview lists them. Every command's second name segment must be one of them. */
+const AREAS: Record<string, string> = {
+  recon: "Reconnaissance",
+  web: "Web applications",
+  api: "APIs",
+  auth: "Authentication and tokens",
+  net: "Network",
+  crypto: "Cryptography and TLS",
+  ad: "Active Directory",
+  wifi: "Wi-Fi",
+  radio: "Bluetooth and radio",
+  device: "IoT and mobile devices",
+  cloud: "Cloud and containers",
+  supply: "Supply chain and CI/CD",
+  access: "Initial access and social engineering",
+  post: "Post-exploitation",
+  ops: "Red team operations",
+  ai: "AI and LLMs",
+  exploit: "Exploit development and fuzzing",
+  win: "Windows internals courses",
+}
 
 /**
  * Mentions of Claude that are facts about the outside world (a tool's probe list, a product in a table), not
@@ -32,32 +58,44 @@ const root = path.resolve(import.meta.dir, "..")
 const upstream: { repo: string; commit: string; committed: string } = await Bun.file(
   path.join(root, "upstream.json"),
 ).json()
+const names: Record<string, string> = await Bun.file(path.join(root, "names.json")).json()
 const summaries: Record<string, string> = await Bun.file(path.join(root, "summaries.json")).json()
+const hints: Record<string, [string, string]> = await Bun.file(path.join(root, "hints.json")).json()
+const sections: Record<string, Record<string, Section>> = await Bun.file(path.join(root, "sections.json")).json()
 
 const source = await sourceDir()
-const skills = (await readSkills(source)).flatMap(convert)
-checkSummaries(skills)
+const upstreamSkills = await readSkills(source)
+checkData(upstreamSkills)
+const converted = upstreamSkills.flatMap(convert)
+const skills = [overview(converted), ...converted]
 const changes = await writeSkills(skills)
 await Bun.write(path.join(root, "src/catalog.ts"), catalog(skills))
+await Bun.write(path.join(root, "COMMANDS.md"), commandsFile(converted))
 await Bun.write(path.join(root, "NOTICE"), notice(await Bun.file(path.join(source, "LICENSE")).text()))
 if (changes !== undefined) await Bun.write(path.join(root, "CHANGES.md"), changes)
 console.log(`${skills.length} skills from ${upstream.repo}@${upstream.commit.slice(0, 10)}`)
 
 interface Upstream {
+  /** claude-red's skill ID, such as `offensive-sqli`. */
   readonly id: string
-  readonly category: string
   readonly body: string
 }
 
 interface Converted {
+  /** The command name, such as `red:web:sqli`. */
   readonly id: string
   readonly name: string
+  /** The area: the second segment of the ID. */
   readonly category: string
   readonly description: string
-  /** False for parts: they stay out of the model's skill list, and the index names them. */
+  readonly hint?: string
+  /** False for course sections and the overview: they stay out of the model's skill list. */
   readonly autoinvoke: boolean
   readonly content: string
 }
+
+/** A course section: the heading its chapter starts with, or that and where to cut an oversized chapter in two. */
+type Section = string | { readonly start: string; readonly split: Record<string, string> }
 
 async function sourceDir() {
   const from = process.argv.indexOf("--from")
@@ -78,21 +116,25 @@ async function readSkills(dir: string): Promise<ReadonlyArray<Upstream>> {
     .toSorted()
   return Promise.all(
     files.map(async (file) => {
-      const parts = path.dirname(file).split(path.sep)
       const text = await Bun.file(path.join(dir, "Skills", file)).text()
-      return { id: parts[1], category: parts[0], body: text.replace(/^---\n[\s\S]*?\n---\n/, "") }
+      return { id: path.basename(path.dirname(file)), body: text.replace(/^---\n[\s\S]*?\n---\n/, "") }
     }),
   )
 }
 
 function convert(skill: Upstream): ReadonlyArray<Converted> {
+  const id = names[skill.id]
   const body = neutral(skill)
-  const title = body.match(/^# (.+)$/m)?.[1]?.trim() ?? skill.id
+  const title = body.match(/^# (.+)$/m)?.[1]?.trim() ?? id
   const rest = body.replace(/^[\s\S]*?^# .+\n/m, "").trim()
-  const content = `# ${title}\n\n${SCOPE}\n\n${rest}\n`
-  const base = { id: skill.id, name: title, category: skill.category, description: summaries[skill.id] ?? "" }
-  if (content.length <= SPLIT_AT) return [{ ...base, autoinvoke: true, content }]
-  return split(base, rest)
+  const [hint, example] = hints[id]
+  const base = { id, name: title, category: areaOf(id), description: summaries[id], hint }
+  const course = sections[id]
+  if (course !== undefined) return splitCourse(base, example, rest, course)
+  const content = render({ ...base, example, body: rest })
+  if (content.length > SPLIT_AT)
+    throw new Error(`${id} is ${content.length} characters: list its chapters in sections.json to split it`)
+  return [{ ...base, autoinvoke: true, content }]
 }
 
 /** Removes the parts of claude-red's template that address Claude, and checks nothing else does. */
@@ -113,91 +155,233 @@ function neutral(skill: Upstream) {
   return text
 }
 
-/** An index skill that lists the parts, and parts of at most PART_MAX characters cut at headings. */
-function split(base: Omit<Converted, "autoinvoke" | "content">, rest: string): ReadonlyArray<Converted> {
-  // The short sections at the start (claude-red's description, trigger phrases and instructions) go in the index.
-  const sections = rest.split(/^(?=## )/m).filter((section) => section.trim().length > 0)
-  const leading = sections.reduce(
-    (state, section) =>
-      state.done || state.length + section.length > INDEX_INTRO_MAX
-        ? { ...state, done: true }
-        : { count: state.count + 1, length: state.length + section.length, done: false },
-    { count: 0, length: 0, done: false },
-  ).count
-  const intro = sections.slice(0, leading).join("").trim()
-  const chunks = sections.slice(leading).flatMap((section) => fit(section, ["### ", "#### "]))
-  const groups = chunks.reduce<Array<Array<string>>>((all, chunk) => {
-    const last = all.at(-1)
-    if (last && last.join("").length + chunk.length <= PART_MAX) last.push(chunk)
-    else all.push([chunk])
-    return all
-  }, [])
-  const parts = groups.map((group, index) => {
-    const number = index + 1
-    const id = `${base.id}-part-${number}`
-    const covers = [...new Set(group.flatMap((chunk) => chunk.match(/^## (.+)$/m)?.[1]?.trim() ?? []))]
-    return {
-      ...base,
-      id,
-      name: `${base.name} (part ${number} of ${groups.length})`,
-      description: `Part ${number} of ${groups.length} of ${base.id}: ${truncate(covers.join("; "), 150)}`,
-      autoinvoke: false,
-      covers,
-      content:
-        `# ${base.name} (part ${number} of ${groups.length})\n\n${SCOPE}\n\n` +
-        `This is part ${number} of ${groups.length} of the \`${base.id}\` skill. Its index lists what each part covers.\n\n` +
-        `${group.join("").trim()}\n`,
-    }
-  })
-  const table = parts.map((part, index) => `| \`${part.id}\` | ${part.covers.join("; ") || `(continued from part ${index})`} |`)
-  const index = {
-    ...base,
-    autoinvoke: true,
-    content:
-      `# ${base.name}\n\n${SCOPE}\n\n${intro}\n\n## Parts\n\n` +
-      `This skill is split into ${parts.length} parts so that each fits in a model's context. Load only the part that ` +
-      `covers what you need, with the skill tool (for example \`${parts[0].id}\`), or run \`/${parts[0].id}\`.\n\n` +
-      `| Part | Covers |\n| --- | --- |\n${table.join("\n")}\n`,
-  }
-  return [index, ...parts.map(({ covers: _covers, ...part }) => part)]
+/**
+ * A skill's file: the syntax hint as frontmatter for the `skills` plugin, the title, the scope reminder, how to run it
+ * with what was typed after the command, then the body with its dollar signs protected from argument filling.
+ */
+function render(input: {
+  readonly id: string
+  readonly name: string
+  readonly hint?: string
+  readonly example?: string
+  readonly lead?: string
+  readonly body: string
+}) {
+  const usage = input.hint === undefined ? `/${input.id}` : `/${input.id} ${input.hint}`
+  const example = input.example === undefined ? "" : `, for example \`/${input.id} ${input.example}\``
+  return [
+    ...(input.hint === undefined ? [] : ["---", `argument-hint: ${JSON.stringify(input.hint)}`, "---"]),
+    `# ${input.name}`,
+    "",
+    SCOPE,
+    "",
+    `> Command: \`${usage}\`${example}. If no input follows, or it still reads as a placeholder, take the target from ` +
+      "the conversation, or ask for it and its scope. Input: $ARGUMENTS",
+    "",
+    ...(input.lead === undefined ? [] : [input.lead, ""]),
+    protect(input.body),
+    "",
+  ].join("\n")
 }
 
 /**
- * Cuts a section that is larger than PART_MAX at the next heading level down, then at blank lines outside code blocks.
- * Pieces after the first repeat the section's heading, marked as continued.
+ * The `skills` plugin fills `$ARGUMENTS`, `$0`..`$9` and reads `\$` as a literal `$` when a skill runs as a command.
+ * The skills' shell examples use `$1`, `awk '{print $5}'` and `\${{`, so those are escaped to come out unchanged.
  */
-function fit(section: string, levels: ReadonlyArray<string>): ReadonlyArray<string> {
-  if (section.length <= PART_MAX) return [section]
-  const heading = section.match(/^## (.+)$/m)?.[1]?.trim()
-  const level = levels[0]
-  const pieces = level
-    ? section.split(new RegExp(`^(?=${level})`, "m")).flatMap((piece) => fit(piece, levels.slice(1)))
-    : paragraphs(section)
-  const packed = pieces.reduce<Array<string>>((all, piece) => {
-    const last = all.at(-1)
-    if (last !== undefined && last.length + piece.length <= PART_MAX) all[all.length - 1] = last + piece
-    else all.push(piece)
-    return all
-  }, [])
-  return packed.map((piece, index) =>
-    index === 0 || heading === undefined || piece.startsWith("## ") ? piece : `## ${heading} (continued)\n\n${piece}`,
-  )
+function protect(body: string) {
+  return body.replace(/\\\$|\$(?=\d|ARGUMENTS\b)/g, (match) => (match === "\\$" ? "\\\\$" : "\\$"))
 }
 
-/** Splits text at blank lines that are not inside a fenced code block, into pieces of at most PART_MAX. */
-function paragraphs(text: string): ReadonlyArray<string> {
+/** A course: an index command with the chapters before the first section, and one command per chapter. */
+function splitCourse(
+  base: Omit<Converted, "autoinvoke" | "content">,
+  example: string,
+  rest: string,
+  course: Record<string, Section>,
+): ReadonlyArray<Converted> {
+  const chapters = cut(rest, "## ")
+  const starts = Object.entries(course)
+    .map(([name, section]) => {
+      const prefix = typeof section === "string" ? section : section.start
+      const found = chapters.flatMap((chapter, index) => (chapter.heading.startsWith(prefix) ? [index] : []))
+      if (found.length !== 1)
+        throw new Error(`${base.id}: section "${name}" must match one chapter heading starting "${prefix}"`)
+      return { name, section, index: found[0] }
+    })
+    .toSorted((a, b) => a.index - b.index)
+  const groups = starts.map((start, position) => ({
+    ...start,
+    chapters: chapters.slice(start.index, starts[position + 1]?.index ?? chapters.length),
+  }))
+  const parts = groups
+    .filter((group) => group.name !== "index")
+    .flatMap((group) => {
+      const text = group.chapters.map((chapter) => chapter.text).join("")
+      const title = group.chapters[0].heading
+      const pieces =
+        typeof group.section === "string"
+          ? [{ id: `${base.id}:${group.name}`, label: title, text }]
+          : splitChapter(base.id, group.name, group.section.split, text).map((piece) => ({
+              id: `${base.id}:${group.name}:${piece.name}`,
+              label: `${title} (${piece.name})`,
+              text: piece.text,
+            }))
+      return pieces.map((piece) => {
+        const covers = cut(piece.text, "### ").flatMap((sub) =>
+          sub.heading === "" || BOILERPLATE.test(sub.heading) ? [] : [sub.heading],
+        )
+        const content = render({
+          id: piece.id,
+          name: `${base.name}: ${piece.label}`,
+          hint: SECTION_HINT,
+          lead: `This is one section of the \`${base.id}\` course. Run \`/${base.id}\` for the list of its sections.`,
+          body: piece.text.trim(),
+        })
+        if (content.length > SECTION_MAX)
+          throw new Error(`${piece.id} is ${content.length} characters: split it in sections.json`)
+        return {
+          id: piece.id,
+          name: `${base.name}: ${piece.label}`,
+          category: base.category,
+          description: truncate(`${piece.label}: ${covers.join("; ")}`, 200),
+          hint: SECTION_HINT,
+          autoinvoke: false,
+          label: piece.label,
+          content,
+        }
+      })
+    })
+  const intro = chapters
+    .slice(0, starts[0].index)
+    .concat(groups.filter((group) => group.name === "index").flatMap((group) => group.chapters))
+    .map((chapter) => chapter.text)
+    .join("")
+    .trim()
+  const table = parts.map((part) => `| \`/${part.id}\` | ${part.label} |`)
+  const index = {
+    ...base,
+    autoinvoke: true,
+    content: render({
+      ...base,
+      example,
+      body:
+        `${intro}\n\n## Sections\n\n` +
+        `This course is split into one section per chapter so that each fits in a model's context. Load only the ` +
+        `section that covers what you need, with the skill tool (for example \`${parts[0].id}\`), or run its command.\n\n` +
+        `| Command | Covers |\n| --- | --- |\n${table.join("\n")}`,
+    }),
+  }
+  return [index, ...parts.map(({ label: _label, ...part }) => part)]
+}
+
+/** Cuts an oversized chapter in two or more at the `###` headings named in sections.json. */
+function splitChapter(id: string, name: string, split: Record<string, string>, text: string) {
+  const subs = cut(text, "### ")
+  const starts = Object.entries(split).map(([piece, prefix]) => {
+    const index = prefix === "" ? 0 : subs.findIndex((sub) => sub.heading.startsWith(prefix))
+    if (index === -1) throw new Error(`${id}:${name}: no "### ${prefix}" heading to split at`)
+    return { piece, index }
+  })
+  return starts.map((start, position) => ({
+    name: start.piece,
+    text: subs
+      .slice(start.index, starts[position + 1]?.index ?? subs.length)
+      .map((sub) => sub.text)
+      .join(""),
+  }))
+}
+
+/** Splits text at headings of one level that are outside fenced code blocks. Text before the first has heading "". */
+function cut(text: string, level: string) {
   const lines = text.split(/(?<=\n)/)
-  const result = lines.reduce(
+  const state = lines.reduce(
     (state, line) => {
-      const fenced = /^\s*(```|~~~)/.test(line) ? !state.fenced : state.fenced
-      const boundary = !state.fenced && line.trim() === "" && state.current.length > 0
-      if (boundary && state.current.length + line.length > PART_MAX * 0.9)
-        return { pieces: [...state.pieces, state.current + line], current: "", fenced }
-      return { pieces: state.pieces, current: state.current + line, fenced }
+      const fence = /^\s*(```|~~~)/.test(line)
+      if (!state.fenced && line.startsWith(level))
+        return { pieces: [...state.pieces, { heading: line.slice(level.length).trim(), text: line }], fenced: false }
+      const last = state.pieces[state.pieces.length - 1]
+      last.text += line
+      return { pieces: state.pieces, fenced: fence ? !state.fenced : state.fenced }
     },
-    { pieces: [] as Array<string>, current: "", fenced: false },
+    { pieces: [{ heading: "", text: "" }], fenced: false },
   )
-  return result.current.length > 0 ? [...result.pieces, result.current] : result.pieces
+  return state.pieces.filter((piece) => piece.heading !== "" || piece.text.trim() !== "")
+}
+
+/** `/red`: every command by area, for the user. */
+function overview(all: ReadonlyArray<Converted>): Converted {
+  return {
+    id: "red",
+    name: "Red skills: command overview",
+    category: "overview",
+    description: "Lists every red skill command by area, with its syntax",
+    hint: "[area]",
+    autoinvoke: false,
+    content: render({
+      id: "red",
+      name: "Red skills: command overview",
+      hint: "[area]",
+      example: "web",
+      lead:
+        "Show the user the overview below as it is. If an area was given as input, show only that area's tables. " +
+        "Do not run anything.",
+      body: commandTables(all),
+    }),
+  }
+}
+
+function commandsFile(all: ReadonlyArray<Converted>) {
+  return [
+    "# Red skill commands",
+    "",
+    "Generated by `script/sync.ts`. Do not edit by hand.",
+    "",
+    commandTables(all),
+    "",
+  ].join("\n")
+}
+
+function commandTables(all: ReadonlyArray<Converted>) {
+  const intro = [
+    "Commands are named `/red:<area>:<topic>`: type `/red:<area>:` to list one area. Long courses have one command per",
+    "chapter, `/red:<area>:<course>:<section>`. Arguments in `<>` are needed and those in `[]` are optional; the skill",
+    "asks for anything missing.",
+  ].join("\n")
+  const areas = Object.entries(AREAS).map(([area, title]) => {
+    const order = Object.values(names)
+    const top = all
+      .filter((skill) => skill.category === area && skill.autoinvoke)
+      .toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+    const parts = top.flatMap((course) => all.filter((skill) => !skill.autoinvoke && parentOf(skill.id) === course.id))
+    const rows = top.map((skill) => `| \`/${skill.id}\` | \`${skill.hint}\` | ${skill.description} |`)
+    const sectionRows = parts.map((skill) => `| \`/${skill.id}\` | ${skill.description.replace(/\|/g, "\\|")} |`)
+    return [
+      `## ${title} (\`red:${area}\`)`,
+      "",
+      "| Command | Syntax | Covers |",
+      "| --- | --- | --- |",
+      ...rows,
+      ...(parts.length === 0
+        ? []
+        : [
+            "",
+            `### Course sections (syntax \`${SECTION_HINT}\`)`,
+            "",
+            "| Command | Covers |",
+            "| --- | --- |",
+            ...sectionRows,
+          ]),
+    ].join("\n")
+  })
+  return [intro, ...areas].join("\n\n")
+}
+
+function parentOf(id: string) {
+  return id.split(":").slice(0, 3).join(":")
+}
+
+function areaOf(id: string) {
+  return id.split(":")[1]
 }
 
 function truncate(text: string, max: number) {
@@ -205,20 +389,39 @@ function truncate(text: string, max: number) {
   return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`
 }
 
-/** Every top-level skill needs a one-line summary for the model's skill list, and every summary a skill. */
-function checkSummaries(all: ReadonlyArray<Converted>) {
-  const ids = new Set(all.filter((skill) => skill.autoinvoke).map((skill) => skill.id))
-  const missing = [...ids].filter((id) => !(id in summaries))
-  const stale = Object.keys(summaries).filter((id) => !ids.has(id))
-  if (missing.length > 0 || stale.length > 0)
-    throw new Error(
-      [
-        missing.length > 0 ? `Add a summary to summaries.json for: ${missing.join(", ")}` : "",
-        stale.length > 0 ? `Remove summaries for skills claude-red no longer has: ${stale.join(", ")}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    )
+/** Every claude-red skill needs a name, and every name a hint and a summary; nothing may be left over. */
+function checkData(all: ReadonlyArray<Upstream>) {
+  const ids = all.map((skill) => skill.id)
+  const mapped = ids.flatMap((id) => names[id] ?? [])
+  const problems = [
+    ...ids.filter((id) => names[id] === undefined).map((id) => `Add a command name to names.json for ${id}`),
+    ...Object.keys(names)
+      .filter((id) => !ids.includes(id))
+      .map((id) => `Remove ${id} from names.json: claude-red no longer has it`),
+    ...mapped
+      .filter((id) => !/^red:[a-z0-9]+:[a-z0-9-]+$/.test(id) || AREAS[areaOf(id)] === undefined)
+      .map((id) => `${id} in names.json must be red:<area>:<topic> with an area listed in AREAS`),
+    ...mapped.filter((id, index) => mapped.indexOf(id) !== index).map((id) => `${id} is used twice in names.json`),
+    ...mapped
+      .filter((id) => hints[id] === undefined)
+      .map((id) => `Add a syntax hint and example to hints.json for ${id}`),
+    ...mapped.filter((id) => summaries[id] === undefined).map((id) => `Add a summary to summaries.json for ${id}`),
+    ...[...Object.keys(hints), ...Object.keys(summaries), ...Object.keys(sections)]
+      .filter((id) => !mapped.includes(id))
+      .map((id) => `Remove ${id} from hints.json, summaries.json or sections.json: no skill has that name`),
+  ]
+  if (problems.length > 0) throw new Error([...new Set(problems)].join("\n"))
+}
+
+/** Where a skill's file lives: `red:win:mitigations:stack:cookies` is `win/mitigations/stack/cookies.md`. */
+function fileOf(id: string) {
+  return id === "red" ? "overview.md" : `${id.split(":").slice(1).join("/")}.md`
+}
+
+function idOf(file: string) {
+  const name = file.slice(0, -3)
+  if (name === "overview") return "red"
+  return name.includes("/") ? `red:${name.split("/").join(":")}` : name
 }
 
 /** Replaces src/skills with the converted skills and describes what changed since the last sync. */
@@ -226,13 +429,14 @@ async function writeSkills(all: ReadonlyArray<Converted>) {
   const dir = path.join(root, "src/skills")
   const before = new Map(
     await Promise.all(
-      (await readdir(dir).catch(() => [] as Array<string>))
+      (await readdir(dir, { recursive: true }).catch(() => [] as Array<string>))
+        .map((file) => file.split(path.sep).join("/"))
         .filter((file) => file.endsWith(".md"))
-        .map(async (file) => [file.slice(0, -3), await Bun.file(path.join(dir, file)).text()] as const),
+        .map(async (file) => [idOf(file), await Bun.file(path.join(dir, file)).text()] as const),
     ),
   )
   await rm(dir, { recursive: true, force: true })
-  await Promise.all(all.map((skill) => Bun.write(path.join(dir, `${skill.id}.md`), skill.content)))
+  await Promise.all(all.map((skill) => Bun.write(path.join(dir, fileOf(skill.id)), skill.content)))
   const after = new Map(all.map((skill) => [skill.id, skill.content] as const))
   const added = [...after.keys()].filter((id) => !before.has(id))
   const removed = [...before.keys()].filter((id) => !after.has(id))
@@ -253,22 +457,23 @@ async function writeSkills(all: ReadonlyArray<Converted>) {
 }
 
 function catalog(all: ReadonlyArray<Converted>) {
-  const name = (id: string) => id.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
+  const name = (id: string) => id.replace(/[:-]([a-z0-9])/g, (_, char: string) => char.toUpperCase())
   return [
     `// Generated by script/sync.ts from ${upstream.repo} at ${upstream.commit}. Do not edit by hand.`,
     "",
     '/// <reference path="./markdown.d.ts" />',
     "",
-    ...all.map((skill) => `import ${name(skill.id)} from "./skills/${skill.id}.md" with { type: "text" }`),
+    ...all.map((skill) => `import ${name(skill.id)} from "./skills/${fileOf(skill.id)}" with { type: "text" }`),
     "",
     "export interface RedSkill {",
+    "  /** The command name, such as `red:web:sqli`. */",
     "  readonly id: string",
     "  readonly name: string",
-    "  /** claude-red's category folder, such as `web` or `wireless`. */",
+    "  /** The area, such as `web` or `wifi`, or `overview` for `/red`. */",
     "  readonly category: string",
     "  /** What the model reads to decide when to load the skill. */",
     "  readonly description: string",
-    "  /** False for the parts of a split skill: the model finds them through the skill's index. */",
+    "  /** False for course sections and the overview: they stay out of the model's skill list. */",
     "  readonly autoinvoke: boolean",
     "  readonly content: string",
     "}",
@@ -280,6 +485,11 @@ function catalog(all: ReadonlyArray<Converted>) {
     ),
     "]",
     "",
+    "/** claude-red's skill IDs, which were the command names before the red:<area>:<topic> names, and the command each became. */",
+    "export const renamed: Readonly<Record<string, string>> = {",
+    ...Object.entries(names).map(([old, id]) => `  ${JSON.stringify(old)}: ${JSON.stringify(id)},`),
+    "}",
+    "",
   ].join("\n")
 }
 
@@ -287,7 +497,8 @@ function notice(license: string) {
   return [
     `The skills in src/skills are converted from claude-red (https://github.com/${upstream.repo}),`,
     `commit ${upstream.commit} (${upstream.committed}), by script/sync.ts: wording addressed to Claude removed, a scope`,
-    "reminder added, and skills too large for most models split into an index and parts. claude-red's licence follows.",
+    "reminder and a syntax hint added, the skills renamed into red:<area>:<topic> commands, and the long courses split",
+    "into one section per chapter. claude-red's licence follows.",
     "",
     license.trim(),
     "",
