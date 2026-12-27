@@ -1,6 +1,7 @@
 The skills in src/skills are converted from claude-red (https://github.com/SnailSploit/claude-red),
 commit 6196ba7464662de34e8744d359f175d1a7bca530 (2026-11-17), by script/sync.ts: wording addressed to Claude removed, a scope
-reminder added, and skills too large for most models split into an index and parts. claude-red's licence follows.
+reminder and a syntax hint added, the skills renamed into red:<area>:<topic> commands, and the long courses split
+into one section per chapter. claude-red's licence follows.
 
 MIT License
 

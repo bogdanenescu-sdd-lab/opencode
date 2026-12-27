@@ -2,258 +2,338 @@
 
 /// <reference path="./markdown.d.ts" />
 
-import offensiveActiveDirectory from "./skills/offensive-active-directory.md" with { type: "text" }
-import offensiveNetexec from "./skills/offensive-netexec.md" with { type: "text" }
-import offensiveAiSecurity from "./skills/offensive-ai-security.md" with { type: "text" }
-import offensiveApiAbuse from "./skills/offensive-api-abuse.md" with { type: "text" }
-import offensiveApiSecurity from "./skills/offensive-api-security.md" with { type: "text" }
-import offensiveJwt from "./skills/offensive-jwt.md" with { type: "text" }
-import offensiveOauth from "./skills/offensive-oauth.md" with { type: "text" }
-import offensiveCicdPipeline from "./skills/offensive-cicd-pipeline.md" with { type: "text" }
-import offensiveCicdSecrets from "./skills/offensive-cicd-secrets.md" with { type: "text" }
-import offensiveCloud from "./skills/offensive-cloud.md" with { type: "text" }
-import offensiveContainerEscape from "./skills/offensive-container-escape.md" with { type: "text" }
-import offensiveK8sAttacks from "./skills/offensive-k8s-attacks.md" with { type: "text" }
-import offensiveCryptoAttacks from "./skills/offensive-crypto-attacks.md" with { type: "text" }
-import offensiveTlsAttacks from "./skills/offensive-tls-attacks.md" with { type: "text" }
-import offensiveBasicExploitation from "./skills/offensive-basic-exploitation.md" with { type: "text" }
-import offensiveBasicExploitationPart1 from "./skills/offensive-basic-exploitation-part-1.md" with { type: "text" }
-import offensiveBasicExploitationPart2 from "./skills/offensive-basic-exploitation-part-2.md" with { type: "text" }
-import offensiveBasicExploitationPart3 from "./skills/offensive-basic-exploitation-part-3.md" with { type: "text" }
-import offensiveBasicExploitationPart4 from "./skills/offensive-basic-exploitation-part-4.md" with { type: "text" }
-import offensiveBasicExploitationPart5 from "./skills/offensive-basic-exploitation-part-5.md" with { type: "text" }
-import offensiveBasicExploitationPart6 from "./skills/offensive-basic-exploitation-part-6.md" with { type: "text" }
-import offensiveBasicExploitationPart7 from "./skills/offensive-basic-exploitation-part-7.md" with { type: "text" }
-import offensiveBasicExploitationPart8 from "./skills/offensive-basic-exploitation-part-8.md" with { type: "text" }
-import offensiveCrashAnalysis from "./skills/offensive-crash-analysis.md" with { type: "text" }
-import offensiveCrashAnalysisPart1 from "./skills/offensive-crash-analysis-part-1.md" with { type: "text" }
-import offensiveCrashAnalysisPart2 from "./skills/offensive-crash-analysis-part-2.md" with { type: "text" }
-import offensiveCrashAnalysisPart3 from "./skills/offensive-crash-analysis-part-3.md" with { type: "text" }
-import offensiveCrashAnalysisPart4 from "./skills/offensive-crash-analysis-part-4.md" with { type: "text" }
-import offensiveCrashAnalysisPart5 from "./skills/offensive-crash-analysis-part-5.md" with { type: "text" }
-import offensiveCrashAnalysisPart6 from "./skills/offensive-crash-analysis-part-6.md" with { type: "text" }
-import offensiveCrashAnalysisPart7 from "./skills/offensive-crash-analysis-part-7.md" with { type: "text" }
-import offensiveCrashAnalysisPart8 from "./skills/offensive-crash-analysis-part-8.md" with { type: "text" }
-import offensiveCrashAnalysisPart9 from "./skills/offensive-crash-analysis-part-9.md" with { type: "text" }
-import offensiveExploitDevCourse from "./skills/offensive-exploit-dev-course.md" with { type: "text" }
-import offensiveExploitDevelopment from "./skills/offensive-exploit-development.md" with { type: "text" }
-import offensiveMitigations from "./skills/offensive-mitigations.md" with { type: "text" }
-import offensiveToctou from "./skills/offensive-toctou.md" with { type: "text" }
-import offensiveAntiForensics from "./skills/offensive-anti-forensics.md" with { type: "text" }
-import offensiveC2Frameworks from "./skills/offensive-c2-frameworks.md" with { type: "text" }
-import offensiveBugIdentification from "./skills/offensive-bug-identification.md" with { type: "text" }
-import offensiveFuzzingCourse from "./skills/offensive-fuzzing-course.md" with { type: "text" }
-import offensiveFuzzing from "./skills/offensive-fuzzing.md" with { type: "text" }
-import offensiveVulnClasses from "./skills/offensive-vuln-classes.md" with { type: "text" }
-import offensiveAdvancedRedteam from "./skills/offensive-advanced-redteam.md" with { type: "text" }
-import offensiveEdrEvasion from "./skills/offensive-edr-evasion.md" with { type: "text" }
-import offensiveInitialAccess from "./skills/offensive-initial-access.md" with { type: "text" }
-import offensiveKeyloggerArch from "./skills/offensive-keylogger-arch.md" with { type: "text" }
-import offensiveShellcode from "./skills/offensive-shellcode.md" with { type: "text" }
-import offensiveWindowsBoundaries from "./skills/offensive-windows-boundaries.md" with { type: "text" }
-import offensiveWindowsBoundariesPart1 from "./skills/offensive-windows-boundaries-part-1.md" with { type: "text" }
-import offensiveWindowsBoundariesPart2 from "./skills/offensive-windows-boundaries-part-2.md" with { type: "text" }
-import offensiveWindowsBoundariesPart3 from "./skills/offensive-windows-boundaries-part-3.md" with { type: "text" }
-import offensiveWindowsBoundariesPart4 from "./skills/offensive-windows-boundaries-part-4.md" with { type: "text" }
-import offensiveWindowsBoundariesPart5 from "./skills/offensive-windows-boundaries-part-5.md" with { type: "text" }
-import offensiveWindowsBoundariesPart6 from "./skills/offensive-windows-boundaries-part-6.md" with { type: "text" }
-import offensiveWindowsBoundariesPart7 from "./skills/offensive-windows-boundaries-part-7.md" with { type: "text" }
-import offensiveWindowsBoundariesPart8 from "./skills/offensive-windows-boundaries-part-8.md" with { type: "text" }
-import offensiveWindowsBoundariesPart9 from "./skills/offensive-windows-boundaries-part-9.md" with { type: "text" }
-import offensiveWindowsBoundariesPart10 from "./skills/offensive-windows-boundaries-part-10.md" with { type: "text" }
-import offensiveWindowsBoundariesPart11 from "./skills/offensive-windows-boundaries-part-11.md" with { type: "text" }
-import offensiveWindowsBoundariesPart12 from "./skills/offensive-windows-boundaries-part-12.md" with { type: "text" }
-import offensiveWindowsMitigations from "./skills/offensive-windows-mitigations.md" with { type: "text" }
-import offensiveWindowsMitigationsPart1 from "./skills/offensive-windows-mitigations-part-1.md" with { type: "text" }
-import offensiveWindowsMitigationsPart2 from "./skills/offensive-windows-mitigations-part-2.md" with { type: "text" }
-import offensiveWindowsMitigationsPart3 from "./skills/offensive-windows-mitigations-part-3.md" with { type: "text" }
-import offensiveWindowsMitigationsPart4 from "./skills/offensive-windows-mitigations-part-4.md" with { type: "text" }
-import offensiveWindowsMitigationsPart5 from "./skills/offensive-windows-mitigations-part-5.md" with { type: "text" }
-import offensiveWindowsMitigationsPart6 from "./skills/offensive-windows-mitigations-part-6.md" with { type: "text" }
-import offensiveWindowsMitigationsPart7 from "./skills/offensive-windows-mitigations-part-7.md" with { type: "text" }
-import offensiveWindowsMitigationsPart8 from "./skills/offensive-windows-mitigations-part-8.md" with { type: "text" }
-import offensiveWindowsMitigationsPart9 from "./skills/offensive-windows-mitigations-part-9.md" with { type: "text" }
-import offensiveWindowsMitigationsPart10 from "./skills/offensive-windows-mitigations-part-10.md" with { type: "text" }
-import offensiveWindowsMitigationsPart11 from "./skills/offensive-windows-mitigations-part-11.md" with { type: "text" }
-import offensiveWindowsMitigationsPart12 from "./skills/offensive-windows-mitigations-part-12.md" with { type: "text" }
-import offensiveIot from "./skills/offensive-iot.md" with { type: "text" }
-import offensiveMobile from "./skills/offensive-mobile.md" with { type: "text" }
-import offensiveNetworkAttacks from "./skills/offensive-network-attacks.md" with { type: "text" }
-import offensiveDataExfiltration from "./skills/offensive-data-exfiltration.md" with { type: "text" }
-import offensiveLateralMovement from "./skills/offensive-lateral-movement.md" with { type: "text" }
-import offensivePersistence from "./skills/offensive-persistence.md" with { type: "text" }
-import offensiveLinuxPrivesc from "./skills/offensive-linux-privesc.md" with { type: "text" }
-import offensiveWindowsPrivesc from "./skills/offensive-windows-privesc.md" with { type: "text" }
-import offensiveOsintMethodology from "./skills/offensive-osint-methodology.md" with { type: "text" }
-import offensiveOsint from "./skills/offensive-osint.md" with { type: "text" }
-import offensivePhishing from "./skills/offensive-phishing.md" with { type: "text" }
-import offensiveSocialEngineering from "./skills/offensive-social-engineering.md" with { type: "text" }
-import offensiveDependencyConfusion from "./skills/offensive-dependency-confusion.md" with { type: "text" }
-import offensiveSupplyChain from "./skills/offensive-supply-chain.md" with { type: "text" }
-import offensiveFastChecking from "./skills/offensive-fast-checking.md" with { type: "text" }
-import offensiveReporting from "./skills/offensive-reporting.md" with { type: "text" }
-import offensiveBusinessLogic from "./skills/offensive-business-logic.md" with { type: "text" }
-import offensiveDeserialization from "./skills/offensive-deserialization.md" with { type: "text" }
-import offensiveFileUpload from "./skills/offensive-file-upload.md" with { type: "text" }
-import offensiveGraphql from "./skills/offensive-graphql.md" with { type: "text" }
-import offensiveIdor from "./skills/offensive-idor.md" with { type: "text" }
-import offensiveOpenRedirect from "./skills/offensive-open-redirect.md" with { type: "text" }
-import offensiveParameterPollution from "./skills/offensive-parameter-pollution.md" with { type: "text" }
-import offensiveRaceCondition from "./skills/offensive-race-condition.md" with { type: "text" }
-import offensiveRce from "./skills/offensive-rce.md" with { type: "text" }
-import offensiveRequestSmuggling from "./skills/offensive-request-smuggling.md" with { type: "text" }
-import offensiveSqli from "./skills/offensive-sqli.md" with { type: "text" }
-import offensiveSsrf from "./skills/offensive-ssrf.md" with { type: "text" }
-import offensiveSsti from "./skills/offensive-ssti.md" with { type: "text" }
-import offensiveWafBypass from "./skills/offensive-waf-bypass.md" with { type: "text" }
-import offensiveXss from "./skills/offensive-xss.md" with { type: "text" }
-import offensiveXxe from "./skills/offensive-xxe.md" with { type: "text" }
-import offensiveBluetoothBle from "./skills/offensive-bluetooth-ble.md" with { type: "text" }
-import offensiveBluetoothClassic from "./skills/offensive-bluetooth-classic.md" with { type: "text" }
-import offensiveDeauthDisassoc from "./skills/offensive-deauth-disassoc.md" with { type: "text" }
-import offensiveEvilTwin from "./skills/offensive-evil-twin.md" with { type: "text" }
-import offensiveKrackFragattacks from "./skills/offensive-krack-fragattacks.md" with { type: "text" }
-import offensiveLorawanSubGhz from "./skills/offensive-lorawan-sub-ghz.md" with { type: "text" }
-import offensiveWifiRecon from "./skills/offensive-wifi-recon.md" with { type: "text" }
-import offensiveWifi from "./skills/offensive-wifi.md" with { type: "text" }
-import offensiveWpaEnterprise from "./skills/offensive-wpa-enterprise.md" with { type: "text" }
-import offensiveWpa2Psk from "./skills/offensive-wpa2-psk.md" with { type: "text" }
-import offensiveWpa3Sae from "./skills/offensive-wpa3-sae.md" with { type: "text" }
-import offensiveWps from "./skills/offensive-wps.md" with { type: "text" }
-import offensiveZWave from "./skills/offensive-z-wave.md" with { type: "text" }
-import offensiveZigbeeThreadMatter from "./skills/offensive-zigbee-thread-matter.md" with { type: "text" }
+import red from "./skills/overview.md" with { type: "text" }
+import redAdAttacks from "./skills/ad/attacks.md" with { type: "text" }
+import redAdNetexec from "./skills/ad/netexec.md" with { type: "text" }
+import redAiLlm from "./skills/ai/llm.md" with { type: "text" }
+import redApiAbuse from "./skills/api/abuse.md" with { type: "text" }
+import redApiSecurity from "./skills/api/security.md" with { type: "text" }
+import redAuthJwt from "./skills/auth/jwt.md" with { type: "text" }
+import redAuthOauth from "./skills/auth/oauth.md" with { type: "text" }
+import redSupplyCicd from "./skills/supply/cicd.md" with { type: "text" }
+import redSupplyCicdSecrets from "./skills/supply/cicd-secrets.md" with { type: "text" }
+import redCloudAttacks from "./skills/cloud/attacks.md" with { type: "text" }
+import redCloudContainerEscape from "./skills/cloud/container-escape.md" with { type: "text" }
+import redCloudK8s from "./skills/cloud/k8s.md" with { type: "text" }
+import redCryptoImpl from "./skills/crypto/impl.md" with { type: "text" }
+import redCryptoTls from "./skills/crypto/tls.md" with { type: "text" }
+import redExploitBasics from "./skills/exploit/basics.md" with { type: "text" }
+import redExploitBasicsStack from "./skills/exploit/basics/stack.md" with { type: "text" }
+import redExploitBasicsRop from "./skills/exploit/basics/rop.md" with { type: "text" }
+import redExploitBasicsHeap from "./skills/exploit/basics/heap.md" with { type: "text" }
+import redExploitBasicsHeapModern from "./skills/exploit/basics/heap-modern.md" with { type: "text" }
+import redExploitBasicsFormatString from "./skills/exploit/basics/format-string.md" with { type: "text" }
+import redExploitBasicsLogic from "./skills/exploit/basics/logic.md" with { type: "text" }
+import redExploitBasicsInteger from "./skills/exploit/basics/integer.md" with { type: "text" }
+import redExploitBasicsCapstone from "./skills/exploit/basics/capstone.md" with { type: "text" }
+import redExploitCrash from "./skills/exploit/crash.md" with { type: "text" }
+import redExploitCrashDebuggerBasics from "./skills/exploit/crash/debugger/basics.md" with { type: "text" }
+import redExploitCrashDebuggerAdvanced from "./skills/exploit/crash/debugger/advanced.md" with { type: "text" }
+import redExploitCrashAsan from "./skills/exploit/crash/asan.md" with { type: "text" }
+import redExploitCrashExploitability from "./skills/exploit/crash/exploitability.md" with { type: "text" }
+import redExploitCrashReachability from "./skills/exploit/crash/reachability.md" with { type: "text" }
+import redExploitCrashDedup from "./skills/exploit/crash/dedup.md" with { type: "text" }
+import redExploitCrashPoc from "./skills/exploit/crash/poc.md" with { type: "text" }
+import redExploitCrashCapstone from "./skills/exploit/crash/capstone.md" with { type: "text" }
+import redExploitCourse from "./skills/exploit/course.md" with { type: "text" }
+import redExploitDev from "./skills/exploit/dev.md" with { type: "text" }
+import redExploitMitigations from "./skills/exploit/mitigations.md" with { type: "text" }
+import redExploitToctou from "./skills/exploit/toctou.md" with { type: "text" }
+import redPostAntiForensics from "./skills/post/anti-forensics.md" with { type: "text" }
+import redOpsC2 from "./skills/ops/c2.md" with { type: "text" }
+import redExploitBugHunting from "./skills/exploit/bug-hunting.md" with { type: "text" }
+import redExploitFuzzingCourse from "./skills/exploit/fuzzing-course.md" with { type: "text" }
+import redExploitFuzzing from "./skills/exploit/fuzzing.md" with { type: "text" }
+import redExploitVulnClasses from "./skills/exploit/vuln-classes.md" with { type: "text" }
+import redOpsRedteam from "./skills/ops/redteam.md" with { type: "text" }
+import redOpsEdrEvasion from "./skills/ops/edr-evasion.md" with { type: "text" }
+import redAccessInitial from "./skills/access/initial.md" with { type: "text" }
+import redOpsKeylogger from "./skills/ops/keylogger.md" with { type: "text" }
+import redExploitShellcode from "./skills/exploit/shellcode.md" with { type: "text" }
+import redWinBoundaries from "./skills/win/boundaries.md" with { type: "text" }
+import redWinBoundariesRecon from "./skills/win/boundaries/recon.md" with { type: "text" }
+import redWinBoundariesAmsiWindows from "./skills/win/boundaries/amsi/windows.md" with { type: "text" }
+import redWinBoundariesAmsiLinux from "./skills/win/boundaries/amsi/linux.md" with { type: "text" }
+import redWinBoundariesPpl from "./skills/win/boundaries/ppl.md" with { type: "text" }
+import redWinBoundariesSandbox from "./skills/win/boundaries/sandbox.md" with { type: "text" }
+import redWinBoundariesWdac from "./skills/win/boundaries/wdac.md" with { type: "text" }
+import redWinBoundariesEtwBypass from "./skills/win/boundaries/etw/bypass.md" with { type: "text" }
+import redWinBoundariesEtwDriverIoctl from "./skills/win/boundaries/etw/driver-ioctl.md" with { type: "text" }
+import redWinBoundariesCapstone from "./skills/win/boundaries/capstone.md" with { type: "text" }
+import redWinBoundariesRedirectionGuard from "./skills/win/boundaries/redirection-guard.md" with { type: "text" }
+import redWinBoundariesAppIsolation from "./skills/win/boundaries/app-isolation.md" with { type: "text" }
+import redWinMitigations from "./skills/win/mitigations.md" with { type: "text" }
+import redWinMitigationsDepAslr from "./skills/win/mitigations/dep-aslr.md" with { type: "text" }
+import redWinMitigationsStackCookies from "./skills/win/mitigations/stack/cookies.md" with { type: "text" }
+import redWinMitigationsStackExploitation from "./skills/win/mitigations/stack/exploitation.md" with { type: "text" }
+import redWinMitigationsCfi from "./skills/win/mitigations/cfi.md" with { type: "text" }
+import redWinMitigationsHeap from "./skills/win/mitigations/heap.md" with { type: "text" }
+import redWinMitigationsVbsInternals from "./skills/win/mitigations/vbs/internals.md" with { type: "text" }
+import redWinMitigationsVbsLab from "./skills/win/mitigations/vbs/lab.md" with { type: "text" }
+import redWinMitigationsTesting from "./skills/win/mitigations/testing.md" with { type: "text" }
+import redWinMitigationsCapstone from "./skills/win/mitigations/capstone.md" with { type: "text" }
+import redWinMitigationsClfs from "./skills/win/mitigations/clfs.md" with { type: "text" }
+import redWinMitigationsOther from "./skills/win/mitigations/other.md" with { type: "text" }
+import redDeviceIot from "./skills/device/iot.md" with { type: "text" }
+import redDeviceMobile from "./skills/device/mobile.md" with { type: "text" }
+import redNetAttacks from "./skills/net/attacks.md" with { type: "text" }
+import redPostExfil from "./skills/post/exfil.md" with { type: "text" }
+import redPostLateral from "./skills/post/lateral.md" with { type: "text" }
+import redPostPersistence from "./skills/post/persistence.md" with { type: "text" }
+import redPostPrivescLinux from "./skills/post/privesc-linux.md" with { type: "text" }
+import redPostPrivescWindows from "./skills/post/privesc-windows.md" with { type: "text" }
+import redReconOsintMethod from "./skills/recon/osint-method.md" with { type: "text" }
+import redReconOsint from "./skills/recon/osint.md" with { type: "text" }
+import redAccessPhishing from "./skills/access/phishing.md" with { type: "text" }
+import redAccessSocial from "./skills/access/social.md" with { type: "text" }
+import redSupplyDepConfusion from "./skills/supply/dep-confusion.md" with { type: "text" }
+import redSupplyChain from "./skills/supply/chain.md" with { type: "text" }
+import redOpsQuickCheck from "./skills/ops/quick-check.md" with { type: "text" }
+import redOpsReport from "./skills/ops/report.md" with { type: "text" }
+import redWebBusinessLogic from "./skills/web/business-logic.md" with { type: "text" }
+import redWebDeserialization from "./skills/web/deserialization.md" with { type: "text" }
+import redWebFileUpload from "./skills/web/file-upload.md" with { type: "text" }
+import redWebGraphql from "./skills/web/graphql.md" with { type: "text" }
+import redWebIdor from "./skills/web/idor.md" with { type: "text" }
+import redWebOpenRedirect from "./skills/web/open-redirect.md" with { type: "text" }
+import redWebParamPollution from "./skills/web/param-pollution.md" with { type: "text" }
+import redWebRace from "./skills/web/race.md" with { type: "text" }
+import redWebRce from "./skills/web/rce.md" with { type: "text" }
+import redWebSmuggling from "./skills/web/smuggling.md" with { type: "text" }
+import redWebSqli from "./skills/web/sqli.md" with { type: "text" }
+import redWebSsrf from "./skills/web/ssrf.md" with { type: "text" }
+import redWebSsti from "./skills/web/ssti.md" with { type: "text" }
+import redWebWafBypass from "./skills/web/waf-bypass.md" with { type: "text" }
+import redWebXss from "./skills/web/xss.md" with { type: "text" }
+import redWebXxe from "./skills/web/xxe.md" with { type: "text" }
+import redRadioBle from "./skills/radio/ble.md" with { type: "text" }
+import redRadioBtClassic from "./skills/radio/bt-classic.md" with { type: "text" }
+import redWifiDeauth from "./skills/wifi/deauth.md" with { type: "text" }
+import redWifiEvilTwin from "./skills/wifi/evil-twin.md" with { type: "text" }
+import redWifiKrack from "./skills/wifi/krack.md" with { type: "text" }
+import redRadioLora from "./skills/radio/lora.md" with { type: "text" }
+import redWifiRecon from "./skills/wifi/recon.md" with { type: "text" }
+import redWifiOverview from "./skills/wifi/overview.md" with { type: "text" }
+import redWifiEnterprise from "./skills/wifi/enterprise.md" with { type: "text" }
+import redWifiWpa2 from "./skills/wifi/wpa2.md" with { type: "text" }
+import redWifiWpa3 from "./skills/wifi/wpa3.md" with { type: "text" }
+import redWifiWps from "./skills/wifi/wps.md" with { type: "text" }
+import redRadioZwave from "./skills/radio/zwave.md" with { type: "text" }
+import redRadioZigbee from "./skills/radio/zigbee.md" with { type: "text" }
 
 export interface RedSkill {
+  /** The command name, such as `red:web:sqli`. */
   readonly id: string
   readonly name: string
-  /** claude-red's category folder, such as `web` or `wireless`. */
+  /** The area, such as `web` or `wifi`, or `overview` for `/red`. */
   readonly category: string
   /** What the model reads to decide when to load the skill. */
   readonly description: string
-  /** False for the parts of a split skill: the model finds them through the skill's index. */
+  /** False for course sections and the overview: they stay out of the model's skill list. */
   readonly autoinvoke: boolean
   readonly content: string
 }
 
 export const redSkills: ReadonlyArray<RedSkill> = [
-  { id: "offensive-active-directory", name: "Active Directory — Offensive Testing Methodology", category: "active-directory", description: "Active Directory attacks: BloodHound, Kerberoasting, relay, ADCS", autoinvoke: true, content: offensiveActiveDirectory },
-  { id: "offensive-netexec", name: "NetExec (nxc) — Reference Skill", category: "active-directory", description: "NetExec (nxc) for SMB/LDAP/WinRM/MSSQL enumeration and abuse", autoinvoke: true, content: offensiveNetexec },
-  { id: "offensive-ai-security", name: "AI Pentest", category: "ai", description: "AI/LLM testing: prompt injection, jailbreaks, model extraction", autoinvoke: true, content: offensiveAiSecurity },
-  { id: "offensive-api-abuse", name: "Offensive API Abuse and Advanced Exploitation", category: "api", description: "API business-logic abuse: call chaining, workflow manipulation", autoinvoke: true, content: offensiveApiAbuse },
-  { id: "offensive-api-security", name: "Offensive API Security Testing", category: "api", description: "REST/gRPC/WebSocket API testing, OWASP API Top 10", autoinvoke: true, content: offensiveApiSecurity },
-  { id: "offensive-jwt", name: "Android — check SharedPreferences", category: "auth", description: "JWT attacks: alg confusion, weak secrets, kid/jku injection", autoinvoke: true, content: offensiveJwt },
-  { id: "offensive-oauth", name: "OAuth Security Testing", category: "auth", description: "OAuth/OIDC attacks: redirect_uri bypass, state, PKCE, scopes", autoinvoke: true, content: offensiveOauth },
-  { id: "offensive-cicd-pipeline", name: "Offensive CI/CD Pipeline Exploitation", category: "cicd", description: "CI/CD pipeline attacks: Actions injection, runner abuse", autoinvoke: true, content: offensiveCicdPipeline },
-  { id: "offensive-cicd-secrets", name: "Offensive CI/CD Secrets Extraction", category: "cicd", description: "Extracting secrets from CI/CD platforms and vaults", autoinvoke: true, content: offensiveCicdSecrets },
-  { id: "offensive-cloud", name: "Cloud (AWS / Azure / GCP) — Offensive Testing Methodology", category: "cloud", description: "AWS/Azure/GCP attacks: credential harvest, enumeration, escalation", autoinvoke: true, content: offensiveCloud },
-  { id: "offensive-container-escape", name: "Container Escape and Breakout", category: "container", description: "Container escapes: privileged mounts, docker.sock, capabilities", autoinvoke: true, content: offensiveContainerEscape },
-  { id: "offensive-k8s-attacks", name: "Kubernetes Cluster Attacks", category: "container", description: "Kubernetes attacks: SA tokens, RBAC abuse, cluster takeover", autoinvoke: true, content: offensiveK8sAttacks },
-  { id: "offensive-crypto-attacks", name: "Cryptographic Implementation Attacks", category: "crypto", description: "Crypto implementation attacks: padding oracles, nonce reuse", autoinvoke: true, content: offensiveCryptoAttacks },
-  { id: "offensive-tls-attacks", name: "TLS/SSL Attacks and Misconfiguration Exploitation", category: "crypto", description: "TLS/SSL audits: downgrades, weak ciphers, cert validation", autoinvoke: true, content: offensiveTlsAttacks },
-  { id: "offensive-basic-exploitation", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled)", category: "exploit-dev", description: "Exploit basics: EIP/RIP control, ROP, ret2libc, ASLR/NX bypass", autoinvoke: true, content: offensiveBasicExploitation },
-  { id: "offensive-basic-exploitation-part-1", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 1 of 8)", category: "exploit-dev", description: "Part 1 of 8 of offensive-basic-exploitation: Day 1: Environment Setup and Stack Overflow Fundamentals", autoinvoke: false, content: offensiveBasicExploitationPart1 },
-  { id: "offensive-basic-exploitation-part-2", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 2 of 8)", category: "exploit-dev", description: "Part 2 of 8 of offensive-basic-exploitation: Day 2: Return-to-libc and Introduction to ROP", autoinvoke: false, content: offensiveBasicExploitationPart2 },
-  { id: "offensive-basic-exploitation-part-3", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 3 of 8)", category: "exploit-dev", description: "Part 3 of 8 of offensive-basic-exploitation: Day 3: Heap Exploitation Fundamentals", autoinvoke: false, content: offensiveBasicExploitationPart3 },
-  { id: "offensive-basic-exploitation-part-4", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 4 of 8)", category: "exploit-dev", description: "Part 4 of 8 of offensive-basic-exploitation: Day 4: Heap Exploitation Part 2 – Modern Techniques", autoinvoke: false, content: offensiveBasicExploitationPart4 },
-  { id: "offensive-basic-exploitation-part-5", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 5 of 8)", category: "exploit-dev", description: "Part 5 of 8 of offensive-basic-exploitation: Day 4: Heap Exploitation Part 2 – Modern Techniques (continued); Day 5: Format String Vulnerabilities", autoinvoke: false, content: offensiveBasicExploitationPart5 },
-  { id: "offensive-basic-exploitation-part-6", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 6 of 8)", category: "exploit-dev", description: "Part 6 of 8 of offensive-basic-exploitation: Day 6: Logic Bugs and Modern Exploit Primitives", autoinvoke: false, content: offensiveBasicExploitationPart6 },
-  { id: "offensive-basic-exploitation-part-7", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 7 of 8)", category: "exploit-dev", description: "Part 7 of 8 of offensive-basic-exploitation: Day 6: Logic Bugs and Modern Exploit Primitives (continued); Day 7: Integer Overflows and Putting It All Together", autoinvoke: false, content: offensiveBasicExploitationPart7 },
-  { id: "offensive-basic-exploitation-part-8", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled) (part 8 of 8)", category: "exploit-dev", description: "Part 8 of 8 of offensive-basic-exploitation: Capstone Project - The Exploitation Gauntlet", autoinvoke: false, content: offensiveBasicExploitationPart8 },
-  { id: "offensive-crash-analysis", name: "Week 4: Crash Analysis and Exploitability Assessment", category: "exploit-dev", description: "Crash triage: WinDbg/GDB, ASAN output, exploitability, root cause", autoinvoke: true, content: offensiveCrashAnalysis },
-  { id: "offensive-crash-analysis-part-1", name: "Week 4: Crash Analysis and Exploitability Assessment (part 1 of 9)", category: "exploit-dev", description: "Part 1 of 9 of offensive-crash-analysis: Overview", autoinvoke: false, content: offensiveCrashAnalysisPart1 },
-  { id: "offensive-crash-analysis-part-2", name: "Week 4: Crash Analysis and Exploitability Assessment (part 2 of 9)", category: "exploit-dev", description: "Part 2 of 9 of offensive-crash-analysis: Day 1: Debugger Fundamentals and Crash Dump Analysis", autoinvoke: false, content: offensiveCrashAnalysisPart2 },
-  { id: "offensive-crash-analysis-part-3", name: "Week 4: Crash Analysis and Exploitability Assessment (part 3 of 9)", category: "exploit-dev", description: "Part 3 of 9 of offensive-crash-analysis: Day 1: Debugger Fundamentals and Crash Dump Analysis (continued); Crash: stack_overflow", autoinvoke: false, content: offensiveCrashAnalysisPart3 },
-  { id: "offensive-crash-analysis-part-4", name: "Week 4: Crash Analysis and Exploitability Assessment (part 4 of 9)", category: "exploit-dev", description: "Part 4 of 9 of offensive-crash-analysis: Day 2: AddressSanitizer and Memory Error Classification; Bug: heap_overflow.c; Day 3: Exploitability Assessment with Automated Tools; What crashed?;…", autoinvoke: false, content: offensiveCrashAnalysisPart4 },
-  { id: "offensive-crash-analysis-part-5", name: "Week 4: Crash Analysis and Exploitability Assessment (part 5 of 9)", category: "exploit-dev", description: "Part 5 of 9 of offensive-crash-analysis: Initial classification; Exploitability Assessment; Summary; Unique Bug Classes (Clusters); Priority Crashes (EXPLOITABLE); Recommendations; Crash…", autoinvoke: false, content: offensiveCrashAnalysisPart5 },
-  { id: "offensive-crash-analysis-part-6", name: "Week 4: Crash Analysis and Exploitability Assessment (part 6 of 9)", category: "exploit-dev", description: "Part 6 of 9 of offensive-crash-analysis: Day 4: Reachability Analysis - Tracing Input to Crash; Reachability Analysis: HTTP Server Crash; Target Information; Input Source → Sink Path; Data…", autoinvoke: false, content: offensiveCrashAnalysisPart6 },
-  { id: "offensive-crash-analysis-part-7", name: "Week 4: Crash Analysis and Exploitability Assessment (part 7 of 9)", category: "exploit-dev", description: "Part 7 of 9 of offensive-crash-analysis: Day 5: Crash Deduplication and Corpus Minimization", autoinvoke: false, content: offensiveCrashAnalysisPart7 },
-  { id: "offensive-crash-analysis-part-8", name: "Week 4: Crash Analysis and Exploitability Assessment (part 8 of 9)", category: "exploit-dev", description: "Part 8 of 9 of offensive-crash-analysis: Day 6: Creating PoC Reproducers and Automation", autoinvoke: false, content: offensiveCrashAnalysisPart8 },
-  { id: "offensive-crash-analysis-part-9", name: "Week 4: Crash Analysis and Exploitability Assessment (part 9 of 9)", category: "exploit-dev", description: "Part 9 of 9 of offensive-crash-analysis: Capstone Project - The Crash Analysis Pipeline; Executive Summary; Methodology; Findings; Recommendations; Attachments", autoinvoke: false, content: offensiveCrashAnalysisPart9 },
-  { id: "offensive-exploit-dev-course", name: "Exploit Development", category: "exploit-dev", description: "Exploit development course roadmap, syllabus and labs", autoinvoke: true, content: offensiveExploitDevCourse },
-  { id: "offensive-exploit-development", name: "Exploit Development", category: "exploit-dev", description: "Exploit dev workflow: PoCs, pwntools/pwndbg, heap techniques", autoinvoke: true, content: offensiveExploitDevelopment },
-  { id: "offensive-mitigations", name: "Modern Kernel Exploit Mitigations", category: "exploit-dev", description: "Mitigation catalog and bypasses: ASLR, NX, RELRO, CFI, seccomp", autoinvoke: true, content: offensiveMitigations },
-  { id: "offensive-toctou", name: "TOCTOU — Time-of-Check / Time-of-Use Exploitation", category: "exploit-dev", description: "TOCTOU races in binaries, kernel, filesystem, web, containers", autoinvoke: true, content: offensiveToctou },
-  { id: "offensive-anti-forensics", name: "Offensive Anti-Forensics", category: "forensics", description: "Anti-forensics: log clearing, timestomping, artifact removal", autoinvoke: true, content: offensiveAntiForensics },
-  { id: "offensive-c2-frameworks", name: "Offensive C2 Frameworks", category: "forensics", description: "C2 frameworks: Cobalt Strike, Sliver, Mythic, tradecraft", autoinvoke: true, content: offensiveC2Frameworks },
-  { id: "offensive-bug-identification", name: "Bug Identification", category: "fuzzing", description: "Bug hunting: code review, taint analysis, dangerous functions", autoinvoke: true, content: offensiveBugIdentification },
-  { id: "offensive-fuzzing-course", name: "Week 2: Finding Vulnerabilities Through Fuzzing", category: "fuzzing", description: "Fuzzing course: corpus, AFL++/libFuzzer, triage, dedup", autoinvoke: true, content: offensiveFuzzingCourse },
-  { id: "offensive-fuzzing", name: "Offensive Fuzzing", category: "fuzzing", description: "Fuzzing: fuzzer choice, harnesses, corpus, coverage, triage", autoinvoke: true, content: offensiveFuzzing },
-  { id: "offensive-vuln-classes", name: "Week 1: Vulnerability Classes with Real-World Examples", category: "fuzzing", description: "Vulnerability classes: overflows, UAF, format strings, CVEs", autoinvoke: true, content: offensiveVulnClasses },
-  { id: "offensive-advanced-redteam", name: "Advanced Red Team Operations", category: "infrastructure", description: "Red team operations: scoping, C2 infrastructure, OPSEC", autoinvoke: true, content: offensiveAdvancedRedteam },
-  { id: "offensive-edr-evasion", name: "Endpoint Detection and Response", category: "infrastructure", description: "EDR evasion: unhooking, syscalls, injection, AMSI/ETW", autoinvoke: true, content: offensiveEdrEvasion },
-  { id: "offensive-initial-access", name: "Modern Initial Access", category: "infrastructure", description: "Initial access: phishing, exposed services, supply chain", autoinvoke: true, content: offensiveInitialAccess },
-  { id: "offensive-keylogger-arch", name: "Novel research", category: "infrastructure", description: "Keylogger architecture: hooks, ETW capture, user vs kernel", autoinvoke: true, content: offensiveKeyloggerArch },
-  { id: "offensive-shellcode", name: "Locate kernel32 Base Address", category: "infrastructure", description: "Shellcode: x86/x64 PIC, loaders, encoders, PE conversion", autoinvoke: true, content: offensiveShellcode },
-  { id: "offensive-windows-boundaries", name: "Week 7: Defeating Windows Security Boundaries", category: "infrastructure", description: "Windows security boundaries and attack surface (index of parts)", autoinvoke: true, content: offensiveWindowsBoundaries },
-  { id: "offensive-windows-boundaries-part-1", name: "Week 7: Defeating Windows Security Boundaries (part 1 of 12)", category: "infrastructure", description: "Part 1 of 12 of offensive-windows-boundaries: Day 1: Offensive Reconnaissance & Mitigation Fingerprinting", autoinvoke: false, content: offensiveWindowsBoundariesPart1 },
-  { id: "offensive-windows-boundaries-part-2", name: "Week 7: Defeating Windows Security Boundaries (part 2 of 12)", category: "infrastructure", description: "Part 2 of 12 of offensive-windows-boundaries: Day 1: Offensive Reconnaissance & Mitigation Fingerprinting (continued); Day 2: AMSI Bypass and Script-Based Attack Techniques", autoinvoke: false, content: offensiveWindowsBoundariesPart2 },
-  { id: "offensive-windows-boundaries-part-3", name: "Week 7: Defeating Windows Security Boundaries (part 3 of 12)", category: "infrastructure", description: "Part 3 of 12 of offensive-windows-boundaries: Day 2: AMSI Bypass and Script-Based Attack Techniques (continued)", autoinvoke: false, content: offensiveWindowsBoundariesPart3 },
-  { id: "offensive-windows-boundaries-part-4", name: "Week 7: Defeating Windows Security Boundaries (part 4 of 12)", category: "infrastructure", description: "Part 4 of 12 of offensive-windows-boundaries: Day 3: PPL Bypass and Protected Process Exploitation", autoinvoke: false, content: offensiveWindowsBoundariesPart4 },
-  { id: "offensive-windows-boundaries-part-5", name: "Week 7: Defeating Windows Security Boundaries (part 5 of 12)", category: "infrastructure", description: "Part 5 of 12 of offensive-windows-boundaries: Day 3: PPL Bypass and Protected Process Exploitation (continued)", autoinvoke: false, content: offensiveWindowsBoundariesPart5 },
-  { id: "offensive-windows-boundaries-part-6", name: "Week 7: Defeating Windows Security Boundaries (part 6 of 12)", category: "infrastructure", description: "Part 6 of 12 of offensive-windows-boundaries: Day 4: Sandbox, Integrity Level, and AppContainer", autoinvoke: false, content: offensiveWindowsBoundariesPart6 },
-  { id: "offensive-windows-boundaries-part-7", name: "Week 7: Defeating Windows Security Boundaries (part 7 of 12)", category: "infrastructure", description: "Part 7 of 12 of offensive-windows-boundaries: Day 4: Sandbox, Integrity Level, and AppContainer (continued); Day 5: WDAC and Attack Surface Reduction (ASR) Bypass", autoinvoke: false, content: offensiveWindowsBoundariesPart7 },
-  { id: "offensive-windows-boundaries-part-8", name: "Week 7: Defeating Windows Security Boundaries (part 8 of 12)", category: "infrastructure", description: "Part 8 of 12 of offensive-windows-boundaries: Day 5: WDAC and Attack Surface Reduction (ASR) Bypass (continued); Day 6: ETW Manipulation and Telemetry Blinding", autoinvoke: false, content: offensiveWindowsBoundariesPart8 },
-  { id: "offensive-windows-boundaries-part-9", name: "Week 7: Defeating Windows Security Boundaries (part 9 of 12)", category: "infrastructure", description: "Part 9 of 12 of offensive-windows-boundaries: Day 6: ETW Manipulation and Telemetry Blinding (continued)", autoinvoke: false, content: offensiveWindowsBoundariesPart9 },
-  { id: "offensive-windows-boundaries-part-10", name: "Week 7: Defeating Windows Security Boundaries (part 10 of 12)", category: "infrastructure", description: "Part 10 of 12 of offensive-windows-boundaries: Day 6: ETW Manipulation and Telemetry Blinding (continued); Day 7: Full Chain Capstone - Breaking All Windows Security Boundaries", autoinvoke: false, content: offensiveWindowsBoundariesPart10 },
-  { id: "offensive-windows-boundaries-part-11", name: "Week 7: Defeating Windows Security Boundaries (part 11 of 12)", category: "infrastructure", description: "Part 11 of 12 of offensive-windows-boundaries: Appendix A: Redirection Guard", autoinvoke: false, content: offensiveWindowsBoundariesPart11 },
-  { id: "offensive-windows-boundaries-part-12", name: "Week 7: Defeating Windows Security Boundaries (part 12 of 12)", category: "infrastructure", description: "Part 12 of 12 of offensive-windows-boundaries: Appendix B: Win32 App Isolation; Week 7 Summary", autoinvoke: false, content: offensiveWindowsBoundariesPart12 },
-  { id: "offensive-windows-mitigations", name: "Week 6: Understanding Windows Mitigations", category: "infrastructure", description: "Windows mitigations and bypasses: CFG, CET, ACG (index of parts)", autoinvoke: true, content: offensiveWindowsMitigations },
-  { id: "offensive-windows-mitigations-part-1", name: "Week 6: Understanding Windows Mitigations (part 1 of 12)", category: "infrastructure", description: "Part 1 of 12 of offensive-windows-mitigations: Overview", autoinvoke: false, content: offensiveWindowsMitigationsPart1 },
-  { id: "offensive-windows-mitigations-part-2", name: "Week 6: Understanding Windows Mitigations (part 2 of 12)", category: "infrastructure", description: "Part 2 of 12 of offensive-windows-mitigations: Day 1: DEP and ASLR Fundamentals", autoinvoke: false, content: offensiveWindowsMitigationsPart2 },
-  { id: "offensive-windows-mitigations-part-3", name: "Week 6: Understanding Windows Mitigations (part 3 of 12)", category: "infrastructure", description: "Part 3 of 12 of offensive-windows-mitigations: Day 1: DEP and ASLR Fundamentals (continued); Day 2: Stack Protection Mechanisms", autoinvoke: false, content: offensiveWindowsMitigationsPart3 },
-  { id: "offensive-windows-mitigations-part-4", name: "Week 6: Understanding Windows Mitigations (part 4 of 12)", category: "infrastructure", description: "Part 4 of 12 of offensive-windows-mitigations: Day 2: Stack Protection Mechanisms (continued)", autoinvoke: false, content: offensiveWindowsMitigationsPart4 },
-  { id: "offensive-windows-mitigations-part-5", name: "Week 6: Understanding Windows Mitigations (part 5 of 12)", category: "infrastructure", description: "Part 5 of 12 of offensive-windows-mitigations: Day 2: Stack Protection Mechanisms (continued)", autoinvoke: false, content: offensiveWindowsMitigationsPart5 },
-  { id: "offensive-windows-mitigations-part-6", name: "Week 6: Understanding Windows Mitigations (part 6 of 12)", category: "infrastructure", description: "Part 6 of 12 of offensive-windows-mitigations: Day 3: Control Flow Integrity (CFG, CET, XFG)", autoinvoke: false, content: offensiveWindowsMitigationsPart6 },
-  { id: "offensive-windows-mitigations-part-7", name: "Week 6: Understanding Windows Mitigations (part 7 of 12)", category: "infrastructure", description: "Part 7 of 12 of offensive-windows-mitigations: Day 4: Heap Protections and Memory Integrity", autoinvoke: false, content: offensiveWindowsMitigationsPart7 },
-  { id: "offensive-windows-mitigations-part-8", name: "Week 6: Understanding Windows Mitigations (part 8 of 12)", category: "infrastructure", description: "Part 8 of 12 of offensive-windows-mitigations: Day 4: Heap Protections and Memory Integrity (continued); Day 5: Virtualization-Based Security (VBS) and HVCI", autoinvoke: false, content: offensiveWindowsMitigationsPart8 },
-  { id: "offensive-windows-mitigations-part-9", name: "Week 6: Understanding Windows Mitigations (part 9 of 12)", category: "infrastructure", description: "Part 9 of 12 of offensive-windows-mitigations: Day 5: Virtualization-Based Security (VBS) and HVCI (continued)", autoinvoke: false, content: offensiveWindowsMitigationsPart9 },
-  { id: "offensive-windows-mitigations-part-10", name: "Week 6: Understanding Windows Mitigations (part 10 of 12)", category: "infrastructure", description: "Part 10 of 12 of offensive-windows-mitigations: Day 6: Comprehensive Mitigation Testing and Validation", autoinvoke: false, content: offensiveWindowsMitigationsPart10 },
-  { id: "offensive-windows-mitigations-part-11", name: "Week 6: Understanding Windows Mitigations (part 11 of 12)", category: "infrastructure", description: "Part 11 of 12 of offensive-windows-mitigations: Day 7: Capstone Project - The Hardening Campaign; Appendix A: CLFS Deep Dive; Appendix C: Some Other Mitigations", autoinvoke: false, content: offensiveWindowsMitigationsPart11 },
-  { id: "offensive-windows-mitigations-part-12", name: "Week 6: Understanding Windows Mitigations (part 12 of 12)", category: "infrastructure", description: "Part 12 of 12 of offensive-windows-mitigations: Week 6 Summary", autoinvoke: false, content: offensiveWindowsMitigationsPart12 },
-  { id: "offensive-iot", name: "IoT & Embedded — Offensive Testing Methodology", category: "iot", description: "IoT/embedded: UART/JTAG, firmware extraction and analysis", autoinvoke: true, content: offensiveIot },
-  { id: "offensive-mobile", name: "Mobile (Android + iOS) — Offensive Testing Methodology", category: "mobile", description: "Android/iOS app testing: Frida, pinning bypass, storage", autoinvoke: true, content: offensiveMobile },
-  { id: "offensive-network-attacks", name: "Network Attacks (Layer 2/3) -- Offensive Methodology", category: "network", description: "Network attacks: ARP/LLMNR poisoning, MITM, VLAN, IPv6", autoinvoke: true, content: offensiveNetworkAttacks },
-  { id: "offensive-data-exfiltration", name: "Data Exfiltration -- Offensive Methodology", category: "post-exploitation", description: "Exfiltration: DNS/HTTPS/ICMP tunnels, cloud dead drops", autoinvoke: true, content: offensiveDataExfiltration },
-  { id: "offensive-lateral-movement", name: "Offensive Lateral Movement", category: "post-exploitation", description: "Lateral movement: pass-the-hash/ticket, relay, remote exec", autoinvoke: true, content: offensiveLateralMovement },
-  { id: "offensive-persistence", name: "Offensive Persistence", category: "post-exploitation", description: "Persistence on Windows and Linux: Run keys, tasks, WMI, cron", autoinvoke: true, content: offensivePersistence },
-  { id: "offensive-linux-privesc", name: "Linux Privilege Escalation", category: "privesc", description: "Linux privesc: SUID, capabilities, sudo, kernel, cron", autoinvoke: true, content: offensiveLinuxPrivesc },
-  { id: "offensive-windows-privesc", name: "Windows Privilege Escalation", category: "privesc", description: "Windows privesc: token impersonation, services, UAC", autoinvoke: true, content: offensiveWindowsPrivesc },
-  { id: "offensive-osint-methodology", name: "OSINT Methodology", category: "recon", description: "OSINT methodology: collection, correlation, reporting", autoinvoke: true, content: offensiveOsintMethodology },
-  { id: "offensive-osint", name: "Offensive OSINT Methodology", category: "recon", description: "OSINT recon: domains, emails, social, code leaks, Shodan", autoinvoke: true, content: offensiveOsint },
-  { id: "offensive-phishing", name: "Offensive Phishing", category: "social-engineering", description: "Phishing campaigns: GoPhish, domains, SPF/DKIM, payloads", autoinvoke: true, content: offensivePhishing },
-  { id: "offensive-social-engineering", name: "Offensive Social Engineering", category: "social-engineering", description: "Social engineering: pretexting, vishing, physical access", autoinvoke: true, content: offensiveSocialEngineering },
-  { id: "offensive-dependency-confusion", name: "Offensive Dependency Confusion and Namespace Attacks", category: "supply-chain", description: "Dependency confusion in npm, PyPI, NuGet, Maven", autoinvoke: true, content: offensiveDependencyConfusion },
-  { id: "offensive-supply-chain", name: "Offensive Supply Chain Attacks", category: "supply-chain", description: "Software supply chain attacks: deps, build, distribution", autoinvoke: true, content: offensiveSupplyChain },
-  { id: "offensive-fast-checking", name: "Fast Testing Checklist", category: "utility", description: "Fast checklist for time-boxed assessments and quick wins", autoinvoke: true, content: offensiveFastChecking },
-  { id: "offensive-reporting", name: "Penetration Test Reporting — Professional Methodology", category: "utility", description: "Pentest and red team report writing and disclosure", autoinvoke: true, content: offensiveReporting },
-  { id: "offensive-business-logic", name: "Business Logic — Offensive Testing Methodology", category: "web", description: "Business logic flaws: workflows, prices, coupons, state", autoinvoke: true, content: offensiveBusinessLogic },
-  { id: "offensive-deserialization", name: "Offensive Deserialization", category: "web", description: "Insecure deserialization: Java, PHP, .NET, Python gadgets", autoinvoke: true, content: offensiveDeserialization },
-  { id: "offensive-file-upload", name: "File Upload Vulnerabilities", category: "web", description: "File upload attacks: MIME/extension bypass, SVG, traversal", autoinvoke: true, content: offensiveFileUpload },
-  { id: "offensive-graphql", name: "Offensive GraphQL", category: "web", description: "GraphQL attacks: introspection, batching, authz, injection", autoinvoke: true, content: offensiveGraphql },
-  { id: "offensive-idor", name: "Insecure Direct Object References (IDOR)", category: "web", description: "IDOR testing: ID enumeration, horizontal/vertical access", autoinvoke: true, content: offensiveIdor },
-  { id: "offensive-open-redirect", name: "Open Redirect Vulnerabilities", category: "web", description: "Open redirects: bypasses and chaining with OAuth/SSRF", autoinvoke: true, content: offensiveOpenRedirect },
-  { id: "offensive-parameter-pollution", name: "HTTP Parameter Pollution (HPP)", category: "web", description: "HTTP parameter pollution and parser differences", autoinvoke: true, content: offensiveParameterPollution },
-  { id: "offensive-race-condition", name: "Race Conditions", category: "web", description: "Web race conditions: last-byte sync, double spend, limits", autoinvoke: true, content: offensiveRaceCondition },
-  { id: "offensive-rce", name: "Remote Code Execution", category: "web", description: "Remote code execution: command injection, SSTI, deserialization", autoinvoke: true, content: offensiveRce },
-  { id: "offensive-request-smuggling", name: "HTTP Request Smuggling", category: "web", description: "HTTP request smuggling: CL.TE, TE.CL, HTTP/2, cache", autoinvoke: true, content: offensiveRequestSmuggling },
-  { id: "offensive-sqli", name: "SQL Injection — Offensive Testing Methodology", category: "web", description: "SQL injection: error/blind/OOB, NoSQL, WAF bypass, sqlmap", autoinvoke: true, content: offensiveSqli },
-  { id: "offensive-ssrf", name: "Server-Side Request Forgery (SSRF)", category: "web", description: "SSRF: blind/OOB, cloud metadata, filter bypass, escalation", autoinvoke: true, content: offensiveSsrf },
-  { id: "offensive-ssti", name: "Server-Side Template Injection (SSTI) -- Offensive Methodology", category: "web", description: "Server-side template injection: engine fingerprint to RCE", autoinvoke: true, content: offensiveSsti },
-  { id: "offensive-waf-bypass", name: "WAF Bypass Techniques", category: "web", description: "WAF bypass: encodings, obfuscation, chunking, per vendor", autoinvoke: true, content: offensiveWafBypass },
-  { id: "offensive-xss", name: "Cross-Site Scripting (XSS)", category: "web", description: "XSS: stored/reflected/DOM, CSP bypass, polyglots, impact", autoinvoke: true, content: offensiveXss },
-  { id: "offensive-xxe", name: "XML External Entity (XXE) Injection", category: "web", description: "XXE: classic, blind/OOB, via uploads, XInclude, bypasses", autoinvoke: true, content: offensiveXxe },
-  { id: "offensive-bluetooth-ble", name: "Bluetooth Low Energy (BLE) Attacks", category: "wireless", description: "Bluetooth LE: GATT, pairing downgrade, MITM, sniffing", autoinvoke: true, content: offensiveBluetoothBle },
-  { id: "offensive-bluetooth-classic", name: "Bluetooth Classic (BR/EDR) Attacks", category: "wireless", description: "Bluetooth Classic: SDP, L2CAP, KNOB, legacy PINs", autoinvoke: true, content: offensiveBluetoothClassic },
-  { id: "offensive-deauth-disassoc", name: "Deauth / Disassoc Attacks", category: "wireless", description: "802.11 deauth/disassociation and PMF bypass", autoinvoke: true, content: offensiveDeauthDisassoc },
-  { id: "offensive-evil-twin", name: "Evil Twin / KARMA / Mana", category: "wireless", description: "Evil twin, KARMA/Mana rogue APs and captive portals", autoinvoke: true, content: offensiveEvilTwin },
-  { id: "offensive-krack-fragattacks", name: "KRACK & FragAttacks", category: "wireless", description: "KRACK and FragAttacks against WPA2 clients", autoinvoke: true, content: offensiveKrackFragattacks },
-  { id: "offensive-lorawan-sub-ghz", name: "LoRaWAN & Sub-GHz Attacks", category: "wireless", description: "LoRaWAN and sub-GHz: join attacks, replay, injection", autoinvoke: true, content: offensiveLorawanSubGhz },
-  { id: "offensive-wifi-recon", name: "Wi-Fi Reconnaissance", category: "wireless", description: "Wi-Fi recon: monitor mode, hidden SSIDs, fingerprinting", autoinvoke: true, content: offensiveWifiRecon },
-  { id: "offensive-wifi", name: "Wireless / 802.11 — Offensive Testing Methodology", category: "wireless", description: "802.11 attacks overview: PSK, PMKID, WPA3, Enterprise", autoinvoke: true, content: offensiveWifi },
-  { id: "offensive-wpa-enterprise", name: "WPA-Enterprise (802.1X / EAP) Attacks", category: "wireless", description: "WPA-Enterprise (802.1X/EAP): RADIUS evil twin, MSCHAPv2", autoinvoke: true, content: offensiveWpaEnterprise },
-  { id: "offensive-wpa2-psk", name: "WPA/WPA2-PSK Attacks", category: "wireless", description: "WPA2-PSK: handshake/PMKID capture and hashcat cracking", autoinvoke: true, content: offensiveWpa2Psk },
-  { id: "offensive-wpa3-sae", name: "WPA3 / SAE Attacks", category: "wireless", description: "WPA3/SAE: transition downgrade, Dragonblood", autoinvoke: true, content: offensiveWpa3Sae },
-  { id: "offensive-wps", name: "WPS PIN Attacks", category: "wireless", description: "WPS PIN attacks: Pixie Dust, reaver/bully, lockouts", autoinvoke: true, content: offensiveWps },
-  { id: "offensive-z-wave", name: "Z-Wave Attacks", category: "wireless", description: "Z-Wave: sniffing, S0 key flaw, S2, replay and injection", autoinvoke: true, content: offensiveZWave },
-  { id: "offensive-zigbee-thread-matter", name: "Zigbee / Thread / Matter Attacks", category: "wireless", description: "Zigbee, Thread and Matter: sniffing, Touchlink, replay", autoinvoke: true, content: offensiveZigbeeThreadMatter },
+  { id: "red", name: "Red skills: command overview", category: "overview", description: "Lists every red skill command by area, with its syntax", autoinvoke: false, content: red },
+  { id: "red:ad:attacks", name: "Active Directory — Offensive Testing Methodology", category: "ad", description: "Active Directory attacks: BloodHound, Kerberoasting, relay, ADCS", autoinvoke: true, content: redAdAttacks },
+  { id: "red:ad:netexec", name: "NetExec (nxc) — Reference Skill", category: "ad", description: "NetExec (nxc) for SMB/LDAP/WinRM/MSSQL enumeration and abuse", autoinvoke: true, content: redAdNetexec },
+  { id: "red:ai:llm", name: "AI Pentest", category: "ai", description: "AI/LLM testing: prompt injection, jailbreaks, model extraction", autoinvoke: true, content: redAiLlm },
+  { id: "red:api:abuse", name: "Offensive API Abuse and Advanced Exploitation", category: "api", description: "API business-logic abuse: call chaining, workflow manipulation", autoinvoke: true, content: redApiAbuse },
+  { id: "red:api:security", name: "Offensive API Security Testing", category: "api", description: "REST/gRPC/WebSocket API testing, OWASP API Top 10", autoinvoke: true, content: redApiSecurity },
+  { id: "red:auth:jwt", name: "Android — check SharedPreferences", category: "auth", description: "JWT attacks: alg confusion, weak secrets, kid/jku injection", autoinvoke: true, content: redAuthJwt },
+  { id: "red:auth:oauth", name: "OAuth Security Testing", category: "auth", description: "OAuth/OIDC attacks: redirect_uri bypass, state, PKCE, scopes", autoinvoke: true, content: redAuthOauth },
+  { id: "red:supply:cicd", name: "Offensive CI/CD Pipeline Exploitation", category: "supply", description: "CI/CD pipeline attacks: Actions injection, runner abuse", autoinvoke: true, content: redSupplyCicd },
+  { id: "red:supply:cicd-secrets", name: "Offensive CI/CD Secrets Extraction", category: "supply", description: "Extracting secrets from CI/CD platforms and vaults", autoinvoke: true, content: redSupplyCicdSecrets },
+  { id: "red:cloud:attacks", name: "Cloud (AWS / Azure / GCP) — Offensive Testing Methodology", category: "cloud", description: "AWS/Azure/GCP attacks: credential harvest, enumeration, escalation", autoinvoke: true, content: redCloudAttacks },
+  { id: "red:cloud:container-escape", name: "Container Escape and Breakout", category: "cloud", description: "Container escapes: privileged mounts, docker.sock, capabilities", autoinvoke: true, content: redCloudContainerEscape },
+  { id: "red:cloud:k8s", name: "Kubernetes Cluster Attacks", category: "cloud", description: "Kubernetes attacks: SA tokens, RBAC abuse, cluster takeover", autoinvoke: true, content: redCloudK8s },
+  { id: "red:crypto:impl", name: "Cryptographic Implementation Attacks", category: "crypto", description: "Crypto implementation attacks: padding oracles, nonce reuse", autoinvoke: true, content: redCryptoImpl },
+  { id: "red:crypto:tls", name: "TLS/SSL Attacks and Misconfiguration Exploitation", category: "crypto", description: "TLS/SSL audits: downgrades, weak ciphers, cert validation", autoinvoke: true, content: redCryptoTls },
+  { id: "red:exploit:basics", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled)", category: "exploit", description: "Exploit basics: EIP/RIP control, ROP, ret2libc, ASLR/NX bypass", autoinvoke: true, content: redExploitBasics },
+  { id: "red:exploit:basics:stack", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 1: Environment Setup and Stack Overflow Fundamentals", category: "exploit", description: "Day 1: Environment Setup and Stack Overflow Fundamentals: Setting Up the Lab Environment; GDB Enhancement Options; pwntools Essentials; Understanding the Stack (AMD64); First Vulnerable Program;…", autoinvoke: false, content: redExploitBasicsStack },
+  { id: "red:exploit:basics:rop", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 2: Return-to-libc and Introduction to ROP", category: "exploit", description: "Day 2: Return-to-libc and Introduction to ROP: Non-Executable Stack (NX/DEP); Return-to-libc Technique; The Canonical Exploit Pattern: Leak → Compute → Exploit; Required Lab: Libc Leak via ROP…", autoinvoke: false, content: redExploitBasicsRop },
+  { id: "red:exploit:basics:heap", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 3: Heap Exploitation Fundamentals", category: "exploit", description: "Day 3: Heap Exploitation Fundamentals: Heap vs Stack; Heap Allocator Basics (glibc malloc); Heap Overflow Vulnerability; Exploiting Function Pointer Overwrite; Heap Metadata Corruption; glibc 2.35+ /…", autoinvoke: false, content: redExploitBasicsHeap },
+  { id: "red:exploit:basics:heap-modern", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 4: Heap Exploitation Part 2 – Modern Techniques", category: "exploit", description: "Day 4: Heap Exploitation Part 2 – Modern Techniques: Use-After-Free Exploitation (Foundation); Tcache House of Spirit (glibc 2.41); Tcache Metadata Poisoning (Direct Metadata Control); Tcache…", autoinvoke: false, content: redExploitBasicsHeapModern },
+  { id: "red:exploit:basics:format-string", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 5: Format String Vulnerabilities", category: "exploit", description: "Day 5: Format String Vulnerabilities: Understanding Format Strings; Format String Basics; Information Disclosure; Arbitrary Memory Read (AMD64); The 64-bit Null Byte Problem (Manual Payload…", autoinvoke: false, content: redExploitBasicsFormatString },
+  { id: "red:exploit:basics:logic", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 6: Logic Bugs and Modern Exploit Primitives", category: "exploit", description: "Day 6: Logic Bugs and Modern Exploit Primitives: Why Logic Bugs Matter; Race Condition Exploitation; Type Confusion Exploitation; C++ Virtual Function Exploitation (Vtable Smashing); Use-After-Free…", autoinvoke: false, content: redExploitBasicsLogic },
+  { id: "red:exploit:basics:integer", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Day 7: Integer Overflows and Putting It All Together", category: "exploit", description: "Day 7: Integer Overflows and Putting It All Together: Understanding Integer Overflows; Vulnerable Pattern: Size Calculation; Real-World Example: CVE-2023-4863 (libwebp); Detecting Integer Overflows;…", autoinvoke: false, content: redExploitBasicsInteger },
+  { id: "red:exploit:basics:capstone", name: "Week 5: Basic Exploitation (Linux with Mitigations Disabled): Capstone Project - The Exploitation Gauntlet", category: "exploit", description: "Capstone Project - The Exploitation Gauntlet: The Challenge: VulnServer v1.0 (AMD64); Capstone Checklist; Bridging to Windows (Week 6 Preparation); Techniques Covered This Week; Looking Ahead to Week…", autoinvoke: false, content: redExploitBasicsCapstone },
+  { id: "red:exploit:crash", name: "Week 4: Crash Analysis and Exploitability Assessment", category: "exploit", description: "Crash triage: WinDbg/GDB, ASAN output, exploitability, root cause", autoinvoke: true, content: redExploitCrash },
+  { id: "red:exploit:crash:debugger:basics", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 1: Debugger Fundamentals and Crash Dump Analysis (basics)", category: "exploit", description: "Day 1: Debugger Fundamentals and Crash Dump Analysis (basics): Reproduction Fidelity; Installing WinDbg and Symbol Support; Linux Crash Dump Generation and Pwndbg Setup; Building a Vulnerable Test…", autoinvoke: false, content: redExploitCrashDebuggerBasics },
+  { id: "red:exploit:crash:debugger:advanced", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 1: Debugger Fundamentals and Crash Dump Analysis (advanced)", category: "exploit", description: "Day 1: Debugger Fundamentals and Crash Dump Analysis (advanced): Time Travel Debugging (TTD); Black-Box Crash Analysis; Lab: Root Cause ≠ Crash Site; Lab: PageHeap/AppVerifier for Windows", autoinvoke: false, content: redExploitCrashDebuggerAdvanced },
+  { id: "red:exploit:crash:asan", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 2: AddressSanitizer and Memory Error Classification", category: "exploit", description: "Day 2: AddressSanitizer and Memory Error Classification: Understanding AddressSanitizer; Comparing ASAN with Traditional Debugging; When ASAN Changes Behavior; Other Sanitizers; Lab: Race Condition…", autoinvoke: false, content: redExploitCrashAsan },
+  { id: "red:exploit:crash:exploitability", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 3: Exploitability Assessment with Automated Tools", category: "exploit", description: "Day 3: Exploitability Assessment with Automated Tools: Quick Triage Checklist; Interactive Analysis and Mitigation Checks; Enhanced GDB with Pwndbg; CASR - Modern Crash Analyzer; Timeouts and Hangs…", autoinvoke: false, content: redExploitCrashExploitability },
+  { id: "red:exploit:crash:reachability", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 4: Reachability Analysis - Tracing Input to Crash", category: "exploit", description: "Day 4: Reachability Analysis - Tracing Input to Crash: Understanding Reachability Analysis; Coverage-Guided Reachability (DynamoRIO); Intel Processor Trace (PT); Frida-Based Tracing (Alternative for…", autoinvoke: false, content: redExploitCrashReachability },
+  { id: "red:exploit:crash:dedup", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 5: Crash Deduplication and Corpus Minimization", category: "exploit", description: "Day 5: Crash Deduplication and Corpus Minimization: Lab Setup: Building AFL-Instrumented Binary; Why Deduplication and Minimization Matter; Crash Deduplication Strategies; Differential Crash…", autoinvoke: false, content: redExploitCrashDedup },
+  { id: "red:exploit:crash:poc", name: "Week 4: Crash Analysis and Exploitability Assessment: Day 6: Creating PoC Reproducers and Automation", category: "exploit", description: "Day 6: Creating PoC Reproducers and Automation: Why Reliable PoCs Matter; Building PoCs with Python; PoC Example: Stack Buffer Overflow; Automated Crash-to-PoC Pipeline; PoC Development for Network…", autoinvoke: false, content: redExploitCrashPoc },
+  { id: "red:exploit:crash:capstone", name: "Week 4: Crash Analysis and Exploitability Assessment: Capstone Project - The Crash Analysis Pipeline", category: "exploit", description: "Capstone Project - The Crash Analysis Pipeline: Capstone Scenario; Lab Setup for Capstone; Execution Steps; Capstone Checklist; Expected Deliverables; Bonus Challenge: Network Target Analysis;…", autoinvoke: false, content: redExploitCrashCapstone },
+  { id: "red:exploit:course", name: "Exploit Development", category: "exploit", description: "Exploit development course roadmap, syllabus and labs", autoinvoke: true, content: redExploitCourse },
+  { id: "red:exploit:dev", name: "Exploit Development", category: "exploit", description: "Exploit dev workflow: PoCs, pwntools/pwndbg, heap techniques", autoinvoke: true, content: redExploitDev },
+  { id: "red:exploit:mitigations", name: "Modern Kernel Exploit Mitigations", category: "exploit", description: "Mitigation catalog and bypasses: ASLR, NX, RELRO, CFI, seccomp", autoinvoke: true, content: redExploitMitigations },
+  { id: "red:exploit:toctou", name: "TOCTOU — Time-of-Check / Time-of-Use Exploitation", category: "exploit", description: "TOCTOU races in binaries, kernel, filesystem, web, containers", autoinvoke: true, content: redExploitToctou },
+  { id: "red:post:anti-forensics", name: "Offensive Anti-Forensics", category: "post", description: "Anti-forensics: log clearing, timestomping, artifact removal", autoinvoke: true, content: redPostAntiForensics },
+  { id: "red:ops:c2", name: "Offensive C2 Frameworks", category: "ops", description: "C2 frameworks: Cobalt Strike, Sliver, Mythic, tradecraft", autoinvoke: true, content: redOpsC2 },
+  { id: "red:exploit:bug-hunting", name: "Bug Identification", category: "exploit", description: "Bug hunting: code review, taint analysis, dangerous functions", autoinvoke: true, content: redExploitBugHunting },
+  { id: "red:exploit:fuzzing-course", name: "Week 2: Finding Vulnerabilities Through Fuzzing", category: "exploit", description: "Fuzzing course: corpus, AFL++/libFuzzer, triage, dedup", autoinvoke: true, content: redExploitFuzzingCourse },
+  { id: "red:exploit:fuzzing", name: "Offensive Fuzzing", category: "exploit", description: "Fuzzing: fuzzer choice, harnesses, corpus, coverage, triage", autoinvoke: true, content: redExploitFuzzing },
+  { id: "red:exploit:vuln-classes", name: "Week 1: Vulnerability Classes with Real-World Examples", category: "exploit", description: "Vulnerability classes: overflows, UAF, format strings, CVEs", autoinvoke: true, content: redExploitVulnClasses },
+  { id: "red:ops:redteam", name: "Advanced Red Team Operations", category: "ops", description: "Red team operations: scoping, C2 infrastructure, OPSEC", autoinvoke: true, content: redOpsRedteam },
+  { id: "red:ops:edr-evasion", name: "Endpoint Detection and Response", category: "ops", description: "EDR evasion: unhooking, syscalls, injection, AMSI/ETW", autoinvoke: true, content: redOpsEdrEvasion },
+  { id: "red:access:initial", name: "Modern Initial Access", category: "access", description: "Initial access: phishing, exposed services, supply chain", autoinvoke: true, content: redAccessInitial },
+  { id: "red:ops:keylogger", name: "Novel research", category: "ops", description: "Keylogger architecture: hooks, ETW capture, user vs kernel", autoinvoke: true, content: redOpsKeylogger },
+  { id: "red:exploit:shellcode", name: "Locate kernel32 Base Address", category: "exploit", description: "Shellcode: x86/x64 PIC, loaders, encoders, PE conversion", autoinvoke: true, content: redExploitShellcode },
+  { id: "red:win:boundaries", name: "Week 7: Defeating Windows Security Boundaries", category: "win", description: "Windows security boundaries and attack surface (index of sections)", autoinvoke: true, content: redWinBoundaries },
+  { id: "red:win:boundaries:recon", name: "Week 7: Defeating Windows Security Boundaries: Day 1: Offensive Reconnaissance & Mitigation Fingerprinting", category: "win", description: "Day 1: Offensive Reconnaissance & Mitigation Fingerprinting: Target Mitigation Landscape; Mitigation Scanner; Linux Mitigation Fingerprinting; Mark of the Web (MOTW)", autoinvoke: false, content: redWinBoundariesRecon },
+  { id: "red:win:boundaries:amsi:windows", name: "Week 7: Defeating Windows Security Boundaries: Day 2: AMSI Bypass and Script-Based Attack Techniques (windows)", category: "win", description: "Day 2: AMSI Bypass and Script-Based Attack Techniques (windows): AMSI Architecture (Attack Perspective); 1. Multi-Stage Bypass; 2. Native Code with Indirect Syscalls; 3. Compiled C# Assemblies…", autoinvoke: false, content: redWinBoundariesAmsiWindows },
+  { id: "red:win:boundaries:amsi:linux", name: "Week 7: Defeating Windows Security Boundaries: Day 2: AMSI Bypass and Script-Based Attack Techniques (linux)", category: "win", description: "Day 2: AMSI Bypass and Script-Based Attack Techniques (linux): Linux Security Bypass: seccomp and eBPF LSM Evasion", autoinvoke: false, content: redWinBoundariesAmsiLinux },
+  { id: "red:win:boundaries:ppl", name: "Week 7: Defeating Windows Security Boundaries: Day 3: PPL Bypass and Protected Process Exploitation", category: "win", description: "Day 3: PPL Bypass and Protected Process Exploitation: Lab Setup: Two Approaches to PPL Bypass; PPL Architecture; PPL Check Tool; Method 1: BdApiUtil64.sys (Baidu); Method 2: EPROCESS Patching…", autoinvoke: false, content: redWinBoundariesPpl },
+  { id: "red:win:boundaries:sandbox", name: "Week 7: Defeating Windows Security Boundaries: Day 4: Sandbox, Integrity Level, and AppContainer", category: "win", description: "Day 4: Sandbox, Integrity Level, and AppContainer: Windows Integrity Levels Deep Dive; Integrity Level Enumeration; AppContainer Analysis; Comparison: Integrity Levels vs AppContainer; Token…", autoinvoke: false, content: redWinBoundariesSandbox },
+  { id: "red:win:boundaries:wdac", name: "Week 7: Defeating Windows Security Boundaries: Day 5: WDAC and Attack Surface Reduction (ASR) Bypass", category: "win", description: "Day 5: WDAC and Attack Surface Reduction (ASR) Bypass: WDAC Architecture and Enforcement; WDAC Bypass; Constrained Language Mode (CLM) Bypass", autoinvoke: false, content: redWinBoundariesWdac },
+  { id: "red:win:boundaries:etw:bypass", name: "Week 7: Defeating Windows Security Boundaries: Day 6: ETW Manipulation and Telemetry Blinding (bypass)", category: "win", description: "Day 6: ETW Manipulation and Telemetry Blinding (bypass): ETW Architecture Deep Dive; ETW Bypass", autoinvoke: false, content: redWinBoundariesEtwBypass },
+  { id: "red:win:boundaries:etw:driver-ioctl", name: "Week 7: Defeating Windows Security Boundaries: Day 6: ETW Manipulation and Telemetry Blinding (driver-ioctl)", category: "win", description: "Day 6: ETW Manipulation and Telemetry Blinding (driver-ioctl): Driver IOCTL Lab - Kernel Communication Fundamentals", autoinvoke: false, content: redWinBoundariesEtwDriverIoctl },
+  { id: "red:win:boundaries:capstone", name: "Week 7: Defeating Windows Security Boundaries: Day 7: Full Chain Capstone - Breaking All Windows Security Boundaries", category: "win", description: "Day 7: Full Chain Capstone - Breaking All Windows Security Boundaries: The Full Chain: Days 1–6 in Sequence; Capstone Assignment; Week 7 -> Week 8 Bridge; Capstone Project", autoinvoke: false, content: redWinBoundariesCapstone },
+  { id: "red:win:boundaries:redirection-guard", name: "Week 7: Defeating Windows Security Boundaries: Appendix A: Redirection Guard", category: "win", description: "Appendix A: Redirection Guard: Detecting Redirection Guard Status; Testing Redirection Guard", autoinvoke: false, content: redWinBoundariesRedirectionGuard },
+  { id: "red:win:boundaries:app-isolation", name: "Week 7: Defeating Windows Security Boundaries: Appendix B: Win32 App Isolation", category: "win", description: "Appendix B: Win32 App Isolation: Detecting Win32 App Isolation", autoinvoke: false, content: redWinBoundariesAppIsolation },
+  { id: "red:win:mitigations", name: "Week 6: Understanding Windows Mitigations", category: "win", description: "Windows mitigations and bypasses: CFG, CET, ACG (index of sections)", autoinvoke: true, content: redWinMitigations },
+  { id: "red:win:mitigations:dep-aslr", name: "Week 6: Understanding Windows Mitigations: Day 1: DEP and ASLR Fundamentals", category: "win", description: "Day 1: DEP and ASLR Fundamentals: Lab Directory Structure; Transitioning from Linux to Windows Debugging; Standardized Vulnerable Targets; Graduated Mitigation Introduction; Graduated Exercise…", autoinvoke: false, content: redWinMitigationsDepAslr },
+  { id: "red:win:mitigations:stack:cookies", name: "Week 6: Understanding Windows Mitigations: Day 2: Stack Protection Mechanisms (cookies)", category: "win", description: "Day 2: Stack Protection Mechanisms (cookies): Stack Cookies (/GS); Stack Cookie Bypass Techniques", autoinvoke: false, content: redWinMitigationsStackCookies },
+  { id: "red:win:mitigations:stack:exploitation", name: "Week 6: Understanding Windows Mitigations: Day 2: Stack Protection Mechanisms (exploitation)", category: "win", description: "Day 2: Stack Protection Mechanisms (exploitation): x64 Exception Handling Deep Dive; Intel CET Shadow Stack; Exploitation Scenarios", autoinvoke: false, content: redWinMitigationsStackExploitation },
+  { id: "red:win:mitigations:cfi", name: "Week 6: Understanding Windows Mitigations: Day 3: Control Flow Integrity (CFG, CET, XFG)", category: "win", description: "Day 3: Control Flow Integrity (CFG, CET, XFG): Control Flow Guard (CFG); CFG Protection Scope: What It Blocks vs. What It Doesn't; Intel Control-Flow Enforcement Technology (CET); Kernel Shadow…", autoinvoke: false, content: redWinMitigationsCfi },
+  { id: "red:win:mitigations:heap", name: "Week 6: Understanding Windows Mitigations: Day 4: Heap Protections and Memory Integrity", category: "win", description: "Day 4: Heap Protections and Memory Integrity: Kernel Pool Hardening; Windows Heap Evolution; Testing Heap Protections; Segment Heap; MemGC (Memory Garbage Collector); Arbitrary Code Guard (ACG); Code…", autoinvoke: false, content: redWinMitigationsHeap },
+  { id: "red:win:mitigations:vbs:internals", name: "Week 6: Understanding Windows Mitigations: Day 5: Virtualization-Based Security (VBS) and HVCI (internals)", category: "win", description: "Day 5: Virtualization-Based Security (VBS) and HVCI (internals): Virtualization-Based Security (VBS); Hypervisor-Protected Code Integrity (HVCI); Credential Guard; Kernel Data Protection (KDP); VBS…", autoinvoke: false, content: redWinMitigationsVbsInternals },
+  { id: "red:win:mitigations:vbs:lab", name: "Week 6: Understanding Windows Mitigations: Day 5: Virtualization-Based Security (VBS) and HVCI (lab)", category: "win", description: "Day 5: Virtualization-Based Security (VBS) and HVCI (lab): ", autoinvoke: false, content: redWinMitigationsVbsLab },
+  { id: "red:win:mitigations:testing", name: "Week 6: Understanding Windows Mitigations: Day 6: Comprehensive Mitigation Testing and Validation", category: "win", description: "Day 6: Comprehensive Mitigation Testing and Validation: Mitigation Audit; ProcessMitigation PowerShell Module; Scenario: The Legacy App Exception; Binary Analysis; Windows 11 24H2 Security Baseline;…", autoinvoke: false, content: redWinMitigationsTesting },
+  { id: "red:win:mitigations:capstone", name: "Week 6: Understanding Windows Mitigations: Day 7: Capstone Project - The Hardening Campaign", category: "win", description: "Day 7: Capstone Project - The Hardening Campaign: The Challenge: SecureServer v1.0; Capstone Checklist", autoinvoke: false, content: redWinMitigationsCapstone },
+  { id: "red:win:mitigations:clfs", name: "Week 6: Understanding Windows Mitigations: Appendix A: CLFS Deep Dive", category: "win", description: "Appendix A: CLFS Deep Dive: Why CLFS Matters for Vulnerability Researchers; CLFS Architecture; CVE-2025-29824: CLFS Use-After-Free (Ransomware Favorite); CLFS Exploitation Primitive: From UAF to…", autoinvoke: false, content: redWinMitigationsClfs },
+  { id: "red:win:mitigations:other", name: "Week 6: Understanding Windows Mitigations: Appendix C: Some Other Mitigations", category: "win", description: "Appendix C: Some Other Mitigations: Administrator Protection (Windows 11 24H2+); Personal Data Encryption (PDE); Enhanced Sign-in Security (ESS); Passkeys (FIDO2 Passwordless Authentication);…", autoinvoke: false, content: redWinMitigationsOther },
+  { id: "red:device:iot", name: "IoT & Embedded — Offensive Testing Methodology", category: "device", description: "IoT/embedded: UART/JTAG, firmware extraction and analysis", autoinvoke: true, content: redDeviceIot },
+  { id: "red:device:mobile", name: "Mobile (Android + iOS) — Offensive Testing Methodology", category: "device", description: "Android/iOS app testing: Frida, pinning bypass, storage", autoinvoke: true, content: redDeviceMobile },
+  { id: "red:net:attacks", name: "Network Attacks (Layer 2/3) -- Offensive Methodology", category: "net", description: "Network attacks: ARP/LLMNR poisoning, MITM, VLAN, IPv6", autoinvoke: true, content: redNetAttacks },
+  { id: "red:post:exfil", name: "Data Exfiltration -- Offensive Methodology", category: "post", description: "Exfiltration: DNS/HTTPS/ICMP tunnels, cloud dead drops", autoinvoke: true, content: redPostExfil },
+  { id: "red:post:lateral", name: "Offensive Lateral Movement", category: "post", description: "Lateral movement: pass-the-hash/ticket, relay, remote exec", autoinvoke: true, content: redPostLateral },
+  { id: "red:post:persistence", name: "Offensive Persistence", category: "post", description: "Persistence on Windows and Linux: Run keys, tasks, WMI, cron", autoinvoke: true, content: redPostPersistence },
+  { id: "red:post:privesc-linux", name: "Linux Privilege Escalation", category: "post", description: "Linux privesc: SUID, capabilities, sudo, kernel, cron", autoinvoke: true, content: redPostPrivescLinux },
+  { id: "red:post:privesc-windows", name: "Windows Privilege Escalation", category: "post", description: "Windows privesc: token impersonation, services, UAC", autoinvoke: true, content: redPostPrivescWindows },
+  { id: "red:recon:osint-method", name: "OSINT Methodology", category: "recon", description: "OSINT methodology: collection, correlation, reporting", autoinvoke: true, content: redReconOsintMethod },
+  { id: "red:recon:osint", name: "Offensive OSINT Methodology", category: "recon", description: "OSINT recon: domains, emails, social, code leaks, Shodan", autoinvoke: true, content: redReconOsint },
+  { id: "red:access:phishing", name: "Offensive Phishing", category: "access", description: "Phishing campaigns: GoPhish, domains, SPF/DKIM, payloads", autoinvoke: true, content: redAccessPhishing },
+  { id: "red:access:social", name: "Offensive Social Engineering", category: "access", description: "Social engineering: pretexting, vishing, physical access", autoinvoke: true, content: redAccessSocial },
+  { id: "red:supply:dep-confusion", name: "Offensive Dependency Confusion and Namespace Attacks", category: "supply", description: "Dependency confusion in npm, PyPI, NuGet, Maven", autoinvoke: true, content: redSupplyDepConfusion },
+  { id: "red:supply:chain", name: "Offensive Supply Chain Attacks", category: "supply", description: "Software supply chain attacks: deps, build, distribution", autoinvoke: true, content: redSupplyChain },
+  { id: "red:ops:quick-check", name: "Fast Testing Checklist", category: "ops", description: "Fast checklist for time-boxed assessments and quick wins", autoinvoke: true, content: redOpsQuickCheck },
+  { id: "red:ops:report", name: "Penetration Test Reporting — Professional Methodology", category: "ops", description: "Pentest and red team report writing and disclosure", autoinvoke: true, content: redOpsReport },
+  { id: "red:web:business-logic", name: "Business Logic — Offensive Testing Methodology", category: "web", description: "Business logic flaws: workflows, prices, coupons, state", autoinvoke: true, content: redWebBusinessLogic },
+  { id: "red:web:deserialization", name: "Offensive Deserialization", category: "web", description: "Insecure deserialization: Java, PHP, .NET, Python gadgets", autoinvoke: true, content: redWebDeserialization },
+  { id: "red:web:file-upload", name: "File Upload Vulnerabilities", category: "web", description: "File upload attacks: MIME/extension bypass, SVG, traversal", autoinvoke: true, content: redWebFileUpload },
+  { id: "red:web:graphql", name: "Offensive GraphQL", category: "web", description: "GraphQL attacks: introspection, batching, authz, injection", autoinvoke: true, content: redWebGraphql },
+  { id: "red:web:idor", name: "Insecure Direct Object References (IDOR)", category: "web", description: "IDOR testing: ID enumeration, horizontal/vertical access", autoinvoke: true, content: redWebIdor },
+  { id: "red:web:open-redirect", name: "Open Redirect Vulnerabilities", category: "web", description: "Open redirects: bypasses and chaining with OAuth/SSRF", autoinvoke: true, content: redWebOpenRedirect },
+  { id: "red:web:param-pollution", name: "HTTP Parameter Pollution (HPP)", category: "web", description: "HTTP parameter pollution and parser differences", autoinvoke: true, content: redWebParamPollution },
+  { id: "red:web:race", name: "Race Conditions", category: "web", description: "Web race conditions: last-byte sync, double spend, limits", autoinvoke: true, content: redWebRace },
+  { id: "red:web:rce", name: "Remote Code Execution", category: "web", description: "Remote code execution: command injection, SSTI, deserialization", autoinvoke: true, content: redWebRce },
+  { id: "red:web:smuggling", name: "HTTP Request Smuggling", category: "web", description: "HTTP request smuggling: CL.TE, TE.CL, HTTP/2, cache", autoinvoke: true, content: redWebSmuggling },
+  { id: "red:web:sqli", name: "SQL Injection — Offensive Testing Methodology", category: "web", description: "SQL injection: error/blind/OOB, NoSQL, WAF bypass, sqlmap", autoinvoke: true, content: redWebSqli },
+  { id: "red:web:ssrf", name: "Server-Side Request Forgery (SSRF)", category: "web", description: "SSRF: blind/OOB, cloud metadata, filter bypass, escalation", autoinvoke: true, content: redWebSsrf },
+  { id: "red:web:ssti", name: "Server-Side Template Injection (SSTI) -- Offensive Methodology", category: "web", description: "Server-side template injection: engine fingerprint to RCE", autoinvoke: true, content: redWebSsti },
+  { id: "red:web:waf-bypass", name: "WAF Bypass Techniques", category: "web", description: "WAF bypass: encodings, obfuscation, chunking, per vendor", autoinvoke: true, content: redWebWafBypass },
+  { id: "red:web:xss", name: "Cross-Site Scripting (XSS)", category: "web", description: "XSS: stored/reflected/DOM, CSP bypass, polyglots, impact", autoinvoke: true, content: redWebXss },
+  { id: "red:web:xxe", name: "XML External Entity (XXE) Injection", category: "web", description: "XXE: classic, blind/OOB, via uploads, XInclude, bypasses", autoinvoke: true, content: redWebXxe },
+  { id: "red:radio:ble", name: "Bluetooth Low Energy (BLE) Attacks", category: "radio", description: "Bluetooth LE: GATT, pairing downgrade, MITM, sniffing", autoinvoke: true, content: redRadioBle },
+  { id: "red:radio:bt-classic", name: "Bluetooth Classic (BR/EDR) Attacks", category: "radio", description: "Bluetooth Classic: SDP, L2CAP, KNOB, legacy PINs", autoinvoke: true, content: redRadioBtClassic },
+  { id: "red:wifi:deauth", name: "Deauth / Disassoc Attacks", category: "wifi", description: "802.11 deauth/disassociation and PMF bypass", autoinvoke: true, content: redWifiDeauth },
+  { id: "red:wifi:evil-twin", name: "Evil Twin / KARMA / Mana", category: "wifi", description: "Evil twin, KARMA/Mana rogue APs and captive portals", autoinvoke: true, content: redWifiEvilTwin },
+  { id: "red:wifi:krack", name: "KRACK & FragAttacks", category: "wifi", description: "KRACK and FragAttacks against WPA2 clients", autoinvoke: true, content: redWifiKrack },
+  { id: "red:radio:lora", name: "LoRaWAN & Sub-GHz Attacks", category: "radio", description: "LoRaWAN and sub-GHz: join attacks, replay, injection", autoinvoke: true, content: redRadioLora },
+  { id: "red:wifi:recon", name: "Wi-Fi Reconnaissance", category: "wifi", description: "Wi-Fi recon: monitor mode, hidden SSIDs, fingerprinting", autoinvoke: true, content: redWifiRecon },
+  { id: "red:wifi:overview", name: "Wireless / 802.11 — Offensive Testing Methodology", category: "wifi", description: "802.11 attacks overview: PSK, PMKID, WPA3, Enterprise", autoinvoke: true, content: redWifiOverview },
+  { id: "red:wifi:enterprise", name: "WPA-Enterprise (802.1X / EAP) Attacks", category: "wifi", description: "WPA-Enterprise (802.1X/EAP): RADIUS evil twin, MSCHAPv2", autoinvoke: true, content: redWifiEnterprise },
+  { id: "red:wifi:wpa2", name: "WPA/WPA2-PSK Attacks", category: "wifi", description: "WPA2-PSK: handshake/PMKID capture and hashcat cracking", autoinvoke: true, content: redWifiWpa2 },
+  { id: "red:wifi:wpa3", name: "WPA3 / SAE Attacks", category: "wifi", description: "WPA3/SAE: transition downgrade, Dragonblood", autoinvoke: true, content: redWifiWpa3 },
+  { id: "red:wifi:wps", name: "WPS PIN Attacks", category: "wifi", description: "WPS PIN attacks: Pixie Dust, reaver/bully, lockouts", autoinvoke: true, content: redWifiWps },
+  { id: "red:radio:zwave", name: "Z-Wave Attacks", category: "radio", description: "Z-Wave: sniffing, S0 key flaw, S2, replay and injection", autoinvoke: true, content: redRadioZwave },
+  { id: "red:radio:zigbee", name: "Zigbee / Thread / Matter Attacks", category: "radio", description: "Zigbee, Thread and Matter: sniffing, Touchlink, replay", autoinvoke: true, content: redRadioZigbee },
 ]
+
+/** claude-red's skill IDs, which were the command names before the red:<area>:<topic> names, and the command each became. */
+export const renamed: Readonly<Record<string, string>> = {
+  "offensive-osint": "red:recon:osint",
+  "offensive-osint-methodology": "red:recon:osint-method",
+  "offensive-sqli": "red:web:sqli",
+  "offensive-xss": "red:web:xss",
+  "offensive-xxe": "red:web:xxe",
+  "offensive-ssrf": "red:web:ssrf",
+  "offensive-ssti": "red:web:ssti",
+  "offensive-rce": "red:web:rce",
+  "offensive-idor": "red:web:idor",
+  "offensive-graphql": "red:web:graphql",
+  "offensive-file-upload": "red:web:file-upload",
+  "offensive-deserialization": "red:web:deserialization",
+  "offensive-open-redirect": "red:web:open-redirect",
+  "offensive-parameter-pollution": "red:web:param-pollution",
+  "offensive-race-condition": "red:web:race",
+  "offensive-request-smuggling": "red:web:smuggling",
+  "offensive-waf-bypass": "red:web:waf-bypass",
+  "offensive-business-logic": "red:web:business-logic",
+  "offensive-api-security": "red:api:security",
+  "offensive-api-abuse": "red:api:abuse",
+  "offensive-jwt": "red:auth:jwt",
+  "offensive-oauth": "red:auth:oauth",
+  "offensive-network-attacks": "red:net:attacks",
+  "offensive-crypto-attacks": "red:crypto:impl",
+  "offensive-tls-attacks": "red:crypto:tls",
+  "offensive-active-directory": "red:ad:attacks",
+  "offensive-netexec": "red:ad:netexec",
+  "offensive-wifi": "red:wifi:overview",
+  "offensive-wifi-recon": "red:wifi:recon",
+  "offensive-wpa2-psk": "red:wifi:wpa2",
+  "offensive-wpa3-sae": "red:wifi:wpa3",
+  "offensive-wps": "red:wifi:wps",
+  "offensive-wpa-enterprise": "red:wifi:enterprise",
+  "offensive-evil-twin": "red:wifi:evil-twin",
+  "offensive-deauth-disassoc": "red:wifi:deauth",
+  "offensive-krack-fragattacks": "red:wifi:krack",
+  "offensive-bluetooth-ble": "red:radio:ble",
+  "offensive-bluetooth-classic": "red:radio:bt-classic",
+  "offensive-zigbee-thread-matter": "red:radio:zigbee",
+  "offensive-z-wave": "red:radio:zwave",
+  "offensive-lorawan-sub-ghz": "red:radio:lora",
+  "offensive-iot": "red:device:iot",
+  "offensive-mobile": "red:device:mobile",
+  "offensive-cloud": "red:cloud:attacks",
+  "offensive-k8s-attacks": "red:cloud:k8s",
+  "offensive-container-escape": "red:cloud:container-escape",
+  "offensive-supply-chain": "red:supply:chain",
+  "offensive-dependency-confusion": "red:supply:dep-confusion",
+  "offensive-cicd-pipeline": "red:supply:cicd",
+  "offensive-cicd-secrets": "red:supply:cicd-secrets",
+  "offensive-initial-access": "red:access:initial",
+  "offensive-phishing": "red:access:phishing",
+  "offensive-social-engineering": "red:access:social",
+  "offensive-linux-privesc": "red:post:privesc-linux",
+  "offensive-windows-privesc": "red:post:privesc-windows",
+  "offensive-lateral-movement": "red:post:lateral",
+  "offensive-persistence": "red:post:persistence",
+  "offensive-data-exfiltration": "red:post:exfil",
+  "offensive-anti-forensics": "red:post:anti-forensics",
+  "offensive-advanced-redteam": "red:ops:redteam",
+  "offensive-c2-frameworks": "red:ops:c2",
+  "offensive-edr-evasion": "red:ops:edr-evasion",
+  "offensive-keylogger-arch": "red:ops:keylogger",
+  "offensive-fast-checking": "red:ops:quick-check",
+  "offensive-reporting": "red:ops:report",
+  "offensive-ai-security": "red:ai:llm",
+  "offensive-basic-exploitation": "red:exploit:basics",
+  "offensive-exploit-development": "red:exploit:dev",
+  "offensive-exploit-dev-course": "red:exploit:course",
+  "offensive-mitigations": "red:exploit:mitigations",
+  "offensive-toctou": "red:exploit:toctou",
+  "offensive-shellcode": "red:exploit:shellcode",
+  "offensive-crash-analysis": "red:exploit:crash",
+  "offensive-fuzzing": "red:exploit:fuzzing",
+  "offensive-fuzzing-course": "red:exploit:fuzzing-course",
+  "offensive-bug-identification": "red:exploit:bug-hunting",
+  "offensive-vuln-classes": "red:exploit:vuln-classes",
+  "offensive-windows-boundaries": "red:win:boundaries",
+  "offensive-windows-mitigations": "red:win:mitigations",
+}

@@ -1,0 +1,45 @@
+{
+  "red:exploit:basics": {
+    "stack": "Day 1:",
+    "rop": "Day 2:",
+    "heap": "Day 3:",
+    "heap-modern": "Day 4:",
+    "format-string": "Day 5:",
+    "logic": "Day 6:",
+    "integer": "Day 7:",
+    "capstone": "Capstone Project"
+  },
+  "red:exploit:crash": {
+    "debugger": { "start": "Day 1:", "split": { "basics": "", "advanced": "Time Travel Debugging" } },
+    "asan": "Day 2:",
+    "exploitability": "Day 3:",
+    "reachability": "Day 4:",
+    "dedup": "Day 5:",
+    "poc": "Day 6:",
+    "capstone": "Capstone Project"
+  },
+  "red:win:boundaries": {
+    "recon": "Day 1:",
+    "amsi": { "start": "Day 2:", "split": { "windows": "", "linux": "Linux Security Bypass" } },
+    "ppl": "Day 3:",
+    "sandbox": "Day 4:",
+    "wdac": "Day 5:",
+    "etw": { "start": "Day 6:", "split": { "bypass": "", "driver-ioctl": "Driver IOCTL Lab" } },
+    "capstone": "Day 7:",
+    "redirection-guard": "Appendix A:",
+    "app-isolation": "Appendix B:",
+    "index": "Week 7 Summary"
+  },
+  "red:win:mitigations": {
+    "dep-aslr": "Day 1:",
+    "stack": { "start": "Day 2:", "split": { "cookies": "", "exploitation": "x64 Exception Handling" } },
+    "cfi": "Day 3:",
+    "heap": "Day 4:",
+    "vbs": { "start": "Day 5:", "split": { "internals": "", "lab": "Practical Exercise" } },
+    "testing": "Day 6:",
+    "capstone": "Day 7:",
+    "clfs": "Appendix A:",
+    "other": "Appendix C:",
+    "index": "Week 6 Summary"
+  }
+}
