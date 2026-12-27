@@ -61,8 +61,9 @@ default:
     key:
       files: [bun.lock]
       # A new prefix starts a fresh cache. bun-v2 was saved incomplete (no turbo platform binary); the bun-v2 archive of
-      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0).
-      prefix: bun-v3
+      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0). The
+      # bun-v3 archive was corrupted the same way on the runner's disk on 27 Dec (sdd-v1.16.0).
+      prefix: bun-v4
     paths: [.cache/bun]
     policy: pull
   before_script:
@@ -303,8 +304,9 @@ release-build:
     key:
       files: [bun.lock]
       # A new prefix starts a fresh cache. bun-v2 was saved incomplete (no turbo platform binary); the bun-v2 archive of
-      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0).
-      prefix: bun-v3
+      # 25 Dec could not be extracted, and the partial extraction left packages without their files (sdd-v1.12.0). The
+      # bun-v3 archive was corrupted the same way on the runner's disk on 27 Dec (sdd-v1.16.0).
+      prefix: bun-v4
     paths: [.cache/bun]
     policy: pull
   script:
