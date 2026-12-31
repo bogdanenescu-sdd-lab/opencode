@@ -2,7 +2,6 @@
 # such as a new folder under packages/plugins/sdd-*, so that merging upstream stays free of conflicts.
 # Checked by .gitlab/ci/upstream-guard.ts. Adding a path here needs a reason in the merge request and a reviewer's OK.
 .github/workflows/check-test.yml
-.github/workflows/triage-pr-standards.yml
 README.md
 bun.lock
 package.json
