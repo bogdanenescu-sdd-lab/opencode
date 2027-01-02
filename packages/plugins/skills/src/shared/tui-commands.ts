@@ -25,6 +25,7 @@ export const tuiCommands: ReadonlySet<string> = new Set([
   "fork",
   "help",
   "highlights",
+  "link",
   "login",
   "mcps",
   "models",
