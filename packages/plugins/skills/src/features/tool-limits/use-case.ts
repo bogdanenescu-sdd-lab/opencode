@@ -1,5 +1,5 @@
 import type { SkillSpec } from "../catalog/domain.js"
-import { covers, isKnownTool, parseToolRule, toolsCoveredEntirely, type ToolRule } from "./domain.js"
+import { covers, isKnownTool, parseToolRules, toolsCoveredEntirely, type ToolRule } from "./domain.js"
 
 /** Skill fields this feature applies. */
 export const appliedFields = ["allowed-tools", "disallowed-tools"] as const
@@ -38,8 +38,8 @@ export function createToolLimits(skillOf: (id: string) => SkillSpec | undefined)
       return [
         {
           id,
-          allowed: skill.allowedTools.map(parseToolRule),
-          disallowed: skill.disallowedTools.map(parseToolRule),
+          allowed: skill.allowedTools.flatMap(parseToolRules),
+          disallowed: skill.disallowedTools.flatMap(parseToolRules),
         },
       ]
     })

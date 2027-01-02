@@ -124,9 +124,9 @@ Rules use Claude Code's tool names, mapped to OpenCode's permission actions:
 | `Skill`                                      | `skill`                 |
 | `TodoWrite`, `AskUserQuestion`               | `todo`, `question`      |
 
-`Bash(git log:*)` covers commands starting with `git log`, and `Read(src/**)` covers files under `src`. OpenCode's own action names work too. A name the plugin doesn't know, such as an MCP tool's, is checked as an OpenCode action of that name and reported once in the log.
+`Bash(git log:*)` covers commands starting with `git log`, and `Read(src/**)` covers files under `src`. `WebFetch(domain:example.com)` covers every URL on that host, and `WebFetch(https://example.com/docs/*)` the URLs it matches. OpenCode's own action names work too. A name the plugin doesn't know, such as an MCP tool's, is checked as an OpenCode action of that name and reported once in the log.
 
-These limits work through OpenCode's permission checks, so they also cover tools the model reaches through Code Mode.
+These limits work through OpenCode's permission checks, so they also cover tools the model reaches through Code Mode. That includes fetching: since OpenCode 2.7 the model fetches URLs with `fetch()` inside Code Mode, and each fetch is checked as `webfetch`. Disallowing `WebFetch` therefore denies every fetch, but leaves Code Mode in the tool list.
 
 ## Skill hooks
 
@@ -143,7 +143,7 @@ hooks:
 ```
 
 - **Events.** `PreToolUse` (before a tool: exit code 2 stops it, and its error output tells the model why), `PostToolUse` (after a tool: what a hook that exits with 2 prints to its error output is added to the result), `UserPromptSubmit` (what the hook prints is added to the prompt in a `<hook-context>` block, which shows under your message) and `Stop` (before the session goes idle: exit code 2 keeps it going with the reason, at most three times in a row). Other events are reported and don't run.
-- **Matchers** are regular expressions on Claude Code's tool names (`Bash`, `Edit`, `Write`, `Read`, `Grep`, `Glob`, `WebFetch`, `WebSearch`, `Task`, `Skill`, `TodoWrite`) or OpenCode's own; none, empty or `*` matches every tool.
+- **Matchers** are regular expressions on Claude Code's tool names (`Bash`, `Edit`, `Write`, `Read`, `Grep`, `Glob`, `WebSearch`, `Task`, `Skill`, `TodoWrite`) or OpenCode's own; none, empty or `*` matches every tool. `WebFetch` matches nothing: since OpenCode 2.7 fetches run inside Code Mode's `execute` tool, which a matcher can name instead.
 - **Commands** get the event as JSON on their input, with Claude Code's field names (`session_id`, `cwd`, `hook_event_name`, `tool_name`, `tool_input`, `tool_response`, `prompt`), run in the project folder with `CLAUDE_PROJECT_DIR` set, for at most their `timeout` in seconds (60 by default), and each needs OpenCode's `shell` permission, checked part by part like the skill's own commands.
 - A hook that isn't allowed, can't start or exits with an error other than 2 is reported in the log and doesn't block anything.
 
