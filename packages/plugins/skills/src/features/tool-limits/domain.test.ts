@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { covers, isKnownTool, parseToolRule, toolsCoveredEntirely } from "./domain.js"
+import { covers, isKnownTool, parseToolRule, parseToolRules, toolsCoveredEntirely } from "./domain.js"
 
 describe("parseToolRule", () => {
   test("maps Claude Code's tool names to OpenCode's permission actions", () => {
@@ -27,6 +27,24 @@ describe("parseToolRule", () => {
   })
 })
 
+describe("parseToolRules", () => {
+  test("turns a WebFetch domain rule into that host's origins and everything under them", () => {
+    expect(parseToolRules("WebFetch(domain:docs.example.com)").map((rule) => rule.pattern)).toEqual([
+      "https://docs.example.com",
+      "https://docs.example.com/*",
+      "http://docs.example.com",
+      "http://docs.example.com/*",
+    ])
+  })
+
+  test("keeps every other rule as it is", () => {
+    expect(parseToolRules("Bash(git log:*)")).toEqual([parseToolRule("Bash(git log:*)")])
+    expect(parseToolRules("WebFetch(https://example.com/*)")).toEqual([
+      parseToolRule("WebFetch(https://example.com/*)"),
+    ])
+  })
+})
+
 describe("covers", () => {
   test("a rule without a pattern covers every resource of its action only", () => {
     expect(covers(parseToolRule("Bash"), "shell", "anything")).toBe(true)
@@ -48,13 +66,30 @@ describe("covers", () => {
   })
 })
 
+describe("covers URLs", () => {
+  const covered = (text: string, url: string) => parseToolRules(text).some((rule) => covers(rule, "webfetch", url))
+
+  test("a domain rule covers URLs on that host only", () => {
+    expect(covered("WebFetch(domain:example.com)", "https://example.com")).toBe(true)
+    expect(covered("WebFetch(domain:example.com)", "https://example.com/docs?page=2")).toBe(true)
+    expect(covered("WebFetch(domain:example.com)", "http://example.com/")).toBe(true)
+    expect(covered("WebFetch(domain:example.com)", "https://example.com.evil.test/")).toBe(false)
+    expect(covered("WebFetch(domain:example.com)", "https://sub.example.com/")).toBe(false)
+  })
+
+  test("a URL pattern isn't matched inside another URL's path", () => {
+    expect(covered("WebFetch(https://example.com/*)", "https://example.com/a")).toBe(true)
+    expect(covered("WebFetch(https://example.com/*)", "https://evil.test/https://example.com/a")).toBe(false)
+    expect(covered("WebFetch(domain:example.com)", "https://evil.test/https://example.com/a")).toBe(false)
+  })
+})
+
 describe("toolsCoveredEntirely", () => {
   test("lists the tools whose every use a rule covers", () => {
     expect(toolsCoveredEntirely(["Write", "Bash(rm:*)", "WebFetch"].map(parseToolRule))).toEqual([
       "write",
       "edit",
       "patch",
-      "webfetch",
     ])
   })
 })

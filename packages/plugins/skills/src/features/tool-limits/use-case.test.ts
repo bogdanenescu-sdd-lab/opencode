@@ -62,7 +62,7 @@ describe("createToolLimits", () => {
   test("hides the tools a skill disallows entirely", () => {
     const limits = createToolLimits((id) => skills.get(id))
     limits.activate("ses_1", "commit")
-    expect(limits.hiddenTools("ses_1")).toEqual(["write", "edit", "patch", "webfetch"])
+    expect(limits.hiddenTools("ses_1")).toEqual(["write", "edit", "patch"])
     expect(limits.hiddenTools("ses_2")).toEqual([])
   })
 })

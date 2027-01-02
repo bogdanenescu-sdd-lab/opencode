@@ -24,14 +24,17 @@ const actions: Record<string, string> = {
   question: "question",
 }
 
-/** OpenCode's tool names, by the action they ask permission for. */
+/**
+ * OpenCode's tool names, by the action they ask permission for. `webfetch` has none: since OpenCode 2.7 a fetch is
+ * `fetch()` inside Code Mode's `execute` tool, which does far more than fetch, so a fetch is denied by its permission
+ * check instead of by hiding a tool.
+ */
 const toolsByAction: Record<string, ReadonlyArray<string>> = {
   read: ["read"],
   edit: ["write", "edit", "patch"],
   shell: ["shell"],
   grep: ["grep"],
   glob: ["glob"],
-  webfetch: ["webfetch"],
   websearch: ["websearch"],
   subagent: ["subagent"],
   skill: ["skill"],
@@ -59,6 +62,20 @@ export function parseToolRule(text: string): ToolRule {
   return { action, pattern, source: text }
 }
 
+/**
+ * Reads one rule as the rules it stands for. Claude Code's `WebFetch(domain:example.com)` covers every URL on that host:
+ * OpenCode checks a fetch against the URL as written, so it becomes the host's origins and everything under them, the
+ * same patterns OpenCode saves when a fetch is approved for a site.
+ */
+export function parseToolRules(text: string): ReadonlyArray<ToolRule> {
+  const rule = parseToolRule(text)
+  const host = rule.action === "webfetch" ? /^domain:([^/\\?#@\s*:]+)$/i.exec(rule.pattern ?? "")?.[1] : undefined
+  if (host === undefined) return [rule]
+  return ["https", "http"].flatMap((scheme) =>
+    [`${scheme}://${host}`, `${scheme}://${host}/*`].map((pattern) => ({ ...rule, pattern })),
+  )
+}
+
 /** Whether a rule's name is one this plugin knows how to map. Unknown names are reported, not guessed at. */
 export function isKnownTool(text: string) {
   const name = /^([A-Za-z_][\w-]*)/.exec(text.trim())?.[1]?.toLowerCase()
@@ -68,13 +85,15 @@ export function isKnownTool(text: string) {
 /**
  * Whether a rule covers an action on a resource. Patterns use OpenCode's wildcards: `*` is any text, and a trailing
  * ` *` also matches nothing, so `git *` covers `git`. A relative path pattern also matches inside any folder, since
- * OpenCode may report a file as an absolute path.
+ * OpenCode may report a file as an absolute path; a URL pattern doesn't, or `https://host/*` would also match
+ * `https://elsewhere/https://host/`.
  */
 export function covers(rule: ToolRule, action: string, resource: string) {
   if (rule.action !== action) return false
   if (rule.pattern === undefined) return true
   if (wildcard(resource, rule.pattern)) return true
-  return !rule.pattern.startsWith("/") && !rule.pattern.startsWith("*") && wildcard(resource, `*/${rule.pattern}`)
+  if (rule.pattern.startsWith("/") || rule.pattern.startsWith("*") || rule.pattern.includes("://")) return false
+  return wildcard(resource, `*/${rule.pattern}`)
 }
 
 /** OpenCode's tool names a set of rules covers entirely, so they can be taken out of the model's tools. */

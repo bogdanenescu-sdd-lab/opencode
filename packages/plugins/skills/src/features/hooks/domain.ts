@@ -15,7 +15,6 @@ const claudeNames: Record<string, ReadonlyArray<string>> = {
   patch: ["Edit", "MultiEdit"],
   grep: ["Grep"],
   glob: ["Glob"],
-  webfetch: ["WebFetch"],
   websearch: ["WebSearch"],
   subagent: ["Task", "Agent"],
   skill: ["Skill"],

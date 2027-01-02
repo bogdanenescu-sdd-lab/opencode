@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import type { SkillSpec } from "../catalog/domain.js"
-import { parseToolRule } from "../tool-limits/domain.js"
+import { parseToolRules } from "../tool-limits/domain.js"
 import { agentFor, forkReport, lastAnswer, modelFor } from "./domain.js"
 
 /** Skill fields this feature applies. `model` only applies to skills that run as a subagent. */
@@ -57,7 +57,7 @@ export function createForkRunner<SessionID extends string, Ref, Place>(ports: Fo
         title: `/${input.skill.id}`,
         agent: agentFor(input.skill.agent),
         ...(model === undefined ? {} : { model }),
-        permissions: input.skill.disallowedTools.map(parseToolRule).map((rule) => ({
+        permissions: input.skill.disallowedTools.flatMap(parseToolRules).map((rule) => ({
           action: rule.action,
           resource: rule.pattern ?? "*",
           effect: "deny" as const,
