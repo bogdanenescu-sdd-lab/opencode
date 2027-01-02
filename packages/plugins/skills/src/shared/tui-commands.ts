@@ -43,6 +43,7 @@ export const tuiCommands: ReadonlySet<string> = new Set([
   "resume",
   "sessions",
   "settings",
+  "side",
   "skills",
   "speed",
   "stats",
